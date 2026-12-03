@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image, Modal, Dimensions, Pressable } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
+import { COLORS, SPACING, RADIUS, BORDER_WIDTH, SHADOWS } from '../theme';
 
 const { width } = Dimensions.get('window');
 
@@ -45,7 +46,7 @@ const WishThem = ({ title = "Wish Them :", wishes = [] }) => {
 
     return (
         <View style={styles.container}>
-            <Text style={styles.title}>{title}</Text>
+            {!!title && <Text style={styles.title}>{title}</Text>}
             <ScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
@@ -98,66 +99,67 @@ const WishThem = ({ title = "Wish Them :", wishes = [] }) => {
 
 const styles = StyleSheet.create({
     container: {
-        marginBottom: 20,
+        marginBottom: 0,
     },
     title: {
-        fontSize: 16,
-        fontWeight: '800',
-        color: '#1E293B',
-        marginBottom: 12,
-        paddingHorizontal: 24,
-        letterSpacing: -0.2
+        fontSize: 15,
+        fontWeight: '700',
+        color: COLORS.textPrimary,
+        marginBottom: SPACING.md,
+        paddingHorizontal: SPACING.lg,
+        letterSpacing: -0.2,
     },
     listContainer: {
         flexDirection: 'row',
         alignItems: 'flex-start',
-        paddingHorizontal: 24,
-        paddingBottom: 4
+        paddingHorizontal: SPACING.lg,
+        paddingVertical: 2,
     },
     itemContainer: {
         alignItems: 'center',
-        marginRight: 18,
-        width: 60,
+        marginRight: SPACING.lg,
+        width: 64,
     },
     avatarWrapper: {
-        width: 54,
-        height: 54,
-        borderRadius: 27,
-        backgroundColor: '#FFF',
-        borderWidth: 1.5,
-        borderColor: '#FCE7F3', // Clean soft pink birthday boundary accent
+        width: 52,
+        height: 52,
+        borderRadius: 26,
+        backgroundColor: COLORS.surface,
+        borderWidth: BORDER_WIDTH.medium,
+        borderColor: '#FBCFE8',
         padding: 2,
         marginBottom: 6,
+        ...SHADOWS.sm,
     },
     avatar: {
         width: '100%',
         height: '100%',
-        borderRadius: 25,
+        borderRadius: 24,
     },
     iconAvatar: {
         width: '100%',
         height: '100%',
-        borderRadius: 25,
-        backgroundColor: '#FDF2F8', // Light pink backdrop
+        borderRadius: 24,
+        backgroundColor: '#FDF2F8',
         justifyContent: 'center',
         alignItems: 'center',
     },
     name: {
         fontSize: 12,
-        color: '#1E293B',
+        color: COLORS.textPrimary,
         textAlign: 'center',
-        fontWeight: '700',
+        fontWeight: '600',
     },
     dobText: {
         fontSize: 10,
-        color: '#94A3B8',
+        color: COLORS.textMuted,
         fontWeight: '600',
         textAlign: 'center',
         marginTop: 1,
     },
     modalOverlay: {
         flex: 1,
-        backgroundColor: 'rgba(15, 23, 42, 0.9)',
+        backgroundColor: 'rgba(9, 9, 11, 0.9)',
         justifyContent: 'center',
         alignItems: 'center',
     },
@@ -171,7 +173,7 @@ const styles = StyleSheet.create({
     modalImage: {
         width: width * 0.9,
         height: width * 0.9,
-        borderRadius: 16,
+        borderRadius: RADIUS.xl,
     },
 });
 

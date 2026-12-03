@@ -1,9 +1,11 @@
 import React, { useContext, useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import { DrawerContentScrollView, DrawerItem } from '@react-navigation/drawer';
+import { View, Text, TouchableOpacity, Image, TextInput } from 'react-native';
+import { DrawerContentScrollView } from '@react-navigation/drawer';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { AuthContext } from './AuthContext';
 import { mobileMenuConfig } from './menuConfig';
+import WorkorioMark from '../../workorio-design/img/w.png';
 
 const BOOTSTRAP_ICON_MAP = {
   // Standalone Items
@@ -48,19 +50,21 @@ const getIconName = (rawIcon) => {
 };
 
 export function CustomDrawerContent(props) {
+  const insets = useSafeAreaInsets();
   const { user, permissions = [], featureFlags = {}, logout } = useContext(AuthContext);
   const isAdmin = (user?.role_name?.toLowerCase() === 'admin') || (Number(user?.role_id) === 1);
 
   // Get the currently active route from props.state
   const activeRoute = props.state.routes[props.state.index]?.name;
 
-  // Accordion State: Tracks visibility of dropdown sections
+  // Accordion & Search State
   const [expandedSections, setExpandedSections] = useState({});
+  const [menuSearch, setMenuSearch] = useState('');
 
   const toggleSection = (key) => {
     setExpandedSections(prev => ({
       ...prev,
-      [key]: !prev[key]
+      [key]: !prev[key],
     }));
   };
 
@@ -75,37 +79,78 @@ export function CustomDrawerContent(props) {
   };
 
   return (
-    <View style={styles.container}>
-      {/* Fixed Profile Header outside ScrollView */}
-      <View style={styles.profileSection}>
-        <View style={styles.avatarWrapper}>
-          <Text style={styles.avatarText}>
-            {user?.name ? user.name.substring(0, 1).toUpperCase() : 'U'}
-          </Text>
+    <View className="flex-1 bg-white/95">
+      {/* Drawer Header (.app-drawer-head) */}
+      <View
+        className="flex-row items-center justify-between px-4 pb-3.5 border-b border-slate-100"
+        style={{ paddingTop: Math.max(insets.top, 12) + 8 }}
+      >
+        <View className="flex-row items-center gap-2.5 flex-1 mr-2">
+          <View className="w-9 h-9 rounded-xl bg-white border border-slate-200/80 items-center justify-center shadow-sm">
+            <Image source={WorkorioMark} className="w-5 h-5" resizeMode="contain" />
+          </View>
+          <View className="flex-1">
+            <Text className="text-[15px] font-bold text-zinc-950 leading-5" numberOfLines={1}>
+              Workorio
+            </Text>
+            <Text className="text-[11px] font-medium text-zinc-500 leading-3.5" numberOfLines={1}>
+              CRM &amp; Workspace
+            </Text>
+          </View>
         </View>
-        <View style={styles.profileDetails}>
-          <Text style={styles.userName}>{user?.name || 'User'}</Text>
-          <Text style={styles.userRole}>
-            {user?.role_name ? user.role_name.toUpperCase() : 'EMPLOYEE'}
-          </Text>
-          {user?.email ? <Text style={styles.userEmail}>{user.email}</Text> : null}
-        </View>
-        <TouchableOpacity style={styles.topLogoutButton} onPress={handleLogout}>
-          <Ionicons name="power" size={18} color="#ef4444" />
+
+        <TouchableOpacity
+          className="w-[34px] h-[34px] rounded-[10px] bg-zinc-50 border border-slate-200 items-center justify-center"
+          activeOpacity={0.75}
+          onPress={() => props.navigation.closeDrawer()}
+        >
+          <Ionicons name="close" size={18} color="#3F3F46" />
         </TouchableOpacity>
       </View>
 
-      {/* Main Drawer Content Scrolls underneath */}
-      <DrawerContentScrollView {...props} contentContainerStyle={styles.scrollContainer} showsVerticalScrollIndicator={true}>
-        {/* Dynamic RBAC Menu Items */}
-        <View style={styles.menuItemsContainer}>
+      {/* Drawer Search (.app-drawer-search) */}
+      <View className="px-3.5 pt-2.5 pb-1.5">
+        <View className="h-[38px] rounded-[10px] border border-slate-200 bg-zinc-50/90 px-3 flex-row items-center gap-2">
+          <Ionicons name="search-outline" size={15} color="#A1A1AA" />
+          <TextInput
+            className="flex-1 text-[13px] text-zinc-950 py-0"
+            placeholder="Search menu..."
+            placeholderTextColor="#A1A1AA"
+            value={menuSearch}
+            onChangeText={setMenuSearch}
+          />
+          {menuSearch.length > 0 && (
+            <TouchableOpacity onPress={() => setMenuSearch('')}>
+              <Ionicons name="close-circle" size={15} color="#A1A1AA" />
+            </TouchableOpacity>
+          )}
+        </View>
+      </View>
+
+      {/* Main Drawer Body (.app-drawer-body) */}
+      <DrawerContentScrollView
+        {...props}
+        className="flex-1"
+        showsVerticalScrollIndicator={false}
+      >
+        <View className="px-3 pb-4">
+          <Text className="text-[11px] font-bold uppercase tracking-wider text-zinc-400 px-2 py-2">
+            General
+          </Text>
+
           {mobileMenuConfig.map((section) => {
             // 1. Check feature flag for the whole section
             if (section.feature_flag && !featureFlags[section.feature_flag]) {
               return null;
             }
+            const query = menuSearch.trim().toLowerCase();
+            if (query) {
+              const titleMatch = section.title?.toLowerCase().includes(query);
+              const subMatch = section.items?.some(s => s.title?.toLowerCase().includes(query));
+              if (!titleMatch && !subMatch) return null;
+            }
 
-            // 2. If it is a direct single screen (no items array)
+            // 2. Direct single screen (no items array)
             if ((section.route || section.name) && !section.items) {
               const hasDirectPermission = isAdmin || !section.permission || permissions.includes(section.permission);
               const matchesDirectRole = isAdmin || !section.roles || (user?.role_name && section.roles.includes(user.role_name));
@@ -114,34 +159,44 @@ export function CustomDrawerContent(props) {
                 return null;
               }
 
-              const isActive = activeRoute === (section.route || section.name);
+              const targetRoute = section.route || section.name;
+              const isActive = activeRoute === targetRoute;
 
               return (
-                <View key={section.key} style={styles.sectionContainer}>
+                <View key={section.key} className="mb-1">
                   <TouchableOpacity
-                    style={[styles.sectionHeader, isActive && styles.activeSectionHeader]}
-                    onPress={() => props.navigation.navigate(section.route || section.name)}
-                    activeOpacity={0.7}
+                    className={`w-full flex-row items-center justify-between px-2.5 py-2.5 rounded-[10px] ${
+                      isActive ? 'bg-[#EEF2FF]' : 'bg-transparent'
+                    }`}
+                    onPress={() => props.navigation.navigate(targetRoute)}
+                    activeOpacity={0.75}
                   >
-                    <Ionicons
-                      name={getIconName(section.icon)}
-                      size={15}
-                      color={isActive ? '#2563eb' : '#475569'}
-                      style={{ marginRight: 10 }}
-                    />
-                    <Text style={[styles.sectionHeaderText, { flex: 1 }, isActive && styles.activeSectionHeaderText]}>{section.title}</Text>
+                    <View className="flex-row items-center gap-2.5 flex-1">
+                      <Ionicons
+                        name={getIconName(section.icon)}
+                        size={16}
+                        color={isActive ? '#434AFA' : '#71717A'}
+                      />
+                      <Text
+                        className={`text-[13px] font-semibold flex-1 ${
+                          isActive ? 'text-[#434AFA]' : 'text-zinc-700'
+                        }`}
+                        numberOfLines={1}
+                      >
+                        {section.title}
+                      </Text>
+                    </View>
                   </TouchableOpacity>
                 </View>
               );
             }
 
-            // 3. Section has multiple child items: Show section if at least one sub-item matches user permissions and condition
+            // 3. Section with child items
             if (section.items) {
               const visibleSubItems = section.items.filter((subItem) => {
                 if (subItem.feature_flag && !featureFlags[subItem.feature_flag]) {
                   return false;
                 }
-                // Admin can access everything enabled by feature flags
                 if (isAdmin) {
                   return true;
                 }
@@ -161,48 +216,77 @@ export function CustomDrawerContent(props) {
                 return null;
               }
 
-              const isExpanded = !!expandedSections[section.key];
+              const hasActiveChild = visibleSubItems.some(
+                sub => activeRoute === (sub.route || sub.name)
+              );
+              const isExpanded = !!expandedSections[section.key] || (query.length > 0);
 
               return (
-                <View key={section.key} style={styles.sectionContainer}>
+                <View key={section.key} className="mb-1">
                   <TouchableOpacity
-                    style={styles.sectionHeader}
+                    className={`w-full flex-row items-center justify-between px-2.5 py-2.5 rounded-[10px] ${
+                      hasActiveChild ? 'bg-[#EEF2FF]/60' : 'bg-transparent'
+                    }`}
                     onPress={() => toggleSection(section.key)}
-                    activeOpacity={0.7}
+                    activeOpacity={0.75}
                   >
-                    <Ionicons name={getIconName(section.icon)} size={15} color="#475569" style={{ marginRight: 10 }} />
-                    <Text style={[styles.sectionHeaderText, { flex: 1 }]}>{section.title}</Text>
+                    <View className="flex-row items-center gap-2.5 flex-1">
+                      <Ionicons
+                        name={getIconName(section.icon)}
+                        size={16}
+                        color={hasActiveChild ? '#434AFA' : '#71717A'}
+                      />
+                      <Text
+                        className={`text-[13px] font-semibold flex-1 ${
+                          hasActiveChild ? 'text-[#434AFA]' : 'text-zinc-700'
+                        }`}
+                        numberOfLines={1}
+                      >
+                        {section.title}
+                      </Text>
+                    </View>
                     <Ionicons
-                      name={isExpanded ? "chevron-up" : "chevron-down"}
+                      name={isExpanded ? 'chevron-down' : 'chevron-forward'}
                       size={14}
-                      color="#94a3b8"
+                      color={hasActiveChild ? '#434AFA' : '#A1A1AA'}
                     />
                   </TouchableOpacity>
 
-                  {isExpanded && visibleSubItems.map((subItem) => {
-                    const subRoute = subItem.route || subItem.name;
-                    const isSubActive = activeRoute === subRoute;
+                  {isExpanded && (
+                    <View className="ml-4 pl-3 border-l border-slate-200 mt-0.5 mb-1 gap-0.5">
+                      {visibleSubItems.map((subItem) => {
+                        const subRoute = subItem.route || subItem.name;
+                        const isSubActive = activeRoute === subRoute;
 
-                    return (
-                      <DrawerItem
-                        key={subRoute || subItem.title}
-                        label={subItem.title}
-                        focused={isSubActive}
-                        activeTintColor="#2563eb"
-                        activeBackgroundColor="transparent"
-                        inactiveTintColor="#475569"
-                        labelStyle={[styles.subDrawerLabel, isSubActive && { fontWeight: '700' }]}
-                        icon={({ color, size }) => (
-                          <Ionicons
-                            name="chevron-forward"
-                            size={12}
-                            color={isSubActive ? "#2563eb" : "#64748b"}
-                          />
-                        )}
-                        onPress={() => props.navigation.navigate(subRoute)}
-                      />
-                    );
-                  })}
+                        return (
+                          <TouchableOpacity
+                            key={subRoute || subItem.title}
+                            className={`flex-row items-center gap-2 px-2.5 py-2 rounded-lg ${
+                              isSubActive ? 'bg-[#EEF2FF]' : 'bg-transparent'
+                            }`}
+                            activeOpacity={0.75}
+                            onPress={() => props.navigation.navigate(subRoute)}
+                          >
+                            <View
+                              className={`w-1.5 h-1.5 rounded-full ${
+                                isSubActive ? 'bg-[#434AFA]' : 'bg-slate-300'
+                              }`}
+                            />
+                            <Text
+                              className={`text-[12.5px] flex-1 ${
+                                isSubActive
+                                  ? 'text-[#434AFA] font-semibold'
+                                  : 'text-zinc-500 font-medium'
+                              }`}
+                              numberOfLines={1}
+                            >
+                              {subItem.title}
+                            </Text>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
+                  )}
                 </View>
               );
             }
@@ -211,113 +295,43 @@ export function CustomDrawerContent(props) {
           })}
         </View>
       </DrawerContentScrollView>
+
+      {/* Drawer Footer (.app-drawer-footer & .app-profile-card) */}
+      <View
+        className="p-3 border-t border-slate-100"
+        style={{ paddingBottom: Math.max(insets.bottom, 12) + 8 }}
+      >
+        <View className="flex-row items-center gap-2.5 p-2.5 rounded-[14px] bg-zinc-50 border border-slate-200/90">
+          <View className="w-9 h-9 rounded-[10px] bg-indigo-50 border border-indigo-200 items-center justify-center">
+            <Text className="text-sm font-bold text-[#434AFA]">
+              {user?.name ? user.name.substring(0, 1).toUpperCase() : 'U'}
+            </Text>
+          </View>
+
+          <View className="flex-1">
+            <Text className="text-[13px] font-bold text-zinc-950 leading-4" numberOfLines={1}>
+              {user?.name || 'User'}
+            </Text>
+            {user?.email ? (
+              <Text className="text-[11px] text-zinc-500 mt-0.5" numberOfLines={1}>
+                {user.email}
+              </Text>
+            ) : (
+              <Text className="text-[10px] font-bold uppercase text-[#434AFA] mt-0.5">
+                {user?.role_name || 'EMPLOYEE'}
+              </Text>
+            )}
+          </View>
+
+          <TouchableOpacity
+            className="w-8 h-8 rounded-[9px] bg-red-50 border border-red-200 items-center justify-center"
+            activeOpacity={0.75}
+            onPress={handleLogout}
+          >
+            <Ionicons name="log-out-outline" size={16} color="#DC2626" />
+          </TouchableOpacity>
+        </View>
+      </View>
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#ffffff',
-    marginBottom: 20,
-  },
-  scrollContainer: {
-    paddingTop: 8,
-    paddingBottom: 24,
-  },
-  profileSection: {
-    backgroundColor: '#f8fafc',
-    paddingHorizontal: 16,
-    paddingVertical: 18,
-    paddingTop: 54,
-    borderBottomWidth: 1,
-    borderBottomColor: '#e2e8f0',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  avatarWrapper: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: '#64748b',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  avatarText: {
-    color: '#ffffff',
-    fontSize: 18,
-    fontWeight: '700',
-  },
-  topLogoutButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: '#f1f5f9',
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#e2e8f0',
-  },
-  profileDetails: {
-    flex: 1,
-    marginLeft: 12,
-    marginRight: 8,
-  },
-  userName: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#0f172a',
-  },
-  userRole: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: '#64748b',
-    letterSpacing: 0.8,
-    textTransform: 'uppercase',
-    marginTop: 2,
-  },
-  userEmail: {
-    fontSize: 12,
-    color: '#64748b',
-    marginTop: 2,
-  },
-  menuItemsContainer: {
-    paddingHorizontal: 8,
-  },
-  sectionContainer: {
-    marginVertical: 4,
-    borderBottomWidth: 1,
-    borderBottomColor: '#f1f5f9',
-    paddingBottom: 4,
-  },
-  sectionHeader: {
-    paddingHorizontal: 16,
-    paddingTop: 10,
-    paddingBottom: 4,
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  sectionHeaderText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#334155',
-  },
-  activeSectionHeader: {
-    // only change font color
-  },
-  activeSectionHeaderText: {
-    color: '#2563eb',
-    fontWeight: '700',
-  },
-  drawerLabel: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#334155',
-  },
-  subDrawerLabel: {
-    fontSize: 13,
-    fontWeight: '500',
-    color: '#475569',
-  },
-});

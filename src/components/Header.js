@@ -1,13 +1,25 @@
 import React, { useContext, useState } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Modal, Pressable, ScrollView } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, Modal, Pressable, ScrollView, Image } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
+import { useSelector } from 'react-redux';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { AuthContext } from '../navigation/AuthContext';
+import WorkorioMark from '../../workorio-design/img/w.png';
+import {
+    COLORS,
+    SPACING,
+    RADIUS,
+    BORDER_WIDTH,
+    SHADOWS,
+    COMPONENT_HEIGHTS,
+} from '../theme';
 
-const Header = ({ title = "Dashboard", subtitle, showBack = false }) => {
+const Header = ({ title = "Workorio", subtitle, showBack = false }) => {
     const navigation = useNavigation();
     const { user } = useContext(AuthContext);
+    const officeStatus = useSelector(state => state.attendance?.status?.office);
+    const isPunchedIn = !!officeStatus?.can_end;
 
     // Local Notifications Tray Visibility
     const [trayVisible, setTrayVisible] = useState(false);
@@ -139,71 +151,76 @@ const Header = ({ title = "Dashboard", subtitle, showBack = false }) => {
     };
 
     return (
-        <SafeAreaView edges={['top']} style={styles.safeArea}>
-            <View style={styles.container}>
+        <SafeAreaView edges={['top']} className="bg-white/85 border-b border-white/90 z-50">
+            <View className="h-[60px] flex-row items-center justify-between px-3.5 bg-white/80">
 
-                {/* Left Section: Avatar/Back + Left-Aligned Typography */}
-                <View style={styles.leftSection}>
+                {/* Left Section: Hamburger/Back + Brand Box */}
+                <View className="flex-row items-center flex-1 mr-2">
                     {showBack ? (
                         <TouchableOpacity
-                            style={styles.backButton}
+                            className="w-9 h-9 rounded-xl bg-white/90 border border-slate-200/80 items-center justify-center mr-2.5"
                             activeOpacity={0.7}
                             onPress={() => navigation.goBack()}
                         >
-                            <Ionicons name="chevron-back-outline" size={22} color="#1E293B" />
+                            <Ionicons name="chevron-back-outline" size={20} color="#09090B" />
                         </TouchableOpacity>
                     ) : (
-                        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-
-                            {/* Hamburger Toggle */}
-                            <TouchableOpacity
-                                style={styles.menuButton}
-                                activeOpacity={0.7}
-                                onPress={() => navigation.openDrawer()}
-                            >
-                                <Ionicons name="menu-outline" size={26} color="#1E293B" />
-                            </TouchableOpacity>
-
-                            {/* Avatar */}
-                            <TouchableOpacity
-                                style={styles.avatarCircle}
-                                activeOpacity={0.8}
-                                onPress={() => navigation.navigate('Profile')}
-                            >
-                                <Text style={styles.avatarText}>
-                                    {getInitials(user?.name || user?.username)}
-                                </Text>
-                            </TouchableOpacity>
-                        </View>
+                        <TouchableOpacity
+                            className="w-9 h-9 rounded-xl bg-white/90 border border-slate-200/80 items-center justify-center mr-2.5"
+                            activeOpacity={0.7}
+                            onPress={() => navigation.openDrawer()}
+                        >
+                            <Ionicons name="menu-outline" size={20} color="#09090B" />
+                        </TouchableOpacity>
                     )}
 
-                    <View style={styles.titleArea}>
-                        <Text style={styles.titleText} numberOfLines={1}>
-                            {title}
+                    <View className="w-9 h-9 rounded-xl bg-white border border-slate-200/70 items-center justify-center mr-2.5">
+                        <Image source={WorkorioMark} className="w-5 h-5" resizeMode="contain" />
+                    </View>
+
+                    <View className="justify-center flex-1">
+                        <Text className="text-[15px] font-bold text-zinc-950 leading-5" numberOfLines={1}>
+                            {title === 'Dashboard' ? 'Workorio' : title}
                         </Text>
 
-                        <Text style={styles.subtitleText} numberOfLines={1}>
-                            {subtitle || getDateString()}
+                        <Text className="text-[11px] font-medium text-zinc-500 leading-3.5" numberOfLines={1}>
+                            {title === 'Dashboard' ? 'CRM & Workspace' : (subtitle || getDateString())}
                         </Text>
                     </View>
                 </View>
 
-                {/* Right Section: Action Bell with Unread Indicator */}
-                {/* 
-                <View style={styles.rightSection}>
+                {/* Right Section: Attendance Pill + Prominent Circular Blue Settings Button */}
+                <View className="flex-row items-center gap-2.5">
                     <TouchableOpacity
-                        style={styles.actionBtn}
-                        activeOpacity={0.75}
-                        onPress={() => setTrayVisible(true)}
+                        className={`flex-row items-center gap-1.5 px-3 py-1.5 rounded-full border ${
+                            isPunchedIn
+                                ? 'bg-emerald-50/90 border-emerald-200'
+                                : 'bg-orange-50/90 border-orange-200'
+                        }`}
+                        activeOpacity={0.8}
+                        onPress={() => navigation.navigate('attendance')}
                     >
-                        <Ionicons name="notifications-outline" size={21} color="#1E293B" />
-
-                        {unreadCount > 0 && (
-                            <View style={styles.notificationDot} />
-                        )}
+                        <View className={`w-2 h-2 rounded-full ${isPunchedIn ? 'bg-emerald-500' : 'bg-orange-500'}`} />
+                        <Text
+                            className={`text-[11px] font-semibold ${
+                                isPunchedIn ? 'text-emerald-700' : 'text-orange-700'
+                            }`}
+                            numberOfLines={1}
+                        >
+                            {isPunchedIn
+                                ? (officeStatus?.last_action_time ? `In ${officeStatus.last_action_time}` : 'In Office')
+                                : 'Punch In'}
+                        </Text>
                     </TouchableOpacity>
-                </View> 
-                */}
+
+                    <TouchableOpacity
+                        className="w-10 h-10 rounded-full bg-[#1D74F9] items-center justify-center border-2 border-blue-300/60"
+                        activeOpacity={0.85}
+                        onPress={() => navigation.navigate('Profile')}
+                    >
+                        <Ionicons name="settings" size={20} color="#FFFFFF" />
+                    </TouchableOpacity>
+                </View>
 
             </View>
 
@@ -215,89 +232,125 @@ const Header = ({ title = "Dashboard", subtitle, showBack = false }) => {
 
 const styles = StyleSheet.create({
     safeArea: {
-        backgroundColor: '#FFFFFF',
-        borderBottomWidth: 1,
-        borderBottomColor: '#F1F5F9',
+        backgroundColor: 'rgba(255, 255, 255, 0.92)',
+        borderBottomWidth: BORDER_WIDTH.hairline,
+        borderBottomColor: COLORS.border,
         zIndex: 100,
     },
     container: {
-        height: 64,
+        height: COMPONENT_HEIGHTS.header,
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'space-between',
-        paddingHorizontal: 16,
-        backgroundColor: '#FFFFFF',
+        paddingHorizontal: 14,
+        backgroundColor: 'rgba(255, 255, 255, 0.92)',
     },
     leftSection: {
         flexDirection: 'row',
         alignItems: 'center',
         flex: 1,
-        marginRight: 12,
+        marginRight: SPACING.sm,
     },
 
     menuButton: {
+        width: 36,
+        height: 36,
+        borderRadius: 10,
+        backgroundColor: 'rgba(255, 255, 255, 0.9)',
+        borderWidth: 1,
+        borderColor: 'rgba(228, 231, 236, 0.9)',
         marginRight: 10,
-        padding: 6,
         justifyContent: 'center',
         alignItems: 'center',
     },
 
     backButton: {
-        width: 38,
-        height: 38,
-        borderRadius: 12,
-        backgroundColor: '#F8FAFC',
+        width: 36,
+        height: 36,
+        borderRadius: 10,
+        backgroundColor: 'rgba(255, 255, 255, 0.9)',
         borderWidth: 1,
-        borderColor: '#F1F5F9',
+        borderColor: 'rgba(228, 231, 236, 0.9)',
         justifyContent: 'center',
         alignItems: 'center',
-        marginRight: 12,
+        marginRight: 10,
     },
-    avatarCircle: {
-        width: 38,
-        height: 38,
-        borderRadius: 19,
-        backgroundColor: '#EEF2FF',
-        borderWidth: 1.5,
-        borderColor: '#E0E7FF',
+    brandBox: {
+        width: 34,
+        height: 34,
+        borderRadius: 10,
+        backgroundColor: '#FFFFFF',
+        borderWidth: 1,
+        borderColor: 'rgba(228, 231, 236, 0.85)',
         justifyContent: 'center',
         alignItems: 'center',
-        marginRight: 12,
+        marginRight: 10,
     },
-    avatarText: {
-        fontSize: 13,
-        fontWeight: '800',
-        color: '#434AFA',
+    brandImg: {
+        width: 20,
+        height: 20,
+        resizeMode: 'contain',
     },
     titleArea: {
         justifyContent: 'center',
         flex: 1,
     },
     titleText: {
-        fontSize: 18,
-        fontWeight: '900',
-        color: '#1E293B',
-        letterSpacing: -0.5,
+        fontSize: 14.5,
+        fontWeight: '700',
+        color: COLORS.textPrimary,
+        lineHeight: 17,
     },
     subtitleText: {
-        fontSize: 9,
-        fontWeight: '700',
-        color: '#94A3B8',
-        textTransform: 'capitalize',
-        letterSpacing: 0.8,
-        marginTop: 1,
+        fontSize: 10.5,
+        fontWeight: '500',
+        color: COLORS.textMuted,
+        lineHeight: 13,
     },
     rightSection: {
         flexDirection: 'row',
         alignItems: 'center',
+        gap: 8,
+    },
+    attPill: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 6,
+        paddingHorizontal: 10,
+        paddingVertical: 6,
+        borderRadius: 10,
+        backgroundColor: 'rgba(236, 253, 245, 0.9)',
+        borderWidth: 1,
+        borderColor: '#D1FAE5',
+    },
+    attPillOut: {
+        backgroundColor: 'rgba(255, 247, 237, 0.9)',
+        borderColor: '#FFEDD5',
+    },
+    attDot: {
+        width: 7,
+        height: 7,
+        borderRadius: 3.5,
+        backgroundColor: '#10B981',
+    },
+    attDotOut: {
+        backgroundColor: '#F97316',
+    },
+    attPillText: {
+        fontSize: 11,
+        fontWeight: '600',
+        color: '#047857',
+    },
+    attPillTextOut: {
+        color: '#C2410C',
     },
     actionBtn: {
-        width: 38,
-        height: 38,
-        borderRadius: 12,
-        backgroundColor: '#F8FAFC',
+        width: 36,
+        height: 36,
+        borderRadius: 10,
+        backgroundColor: 'rgba(255, 255, 255, 0.88)',
         borderWidth: 1,
-        borderColor: '#F1F5F9',
+        borderColor: COLORS.border,
         justifyContent: 'center',
         alignItems: 'center',
         position: 'relative',
@@ -309,98 +362,90 @@ const styles = StyleSheet.create({
         width: 7,
         height: 7,
         borderRadius: 3.5,
-        backgroundColor: '#EF4444', // High intensity alert crimson
+        backgroundColor: COLORS.error,
         borderWidth: 1.5,
-        borderColor: '#FFFFFF',
+        borderColor: COLORS.surface,
     },
 
     // --- Notification Bottom Sheet Styles ---
     trayOverlay: {
         flex: 1,
-        backgroundColor: 'rgba(15, 23, 42, 0.45)', // Slate glass backdrop
+        backgroundColor: COLORS.overlay,
         justifyContent: 'flex-end',
     },
     trayContent: {
-        backgroundColor: '#FFFFFF',
-        borderTopLeftRadius: 26,
-        borderTopRightRadius: 26,
-        paddingBottom: 16,
+        backgroundColor: COLORS.surface,
+        borderTopLeftRadius: RADIUS.xxl,
+        borderTopRightRadius: RADIUS.xxl,
+        paddingBottom: SPACING.lg,
         maxHeight: '70%',
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: -8 },
-        shadowOpacity: 0.08,
-        shadowRadius: 16,
-        elevation: 20,
+        ...SHADOWS.lg,
     },
     dragHandle: {
         width: 44,
         height: 4.5,
         borderRadius: 2.5,
-        backgroundColor: '#E2E8F0',
+        backgroundColor: COLORS.border,
         alignSelf: 'center',
-        marginTop: 12,
-        marginBottom: 16,
+        marginTop: SPACING.md,
+        marginBottom: SPACING.lg,
     },
     trayHeader: {
         flexDirection: 'row',
         justifyContent: 'space-between',
         alignItems: 'center',
-        paddingHorizontal: 20,
-        marginBottom: 16,
+        paddingHorizontal: SPACING.xl,
+        marginBottom: SPACING.lg,
     },
     trayTitle: {
-        fontSize: 19,
-        fontWeight: '900',
-        color: '#1E293B',
-        letterSpacing: -0.4,
+        fontSize: 18,
+        fontWeight: '700',
+        color: COLORS.textPrimary,
+        letterSpacing: -0.3,
     },
     traySubtitle: {
-        fontSize: 11,
-        color: '#94A3B8',
-        fontWeight: '700',
+        fontSize: 12,
+        color: COLORS.textMuted,
+        fontWeight: '600',
         marginTop: 1,
     },
     clearAllBtn: {
-        paddingHorizontal: 12,
+        paddingHorizontal: SPACING.md,
         paddingVertical: 7,
-        borderRadius: 8,
-        backgroundColor: '#F1F5F9',
+        borderRadius: RADIUS.sm,
+        backgroundColor: COLORS.surfaceMuted,
     },
     clearAllText: {
-        fontSize: 11,
-        fontWeight: '700',
-        color: '#475569',
+        fontSize: 12,
+        fontWeight: '600',
+        color: COLORS.textSecondary,
     },
     alertsList: {
-        paddingHorizontal: 16,
+        paddingHorizontal: SPACING.lg,
     },
     alertItem: {
         flexDirection: 'row',
         alignItems: 'center',
-        padding: 12,
-        borderRadius: 14,
-        marginBottom: 8,
-        backgroundColor: '#F8FAFC',
-        borderWidth: 1,
-        borderColor: '#F1F5F9',
+        padding: SPACING.md,
+        borderRadius: RADIUS.lg + 2,
+        marginBottom: SPACING.sm,
+        backgroundColor: COLORS.backgroundAlt,
+        borderWidth: BORDER_WIDTH.hairline,
+        borderColor: COLORS.divider,
         position: 'relative',
     },
     alertItemUnread: {
-        backgroundColor: '#FFFFFF',
-        borderColor: '#E0E7FF',
-        shadowColor: '#434AFA',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.05,
-        shadowRadius: 6,
-        elevation: 2,
+        backgroundColor: COLORS.surface,
+        borderColor: COLORS.primaryMuted,
+        ...SHADOWS.sm,
     },
     alertIconWrap: {
         width: 40,
         height: 40,
-        borderRadius: 10,
+        borderRadius: RADIUS.md,
         justifyContent: 'center',
         alignItems: 'center',
-        marginRight: 12,
+        marginRight: SPACING.md,
     },
     alertBody: {
         flex: 1,
@@ -412,22 +457,22 @@ const styles = StyleSheet.create({
         marginBottom: 3,
     },
     alertTitle: {
-        fontSize: 12,
-        fontWeight: '800',
-        color: '#1E293B',
+        fontSize: 13,
+        fontWeight: '700',
+        color: COLORS.textPrimary,
         flex: 1,
         paddingRight: 10,
     },
     alertTime: {
-        fontSize: 10,
-        color: '#94A3B8',
+        fontSize: 11,
+        color: COLORS.textMuted,
         fontWeight: '600',
     },
     alertMsg: {
-        fontSize: 11,
-        color: '#64748B',
-        fontWeight: '500',
-        lineHeight: 15,
+        fontSize: 12,
+        color: COLORS.textMuted,
+        fontWeight: '400',
+        lineHeight: 16,
     },
     unreadPill: {
         position: 'absolute',
@@ -436,7 +481,7 @@ const styles = StyleSheet.create({
         width: 6,
         height: 6,
         borderRadius: 3,
-        backgroundColor: '#434AFA',
+        backgroundColor: COLORS.primary,
     }
 });
 

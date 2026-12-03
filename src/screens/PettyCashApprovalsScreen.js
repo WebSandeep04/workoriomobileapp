@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import {
     View, Text, StyleSheet, FlatList, TouchableOpacity,
     ActivityIndicator, ScrollView, TextInput, RefreshControl,
-    Modal, Alert, Platform, Image
+    Modal, Alert, Platform, Image, StatusBar
 } from 'react-native';
 import { useDispatch, useSelector } from 'react-redux';
 import Ionicons from 'react-native-vector-icons/Ionicons';
@@ -11,6 +11,7 @@ import Toast from 'react-native-toast-message';
 import { launchImageLibrary } from 'react-native-image-picker';
 
 import Header from '../components/Header';
+import { GlassBackground } from '../components/ui';
 import {
     fetchPettyCashEntries,
     fetchPettyCashStats,
@@ -551,82 +552,99 @@ const PettyCashApprovalsScreen = () => {
     };
 
     return (
-        <View style={styles.screenWrapper}>
-            <Header title="Petty Cash Approvals" />
+        <GlassBackground>
+            <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
+            <Header title="Petty Cash Approvals" subtitle="Expense Vouchers & Reimbursements" />
 
-            {/* 1. Summary Analytics Banner */}
-            {statsLoading ? (
-                <View style={styles.kpiSectionPlaceholder}>
-                    <ActivityIndicator size="small" color="#F59E0B" />
-                </View>
-            ) : (
-                <View style={styles.kpiSectionContainer}>
-                    <View style={[styles.metricBox, { borderLeftColor: '#F59E0B' }]}>
-                        <View style={[styles.kpiIconWrap, { backgroundColor: '#FEF3C7' }]}>
-                            <Ionicons name="hourglass-outline" size={16} color="#F59E0B" />
+            {/* 1. Summary Analytics Bento */}
+            <View className="px-4 pt-3.5">
+                {statsLoading ? (
+                    <View className="h-20 bg-white rounded-3xl border border-slate-200/80 justify-center items-center mb-3">
+                        <ActivityIndicator size="small" color="#F59E0B" />
+                    </View>
+                ) : (
+                    <View className="flex-row gap-3 mb-3">
+                        <View className="flex-1 bg-white rounded-2xl p-3.5 border border-amber-200/80 flex-row items-center gap-3">
+                            <View className="w-10 h-10 rounded-xl bg-amber-50 border border-amber-100 items-center justify-center">
+                                <Ionicons name="hourglass-outline" size={18} color="#D97706" />
+                            </View>
+                            <View className="flex-1">
+                                <Text className="text-[19px] font-bold text-zinc-950 leading-6">
+                                    {stats.total_pending_count || 0}
+                                </Text>
+                                <Text className="text-[11px] font-semibold text-amber-700 mt-0.5">Pending Logs</Text>
+                            </View>
                         </View>
-                        <View>
-                            <Text style={styles.kpiCoreVal}>{stats.total_pending_count || 0}</Text>
-                            <Text style={styles.kpiCoreLabel}>Pending Logs</Text>
+
+                        <View className="flex-1 bg-white rounded-2xl p-3.5 border border-rose-200/80 flex-row items-center gap-3">
+                            <View className="w-10 h-10 rounded-xl bg-rose-50 border border-rose-100 items-center justify-center">
+                                <Ionicons name="cash-outline" size={18} color="#EF4444" />
+                            </View>
+                            <View className="flex-1">
+                                <Text className="text-[17px] font-bold text-rose-600 leading-6" numberOfLines={1}>
+                                    ₹{parseFloat(stats.total_pending_amount || 0).toFixed(0)}
+                                </Text>
+                                <Text className="text-[11px] font-semibold text-rose-600 mt-0.5">Pending Money</Text>
+                            </View>
                         </View>
                     </View>
-                    
-                    <View style={[styles.metricBox, { borderLeftColor: '#EF4444' }]}>
-                        <View style={[styles.kpiIconWrap, { backgroundColor: '#FEF2F2' }]}>
-                            <FontAwesome name="money" size={15} color="#EF4444" />
-                        </View>
-                        <View>
-                            <Text style={[styles.kpiCoreVal, { color: '#EF4444' }]}>₹{parseFloat(stats.total_pending_amount || 0).toFixed(2)}</Text>
-                            <Text style={styles.kpiCoreLabel}>Pending Money</Text>
-                        </View>
-                    </View>
-                </View>
-            )}
+                )}
 
-            {/* 2. Top search and toggle controls */}
-            <View style={styles.utilityDockBar}>
-                <View style={styles.searchFormDock}>
-                    <Ionicons name="search" size={16} color="#94A3B8" style={{ marginRight: 6 }} />
-                    <TextInput
-                        style={styles.textInputControl}
-                        placeholder="Search Pending Requests..."
-                        placeholderTextColor="#94A3B8"
-                        value={searchQuery}
-                        onChangeText={setSearchQuery}
-                    />
-                    {searchQuery.length > 0 && (
-                        <TouchableOpacity onPress={() => setSearchQuery('')}>
-                            <Ionicons name="close-circle" size={15} color="#94A3B8" />
+                {/* 2. Glass Command Bar */}
+                <View className="flex-row items-center gap-2 bg-white rounded-2xl p-1.5 border border-slate-200/80 mb-2.5">
+                    <View className="flex-1 flex-row items-center bg-slate-50 rounded-xl px-3 h-10 border border-slate-100">
+                        <Ionicons name="search-outline" size={16} color="#94A3B8" />
+                        <TextInput
+                            className="flex-1 ml-2 text-[13px] text-zinc-950 py-0"
+                            placeholder="Search Pending Requests..."
+                            placeholderTextColor="#94A3B8"
+                            value={searchQuery}
+                            onChangeText={setSearchQuery}
+                        />
+                        {searchQuery.length > 0 && (
+                            <TouchableOpacity onPress={() => setSearchQuery('')}>
+                                <Ionicons name="close-circle" size={15} color="#94A3B8" />
+                            </TouchableOpacity>
+                        )}
+                    </View>
+
+                    <View className="flex-row bg-slate-100 rounded-xl p-1 border border-slate-200/60">
+                        <TouchableOpacity
+                            className={`w-8 h-8 rounded-lg items-center justify-center ${
+                                viewMode === 'card' ? 'bg-[#434AFA]' : 'bg-transparent'
+                            }`}
+                            onPress={() => setViewMode('card')}
+                        >
+                            <Ionicons name="grid-outline" size={15} color={viewMode === 'card' ? '#FFF' : '#64748B'} />
                         </TouchableOpacity>
-                    )}
-                </View>
+                        <TouchableOpacity
+                            className={`w-8 h-8 rounded-lg items-center justify-center ${
+                                viewMode === 'table' ? 'bg-[#434AFA]' : 'bg-transparent'
+                            }`}
+                            onPress={() => setViewMode('table')}
+                        >
+                            <Ionicons name="list-outline" size={15} color={viewMode === 'table' ? '#FFF' : '#64748B'} />
+                        </TouchableOpacity>
+                    </View>
 
-                <View style={styles.viewModeSelectBlock}>
-                    <TouchableOpacity 
-                        style={[styles.viewModeBtn, viewMode === 'card' && styles.viewModeBtnActive]} 
-                        onPress={() => setViewMode('card')}
+                    <TouchableOpacity
+                        className={`h-10 px-3 rounded-xl flex-row items-center justify-center gap-1 border ${
+                            getAppliedFilterCount() > 0
+                                ? 'bg-[#434AFA] border-[#434AFA]'
+                                : 'bg-indigo-50 border-indigo-100'
+                        }`}
+                        onPress={() => setFilterModalVisible(true)}
                     >
-                        <Ionicons name="grid-outline" size={15} color={viewMode === 'card' ? '#FFF' : '#64748B'} />
-                    </TouchableOpacity>
-                    <TouchableOpacity 
-                        style={[styles.viewModeBtn, viewMode === 'table' && styles.viewModeBtnActive]} 
-                        onPress={() => setViewMode('table')}
-                    >
-                        <Ionicons name="list-outline" size={15} color={viewMode === 'table' ? '#FFF' : '#64748B'} />
+                        <Ionicons
+                            name="options-outline"
+                            size={16}
+                            color={getAppliedFilterCount() > 0 ? '#FFFFFF' : '#434AFA'}
+                        />
+                        {getAppliedFilterCount() > 0 && (
+                            <Text className="text-[11px] font-bold text-white">{getAppliedFilterCount()}</Text>
+                        )}
                     </TouchableOpacity>
                 </View>
-
-                <TouchableOpacity 
-                    style={[styles.advancedFilterBadge, getAppliedFilterCount() > 0 && styles.advancedFilterBadgeActive]}
-                    onPress={() => setFilterModalVisible(true)}
-                >
-                    <Ionicons name="options-outline" size={18} color={getAppliedFilterCount() > 0 ? '#6366F1' : '#64748B'} />
-                    {getAppliedFilterCount() > 0 ? (
-                        <View style={styles.badgeOverlay}>
-                            <Text style={styles.badgeOverlayText}>{getAppliedFilterCount()}</Text>
-                        </View>
-                    ) : null}
-                </TouchableOpacity>
             </View>
 
             {/* 3. The display grid list view */}
@@ -891,7 +909,7 @@ const PettyCashApprovalsScreen = () => {
                     </View>
                 </TouchableOpacity>
             </Modal>
-        </View>
+        </GlassBackground>
     );
 };
 

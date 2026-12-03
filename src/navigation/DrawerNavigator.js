@@ -75,6 +75,11 @@ export default function DrawerNavigator() {
         component={TimeSheet} 
         initialParams={{ activeTab: 'history' }} 
       />
+      <Drawer.Screen 
+        name="worklog-missing-summary" 
+        component={TimeSheet} 
+        initialParams={{ activeTab: 'missing' }} 
+      />
       
       {/* Task & Reminders Section */}
       <Drawer.Screen 

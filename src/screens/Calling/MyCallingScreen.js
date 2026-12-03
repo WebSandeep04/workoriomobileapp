@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
     View,
     Text,
@@ -11,12 +11,14 @@ import {
     TextInput,
     ScrollView,
     Alert,
-    Linking
+    AppState,
+    Linking,
 } from 'react-native';
 import { useNavigation, useIsFocused } from '@react-navigation/native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import api from '../../api/client';
 import Header from '../../components/Header';
+import CallTrackingService from '../../services/CallTrackingService';
 
 const MyCallingScreen = () => {
     const navigation = useNavigation();
@@ -38,6 +40,146 @@ const MyCallingScreen = () => {
     const [filterOptions, setFilterOptions] = useState({ campaigns: [], states: [], cities: [], calling_types: [] });
     const [filters, setFilters] = useState({ campaign_id: '', state_name: '', city_name: '', calling_type_id: '' });
     const [activeFiltersCount, setActiveFiltersCount] = useState(0);
+
+    // Live device-verified call tracking state
+    const [activeCallSession, setActiveCallSession] = useState(null);
+    const [callTimerSeconds, setCallTimerSeconds] = useState(0);
+    const activeCallSessionRef = useRef(null);
+    const activeAttemptUuidRef = useRef(null);
+    const isFinalizingRef = useRef(false);
+
+    const updateActiveSession = (updater) => {
+        setActiveCallSession(prev => {
+            const next = typeof updater === 'function' ? updater(prev) : updater;
+            activeCallSessionRef.current = next;
+            activeAttemptUuidRef.current = next?.attemptUuid || null;
+            return next;
+        });
+    };
+
+    const formatDuration = (totalSeconds = 0) => {
+        const mins = Math.floor(totalSeconds / 60);
+        const secs = totalSeconds % 60;
+        return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    };
+
+    const isCallActive = activeCallSession?.status === 'active';
+
+    useEffect(() => {
+        if (!isCallActive) {
+            return undefined;
+        }
+        const timer = setInterval(() => {
+            setCallTimerSeconds(prev => prev + 1);
+        }, 1000);
+        return () => clearInterval(timer);
+    }, [isCallActive]);
+
+    useEffect(() => {
+        CallTrackingService.syncOfflineQueue();
+
+        CallTrackingService.initListeners({
+            onCallInitiated: data => {
+                const uuid = data?.attempt_uuid || data?.attemptUuid;
+                if (!uuid || uuid !== activeAttemptUuidRef.current) return;
+                updateActiveSession(prev => (prev ? { ...prev, status: 'initiated' } : prev));
+            },
+            onCallDialing: data => {
+                const uuid = data?.attempt_uuid || data?.attemptUuid;
+                if (!uuid || uuid !== activeAttemptUuidRef.current) return;
+                updateActiveSession(prev => (prev ? { ...prev, status: 'dialing' } : prev));
+            },
+            onCallActive: data => {
+                const uuid = data?.attempt_uuid || data?.attemptUuid;
+                if (!uuid || uuid !== activeAttemptUuidRef.current) return;
+                setCallTimerSeconds(0);
+                updateActiveSession(prev => (prev ? { ...prev, status: 'active' } : prev));
+            },
+            onCallVerifying: data => {
+                const uuid = data?.attempt_uuid || data?.attemptUuid;
+                if (!uuid || uuid !== activeAttemptUuidRef.current) return;
+                updateActiveSession(prev => (prev ? { ...prev, status: 'verifying' } : prev));
+            },
+            onCallDisconnected: () => {
+                isFinalizingRef.current = false;
+                updateActiveSession(null);
+                setCallTimerSeconds(0);
+                loadMyCallings(1, true);
+            },
+        });
+
+        const appStateSub = AppState.addEventListener('change', async nextState => {
+            if (nextState !== 'active') return;
+            const session = activeCallSessionRef.current;
+            if (!session || isFinalizingRef.current) return;
+
+            const elapsedSinceStart = Date.now() - (session.initiatedAtMs || 0);
+            if (elapsedSinceStart < 2500) return;
+
+            const stillInCall = await CallTrackingService.isCallInProgress();
+            if (stillInCall) return;
+
+            isFinalizingRef.current = true;
+            try {
+                await CallTrackingService.finalizeAttemptFromCallLog({
+                    attemptUuid: session.attemptUuid,
+                    phoneNumber: session.phoneNumber,
+                    initiatedAtMs: session.initiatedAtMs,
+                    callingId: session.callingId,
+                    campaignId: session.campaignId,
+                });
+            } finally {
+                isFinalizingRef.current = false;
+                updateActiveSession(null);
+                setCallTimerSeconds(0);
+                loadMyCallings(1, true);
+            }
+        });
+
+        return () => {
+            CallTrackingService.removeListeners();
+            appStateSub?.remove?.();
+        };
+    }, []);
+
+    const handleTrackedCall = async (item) => {
+        if (!item?.phone) {
+            Alert.alert('Missing Number', 'No phone number is available for this lead.');
+            return;
+        }
+        try {
+            isFinalizingRef.current = false;
+            setCallTimerSeconds(0);
+            const session = await CallTrackingService.startCall({
+                phoneNumber: item.phone,
+                callingId: item.id,
+                campaignId: item.calling_campaign_id,
+            });
+            updateActiveSession({
+                attemptUuid: session.attemptUuid,
+                phoneNumber: session.phoneNumber,
+                leadName: item.name || 'Lead Call',
+                callingId: item.id,
+                campaignId: item.calling_campaign_id,
+                status: 'initiated',
+                initiatedAtMs: session.initiatedAtMs,
+            });
+        } catch (err) {
+            const msg = err?.message || 'Unable to start tracked call.';
+            if (msg.toLowerCase().includes('permission')) {
+                Alert.alert(
+                    'Permissions Required',
+                    'Please allow Phone and Call Log permissions in App Settings to place and monitor direct calls.',
+                    [
+                        { text: 'Cancel', style: 'cancel' },
+                        { text: 'Open Settings', onPress: () => Linking.openSettings() },
+                    ],
+                );
+            } else {
+                Alert.alert('Call Failed', msg);
+            }
+        }
+    };
 
     // Load options and leads on view focusing or mount
     useEffect(() => {
@@ -190,7 +332,7 @@ const MyCallingScreen = () => {
                     <Ionicons name="call-outline" size={14} color="#64748B" style={styles.inlineIcon} />
                     <Text
                         style={[styles.inlineText, { color: '#434AFA', fontWeight: '700' }]}
-                        onPress={() => item.phone && Linking.openURL(`tel:${item.phone}`)}
+                        onPress={() => item.phone && handleTrackedCall(item)}
                     >
                         {item.phone || 'Missing number'}
                     </Text>
@@ -244,7 +386,7 @@ const MyCallingScreen = () => {
             <Text 
                 style={[styles.tdTxt, { width: 110, color: '#434AFA', fontWeight: '600' }]} 
                 numberOfLines={1}
-                onPress={() => item.phone && Linking.openURL(`tel:${item.phone}`)}
+                onPress={() => item.phone && handleTrackedCall(item)}
             >
                 {item.phone || '-'}
             </Text>
@@ -313,6 +455,26 @@ const MyCallingScreen = () => {
             <Header title="My Claims" />
 
             {renderTopStats()}
+
+            {activeCallSession && (
+                <View style={styles.liveCallBanner}>
+                    <View style={styles.liveCallInfo}>
+                        <Ionicons name="radio-button-on" size={14} color="#10B981" />
+                        <View style={{ flex: 1 }}>
+                            <Text style={styles.liveCallLead} numberOfLines={1}>
+                                {activeCallSession.leadName} ({activeCallSession.phoneNumber})
+                            </Text>
+                            <Text style={styles.liveCallState}>
+                                {activeCallSession.status === 'active'
+                                    ? `CONNECTED • ${formatDuration(callTimerSeconds)}`
+                                    : activeCallSession.status === 'verifying'
+                                        ? 'VERIFYING CALL LOG...'
+                                        : `${String(activeCallSession.status || 'DIALING').toUpperCase()}...`}
+                            </Text>
+                        </View>
+                    </View>
+                </View>
+            )}
 
             {/* Actions Toolbar */}
             <View style={styles.utilityToolbar}>
@@ -480,6 +642,15 @@ const styles = StyleSheet.create({
     followupText: { fontSize: 10.5, color: '#64748B', fontWeight: '600', flexDirection: 'row', alignItems: 'center' },
     actionBtnGroup: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#EEF2FF', paddingVertical: 4, paddingHorizontal: 10, borderRadius: 4 },
     actionBtnLabel: { fontSize: 11.5, fontWeight: '700', color: '#434AFA' },
+    callActionBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#10B981', paddingVertical: 4, paddingHorizontal: 10, borderRadius: 4 },
+    callActionBtnLabel: { fontSize: 11.5, fontWeight: '700', color: '#FFF' },
+    liveCallBanner: {
+        marginHorizontal: 12, marginTop: 10, paddingHorizontal: 12, paddingVertical: 10,
+        borderRadius: 8, backgroundColor: '#0F172A', flexDirection: 'row', alignItems: 'center',
+    },
+    liveCallInfo: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
+    liveCallLead: { fontSize: 12.5, fontWeight: '700', color: '#FFFFFF' },
+    liveCallState: { fontSize: 11, fontWeight: '700', color: '#34D399', marginTop: 2 },
 
     tableHeaderContainer: { flexDirection: 'row', backgroundColor: '#EDF2F7', paddingVertical: 10, paddingHorizontal: 10 },
     thTxt: { fontSize: 11, fontWeight: '700', color: '#475569' },

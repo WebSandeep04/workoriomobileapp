@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Form Database Config - Workorio</title>
+    <link rel="icon" type="image/png" href="../img/w.png">
+    <link rel="shortcut icon" type="image/png" href="../img/w.png">
+    <link rel="apple-touch-icon" href="../img/w.png">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Montserrat:wght@400;500;600;700&family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/layout.css">
+    <link rel="stylesheet" href="../css/modern-ui.css">
+    <link rel="stylesheet" href="../css/nexora-select.css">
+    <link rel="stylesheet" href="../css/nexora-date.css">
+
+<style>
+    .config-card { 
+        border-radius: 3px; 
+        border: none;
+        box-shadow: 0 0 15px rgba(0,0,0,0.05);
+    }
+    .config-header { 
+        background: #434afa; 
+        color: #fff; 
+        border-top-left-radius: 3px;
+        border-top-right-radius: 3px;
+        padding: 1rem 1.5rem;
+    }
+    .config-section { 
+        background: #f8fafc; 
+        border-radius: 3px; 
+        padding: 1rem; 
+        margin-bottom: 1.5rem; 
+        border: 1px solid #e2e8f0;
+    }
+    .config-label { 
+        font-weight: 600; 
+        color: #1e293b; 
+        margin-bottom: 0.5rem; 
+    }
+    .form-control {
+        border-radius: 3px;
+        border: 1px solid #cbd5e1;
+        padding: 0.5rem 0.75rem;
+    }
+    .form-control:focus {
+        border-color: #434afa;
+        box-shadow: 0 0 0 2px rgba(67, 74, 250, 0.1);
+    }
+    .btn {
+        border-radius: 3px;
+    }
+    .btn-primary {
+        background: #434afa;
+        border: none;
+    }
+    .btn-primary:hover {
+        background: #3538d4;
+    }
+</style>
+
+  <link rel="stylesheet" href="../css/mobile-app.css">
+</head>
+<body>
+
+<div class="app-shell">
+  <header class="app-topbar">
+    <div class="app-topbar-left">
+      <button type="button" class="app-hamburger-btn" id="appHamburgerBtn" aria-label="Open menu">
+        <i class="bi bi-list"></i>
+      </button>
+      <a href="../dashboard.html" class="d-flex align-items-center gap-2 text-decoration-none">
+        <div class="app-brand-box">
+          <img src="../img/w.png" alt="W">
+        </div>
+        <div>
+          <div class="app-brand-title">Workorio</div>
+          <div class="app-brand-sub">CRM &amp; Workspace</div>
+        </div>
+      </a>
+    </div>
+    <div class="app-topbar-right">
+      <button type="button" class="app-att-pill" id="appAttPill">
+        <span class="app-att-dot"></span>
+        <span class="app-att-text">In 09:32 AM</span>
+      </button>
+      <a href="../software-setup/notifications/index.html" class="app-bell-btn" aria-label="Notifications">
+        <i class="bi bi-bell"></i>
+        <span class="app-bell-dot"></span>
+      </a>
+    </div>
+  </header>
+  <main class="app-content">
+
+<div class="main p-3">
+                <div class="alert-container" id="alertBox"></div>
+                
+<div class="container mt-4">
+    <div class="card config-card shadow-sm">
+        <div class="card-header d-flex justify-content-between align-items-center config-header">
+            <h5 class="mb-0 text-white"><i class="bi bi-gear me-2"></i>Database Configuration</h5>
+            <!-- <a href="../formbuilder/index.html" class="btn btn-sm btn-outline-light">
+                <i class="bi bi-arrow-left me-1"></i>Back
+            </a> -->
+        </div>
+        <div class="card-body">
+            
+                <div class="alert alert-success alert-dismissible fade show" role="alert">
+                    
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            
+            
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                    
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            
+
+            <!-- <div class="config-section">
+                <div class="config-label">Form: <strong></strong></div>
+                <p class="text-muted mb-3">Configure the database where form submissions will be saved. This form will insert data into the specified database.</p>
+            </div> -->
+
+            <form method="POST" action="#">
+                
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label">Database Host <span class="text-danger">*</span></label>
+                        <input type="text" name="db_host" class="form-control" value="" required>
+                         <div class="text-danger small"></div> 
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Port</label>
+                        <input type="text" name="db_port" class="form-control" value="" placeholder="3306">
+                         <div class="text-danger small"></div> 
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Database Username <span class="text-danger">*</span></label>
+                        <input type="text" name="db_username" class="form-control" value="" required>
+                         <div class="text-danger small"></div> 
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Database Password</label>
+                        <input type="password" name="db_password" class="form-control" value="" placeholder="Leave blank if no password">
+                         <div class="text-danger small"></div> 
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label">Database Name <span class="text-danger">*</span></label>
+                        <input type="text" name="db_database" class="form-control" value="" required placeholder="e.g., workorio, tenant_1">
+                         <div class="text-danger small"></div> 
+                        <!-- <small class="text-muted">The database must contain an <code>indiamartleads</code> table.</small> -->
+                    </div>
+                </div>
+                <div class="mt-4">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-save me-1"></i>Save Configuration
+                    </button>
+                    <button type="button" class="btn btn-primary ms-2" onclick="testConnection()" title="Test Connection" data-bs-toggle="tooltip" style="background-color: #434afa; border-color: #434afa; color: white;">
+                        <i class="bi bi-lightning-charge"></i>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+            </div>
+        </div>
+    </div>
+</div>
+<script src="../js/layout.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="../js/notifications.js"></script>
+<script src="../js/nexora-select.js"></script>
+<script src="../js/nexora-date.js"></script>
+
+<script>
+async function testConnection() {
+    const host = document.querySelector('input[name="db_host"]').value;
+    const port = document.querySelector('input[name="db_port"]').value || '3306';
+    const username = document.querySelector('input[name="db_username"]').value;
+    const password = document.querySelector('input[name="db_password"]').value;
+    const database = document.querySelector('input[name="db_database"]').value;
+
+    if (!host || !username || !database) {
+        alert('Please fill in all required fields (Host, Username, Database Name)');
+        return;
+    }
+
+    try {
+        const res = await fetch(`#`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': `design-preview-token`
+            },
+            body: JSON.stringify({ host, port, username, password, database })
+        });
+        const data = await res.json();
+        if (res.ok && data.success) {
+            alert('Connection successful! Database and table found.');
+        } else {
+            alert('Connection failed: ' + (data.message || 'Unknown error'));
+        }
+    } catch(e) {
+        alert('Error testing connection: ' + e.message);
+    }
+}
+</script>
+
+  </main>
+</div>
+<script>window.__APP_ROOT__ = '../';</script>
+<script src="../js/mobile-app.js"></script>
+</body>
+</html>

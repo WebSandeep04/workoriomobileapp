@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Critical Path - Workorio</title>
+    <link rel="icon" type="image/png" href="../img/w.png">
+    <link rel="shortcut icon" type="image/png" href="../img/w.png">
+    <link rel="apple-touch-icon" href="../img/w.png">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Montserrat:wght@400;500;600;700&family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/layout.css">
+    <link rel="stylesheet" href="../css/modern-ui.css">
+    <link rel="stylesheet" href="../css/nexora-select.css">
+    <link rel="stylesheet" href="../css/nexora-date.css">
+
+  <link rel="stylesheet" href="../css/mobile-app.css">
+</head>
+<body>
+
+<div class="app-shell">
+  <header class="app-topbar">
+    <div class="app-topbar-left">
+      <button type="button" class="app-hamburger-btn" id="appHamburgerBtn" aria-label="Open menu">
+        <i class="bi bi-list"></i>
+      </button>
+      <a href="../dashboard.html" class="d-flex align-items-center gap-2 text-decoration-none">
+        <div class="app-brand-box">
+          <img src="../img/w.png" alt="W">
+        </div>
+        <div>
+          <div class="app-brand-title">Workorio</div>
+          <div class="app-brand-sub">CRM &amp; Workspace</div>
+        </div>
+      </a>
+    </div>
+    <div class="app-topbar-right">
+      <button type="button" class="app-att-pill" id="appAttPill">
+        <span class="app-att-dot"></span>
+        <span class="app-att-text">In 09:32 AM</span>
+      </button>
+      <a href="../software-setup/notifications/index.html" class="app-bell-btn" aria-label="Notifications">
+        <i class="bi bi-bell"></i>
+        <span class="app-bell-dot"></span>
+      </a>
+    </div>
+  </header>
+  <main class="app-content">
+
+<div class="main p-3">
+                <div class="alert-container" id="alertBox"></div>
+                
+<div class="container mt-2">
+    <div class="card shadow-sm">
+        <div class="card-header d-flex justify-content-between align-items-center" style="background: linear-gradient(135deg, #0d6efd, #1e90ff); color: white;">
+            <h6 class="mb-0"><i class="bi bi-diagram-3 me-2"></i>Critical Path</h6>
+            <button class="btn btn-sm btn-light" data-bs-toggle="modal" data-bs-target="#criticalPathModal">
+                <i class="bi bi-plus-lg"></i> Create Milestone
+            </button>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-sm table-hover table-bordered align-middle text-center" id="criticalPathTable">
+                    <thead class="table-secondary">
+                        <tr>
+                            <th scope="col">Milestone</th>
+                            <th scope="col">Owner</th>
+                            <th scope="col">Start Date</th>
+                            <th scope="col">Due Date</th>
+                            <th scope="col">Status</th>
+                            <th scope="col">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="table-group-divider">
+                        <tr class="text-muted">
+                            <td colspan="6" class="py-3">No milestones yet. Click "Create Milestone" to get started.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="criticalPathModal" tabindex="-1" aria-labelledby="criticalPathModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <form id="criticalPathForm">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="criticalPathModalLabel">Create Critical Path Milestone</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="milestoneName" class="form-label small mb-1">Milestone Name *</label>
+                            <input type="text" class="form-control form-control-sm" id="milestoneName" name="milestone_name" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="milestoneOwner" class="form-label small mb-1">Owner</label>
+                            <input type="text" class="form-control form-control-sm" id="milestoneOwner" name="milestone_owner">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="milestoneStartDate" class="form-label small mb-1">Start Date</label>
+                            <input type="date" class="form-control form-control-sm" id="milestoneStartDate" name="start_date">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="milestoneDueDate" class="form-label small mb-1">Due Date</label>
+                            <input type="date" class="form-control form-control-sm" id="milestoneDueDate" name="due_date">
+                        </div>
+                        <div class="col-12">
+                            <label for="milestoneDescription" class="form-label small mb-1">Description</label>
+                            <textarea class="form-control form-control-sm" id="milestoneDescription" name="description" rows="3" placeholder="Outline key steps, dependencies, or risk notes for this milestone."></textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-sm btn-primary w-100">Save Milestone</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+            </div>
+        </div>
+    </div>
+</div>
+<script src="../js/layout.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="../js/notifications.js"></script>
+<script src="../js/nexora-select.js"></script>
+<script src="../js/nexora-date.js"></script>
+
+  </main>
+</div>
+<script>window.__APP_ROOT__ = '../';</script>
+<script src="../js/mobile-app.js"></script>
+</body>
+</html>

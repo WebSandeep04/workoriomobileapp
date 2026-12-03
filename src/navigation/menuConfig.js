@@ -35,6 +35,25 @@ export const mobileMenuConfig = [
     ]
   },
   {
+    key: 'admin_tele_calling',
+    title: 'Tele Calling',
+    icon: 'bi bi-telephone-outbound',
+    feature_flag: 'is_tally_calling_enabled',
+    roles: ['admin'],
+    items: [
+      { route: 'calling.all', title: 'All Calls', icon: 'bi bi-telephone-outbound', permission: 'sales.calling.all' },
+      { route: 'calling.list.index', title: 'List', icon: 'bi bi-list-task', permission: 'sales.calling.list' },
+      { route: 'calling', title: 'Campaign', icon: 'bi bi-megaphone', permission: 'sales.calling' },
+      { route: 'calling.lock', title: 'Lock Calling', icon: 'bi bi-lock', permission: 'sales.calling.lock' },
+      { route: 'calling.my', title: 'My Calls', icon: 'bi bi-person', permission: 'sales.calling.my' },
+      { route: 'calling.team', title: 'Team Calls', icon: 'bi bi-people', condition: 'has_subordinates', permission: 'sales.calling.team' },
+      { route: 'calling.assigned', title: 'Assigned Calls', icon: 'bi bi-person-check', condition: 'is_manager', permission: 'sales.calling.assigned' },
+      { route: 'calling.converted', title: 'Converted Calls', icon: 'bi bi-stars', permission: 'sales.calling.converted' },
+      { route: 'calling.todays', title: "Today's Calls", icon: 'bi bi-calendar-date', permission: 'sales.calling.todays' },
+      { route: 'calling.junk', title: 'Junk Calls', icon: 'bi bi-trash', permission: 'sales.calling.junk' },
+    ]
+  },
+  {
     key: 'admin_lead_generation',
     title: 'Lead Generation',
     icon: 'bi bi-person-plus',

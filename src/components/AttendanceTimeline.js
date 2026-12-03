@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, Text } from 'react-native';
 import { useSelector } from 'react-redux';
 
 const AttendanceTimeline = () => {
@@ -25,7 +25,7 @@ const AttendanceTimeline = () => {
         return all.map(currentMovement => {
             const type = currentMovement.movement_type;
             const typeMovements = movements[type] || [];
-            
+
             let cycleCount = 0;
             let computedCycle = 1;
 
@@ -65,10 +65,14 @@ const AttendanceTimeline = () => {
         });
     }, [movements]);
 
-    const getActionStyle = (action) => {
+    const isPositiveAction = (action) => {
         const act = String(action).toLowerCase();
-        if (act === 'in' || act === 'start') return { color: '#10B981', fontWeight: '600' }; // Green
-        return { color: '#EF4444', fontWeight: '600' }; // Red
+        return act === 'in' || act === 'start';
+    };
+
+    const formatTypeLabel = (type) => {
+        if (!type) return 'Activity';
+        return type.charAt(0).toUpperCase() + type.slice(1).toLowerCase();
     };
 
     if (flattenedMovements.length === 0) {
@@ -76,92 +80,66 @@ const AttendanceTimeline = () => {
     }
 
     return (
-        <View style={styles.wrapper}>
-            <Text style={styles.sectionTitle}>Timeline</Text>
-            <View style={styles.card}>
-                {/* Header Row */}
-                <View style={styles.headerRow}>
-                    <Text style={[styles.headerCell, { flex: 1.2 }]}>TIME</Text>
-                    <Text style={[styles.headerCell, { flex: 1 }]}>TYPE</Text>
-                    <Text style={[styles.headerCell, { flex: 1 }]}>ACTION</Text>
-                    <Text style={[styles.headerCell, { flex: 0.8, textAlign: 'center' }]}>CYCLE</Text>
+        <View className="px-4 pt-5 pb-8">
+            <View className="flex-row items-center justify-between mb-3">
+                <Text className="text-[15px] font-bold text-slate-900 tracking-tight">Activity Timeline</Text>
+                <View className="px-2.5 py-1 rounded-full bg-slate-100">
+                    <Text className="text-[11px] font-semibold text-slate-600">
+                        {flattenedMovements.length} Events
+                    </Text>
                 </View>
+            </View>
 
-                {/* Data Rows */}
-                {flattenedMovements.map((item, index) => (
-                    <View 
-                        key={item.id || index} 
-                        style={[
-                            styles.dataRow, 
-                            index === flattenedMovements.length - 1 && { borderBottomWidth: 0 }
-                        ]}
-                    >
-                        <Text style={[styles.cellText, { flex: 1.2 }]}>{item.formattedTime}</Text>
-                        <Text style={[styles.cellText, { flex: 1, color: '#64748B', fontWeight: '600' }]}>{(item.movement_type || '').toUpperCase()}</Text>
-                        <View style={{ flex: 1 }}>
-                            <Text style={getActionStyle(item.movement_action)}>
-                                {item.movement_action.charAt(0).toUpperCase() + item.movement_action.slice(1)}
-                            </Text>
+            <View className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm">
+                {flattenedMovements.map((item, index) => {
+                    const isPositive = isPositiveAction(item.movement_action);
+                    const isLast = index === flattenedMovements.length - 1;
+                    const actionWord = item.movement_action.charAt(0).toUpperCase() + item.movement_action.slice(1);
+
+                    return (
+                        <View key={item.id || index} className="flex-row">
+                            {/* Left Vertical Rail */}
+                            <View className="items-center mr-3.5 w-4">
+                                <View
+                                    className={`w-3 h-3 rounded-full mt-1.5 border-2 border-white shadow-sm ${
+                                        isPositive ? 'bg-emerald-500' : 'bg-rose-500'
+                                    }`}
+                                />
+                                {!isLast && (
+                                    <View className="w-[2px] flex-1 bg-slate-200 my-1" />
+                                )}
+                            </View>
+
+                            {/* Content Row */}
+                            <View className={`flex-1 flex-row items-center justify-between ${isLast ? 'pb-0' : 'pb-4'}`}>
+                                <View className="flex-1 mr-2">
+                                    <View className="flex-row items-center gap-2">
+                                        <Text className="text-[14px] font-bold text-slate-900">
+                                            {formatTypeLabel(item.movement_type)} · {actionWord}
+                                        </Text>
+                                        <View className="px-2 py-0.5 rounded-full bg-indigo-50">
+                                            <Text className="text-[10.5px] font-bold text-[#434AFA]">
+                                                #{item.cycleNumber}
+                                            </Text>
+                                        </View>
+                                    </View>
+                                    <Text className={`text-[11.5px] font-semibold mt-0.5 ${
+                                        isPositive ? 'text-emerald-600' : 'text-rose-600'
+                                    }`}>
+                                        {isPositive ? 'Session Started' : 'Session Ended'}
+                                    </Text>
+                                </View>
+
+                                <Text className="text-[13px] font-bold text-slate-800">
+                                    {item.formattedTime}
+                                </Text>
+                            </View>
                         </View>
-                        <Text style={[styles.cellText, { flex: 0.8, textAlign: 'center', color: '#4F46E5', fontWeight: '700' }]}>
-                            {item.cycleNumber}
-                        </Text>
-                    </View>
-                ))}
+                    );
+                })}
             </View>
         </View>
     );
 };
-
-const styles = StyleSheet.create({
-    wrapper: {
-        paddingHorizontal: 16,
-        paddingBottom: 30,
-        marginTop: 8,
-    },
-    sectionTitle: {
-        fontSize: 18,
-        fontWeight: '800',
-        color: '#1E293B',
-        marginBottom: 12,
-    },
-    card: {
-        backgroundColor: '#FFFFFF',
-        borderWidth: 1,
-        borderColor: '#F1F5F9',
-        overflow: 'hidden',
-        shadowColor: '#64748B',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.05,
-        shadowRadius: 12,
-        elevation: 2,
-    },
-    headerRow: {
-        flexDirection: 'row',
-        backgroundColor: '#F8FAFC',
-        paddingVertical: 12,
-        paddingHorizontal: 16,
-        borderBottomWidth: 1,
-        borderBottomColor: '#F1F5F9',
-    },
-    headerCell: {
-        fontSize: 11,
-        fontWeight: '700',
-        color: '#64748B',
-        letterSpacing: 0.5,
-    },
-    dataRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        paddingVertical: 14,
-        paddingHorizontal: 16,
-        borderBottomWidth: 1,
-        borderBottomColor: '#F1F5F9',
-    },
-    cellText: {
-        fontSize: 13,
-        color: '#1E293B',
-    }
-});
 
 export default AttendanceTimeline;
