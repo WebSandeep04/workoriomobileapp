@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Workorio - Workorio</title>
+    <link rel="icon" type="image/png" href="../img/w.png">
+    <link rel="shortcut icon" type="image/png" href="../img/w.png">
+    <link rel="apple-touch-icon" href="../img/w.png">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Montserrat:wght@400;500;600;700&family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/layout.css">
+    <link rel="stylesheet" href="../css/modern-ui.css">
+    <link rel="stylesheet" href="../css/nexora-select.css">
+    <link rel="stylesheet" href="../css/nexora-date.css">
+
+<style>
+    .calling-status-page { background: #f8f9fc; }
+    .data-table-card { border-radius: 12px; border: none; box-shadow: 0 4px 20px rgba(0,0,0,0.05); overflow: hidden; }
+    .custom-table thead th { 
+        background: #fff; 
+        color: #64748b; 
+        font-weight: 700; 
+        /* text-transform: uppercase; removed */ 
+        font-size: 11px; 
+        padding: 15px 20px;
+        border-bottom: 1px solid #f1f5f9;
+        font-family: Montserrat;
+    }
+    .custom-table tbody td { 
+        padding: 15px 20px; 
+        font-size: 13px; 
+        color: #1e293b;
+        border-bottom: 1px solid #f8fafc;
+        font-family: Montserrat;
+        vertical-align: middle;
+    }
+    .status-badge {
+        padding: 4px 10px;
+        border-radius: 6px;
+        font-weight: 600;
+        font-size: 11px;
+        background: #e0e7ff;
+        color: #434AFA;
+    }
+    .summary-card {
+        background: #fff;
+        border-radius: 12px;
+        padding: 16px;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.03);
+    }
+    .summary-card-icon {
+        width: 48px;
+        height: 48px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 20px;
+    }
+    .summary-card-label { font-size: 11px; color: #64748b; font-weight: 600; /* text-transform: uppercase; removed */ }
+    .summary-card-value { font-size: 24px; font-weight: 700; color: #1e293b; }
+</style>
+
+  <link rel="stylesheet" href="../css/mobile-app.css">
+</head>
+<body>
+
+<div class="app-shell">
+  <header class="app-topbar">
+    <div class="app-topbar-left">
+      <button type="button" class="app-hamburger-btn" id="appHamburgerBtn" aria-label="Open menu">
+        <i class="bi bi-list"></i>
+      </button>
+      <a href="../dashboard.html" class="d-flex align-items-center gap-2 text-decoration-none">
+        <div class="app-brand-box">
+          <img src="../img/w.png" alt="W">
+        </div>
+        <div>
+          <div class="app-brand-title">Workorio</div>
+          <div class="app-brand-sub">CRM &amp; Workspace</div>
+        </div>
+      </a>
+    </div>
+    <div class="app-topbar-right">
+      <button type="button" class="app-att-pill" id="appAttPill">
+        <span class="app-att-dot"></span>
+        <span class="app-att-text">In 09:32 AM</span>
+      </button>
+      <a href="../software-setup/notifications/index.html" class="app-bell-btn" aria-label="Notifications">
+        <i class="bi bi-bell"></i>
+        <span class="app-bell-dot"></span>
+      </a>
+    </div>
+  </header>
+  <main class="app-content">
+
+<div class="main p-3">
+                <div class="alert-container" id="alertBox"></div>
+                
+<div class="container-fluid calling-status-page px-2">
+    <div class="dashboard-header mb-3">
+        <h4 class="fw-bold" style="font-family: Montserrat; color: #101828;"></h4>
+        <p class="text-muted small">Viewing records for your calling activities</p>
+    </div>
+
+    <!-- Stats Card -->
+    <div class="summary-cards mb-3">
+        <div class="summary-card card-1" style="max-width: 250px;">
+            <div class="summary-card-icon" style="background: linear-gradient(135deg, #434AFA, #667eea);">
+                <i class="bi bi-person-lines-fill text-white"></i>
+            </div>
+            <div class="summary-card-content">
+                <div class="summary-card-label">Total Records</div>
+                <div class="summary-card-value" id="totalCountCard">0</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Table Section -->
+    <div class="modern-card data-table-card">
+        <div class="modern-card-body">
+            <div class="table-responsive">
+                <table class="table custom-table" id="statusTable">
+                    <thead>
+                        <tr>
+                            <th>Status</th>
+                            <th>Campaign</th>
+                            <th>Company Name</th>
+                            <th>Name</th>
+                            <th>Contact Person</th>
+                            <th>Legal Status</th>
+                            <th>Phone</th>
+                            <th>GST</th>
+                            <th>Turnover</th>
+                            <th>State</th>
+                            <th>City</th>
+                            <th>Next Followup</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td colspan="10" class="text-center p-5">
+                                <div class="spinner-border text-primary" role="status"></div>
+                                <p class="mt-2 text-muted">Loading records...</p>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pagination -->
+    <div class="d-flex justify-content-between align-items-center mt-3">
+        <div class="table-range-meta" id="pageSummary">
+            Showing 0 to 0 of 0 entries
+        </div>
+        <ul class="pagination mb-0" id="paginationLinks"></ul>
+    </div>
+</div>
+
+            </div>
+        </div>
+    </div>
+</div>
+<script src="../js/layout.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="../js/notifications.js"></script>
+<script src="../js/nexora-select.js"></script>
+<script src="../js/nexora-date.js"></script>
+
+<script>
+$(document).ready(function() {
+    loadTableData(1);
+});
+
+function loadTableData(page) {
+    $.ajax({
+        url: 'null?page=' + page,
+        success: function(resp) {
+            $('#totalCountCard').text(resp.total);
+            $('#pageSummary').text(`Showing ${resp.from || 0} to ${resp.to || 0} of ${resp.total} entries`);
+            
+            const tbody = $('#statusTable tbody');
+            tbody.empty();
+            
+            if (resp.data.length === 0) {
+                tbody.append('<tr><td colspan="10" class="text-center p-5 text-muted">No records found.</td></tr>');
+            } else {
+                resp.data.forEach(item => {
+                    tbody.append(`
+                        <tr>
+                            <td><span class="status-badge">${item.status_name || 'Pending'}</span></td>
+                            <td><span class="fw-bold" style="color: #434AFA;">${item.campaign_name}</span></td>
+                            <td>${item.company_name || '-'}</td>
+                            <td>${item.name}</td>
+                            <td>${item.contact_person || '-'}</td>
+                            <td>${item.legal_status || '-'}</td>
+                            <td>${item.phone}</td>
+                            <td>${item.gst_number || '-'}</td>
+                            <td>${item.turnover || '-'}</td>
+                            <td>${item.state || '-'}</td>
+                            <td>${item.city || '-'}</td>
+                            <td><span class="text-danger fw-bold">${item.pivot_followup || '-'}</span></td>
+                            <td>
+                                <a href="/calling/${item.id}/remarks?campaign_id=${item.calling_campaign_id}" class="btn btn-sm btn-primary" style="border-radius: 6px; padding: 2px 8px;">
+                                    <i class="bi bi-chat-dots"></i>
+                                </a>
+                            </td>
+                        </tr>
+                    `);
+                });
+            }
+            renderPagination(resp);
+        }
+    });
+}
+
+function renderPagination(data) {
+    const $container = $('#paginationLinks');
+    $container.empty();
+    
+    if (data.last_page <= 1) return;
+
+    // Previous
+    $container.append(`<li class="page-item ${data.current_page === 1 ? 'disabled' : ''}">
+        <a class="page-link" href="#" onclick="loadTableData(${data.current_page - 1}); return false;">Prev</a>
+    </li>`);
+
+    // Only show current and total for simplicity like Sales
+    $container.append(`<li class="page-item active"><span class="page-link">${data.current_page} / ${data.last_page}</span></li>`);
+
+    // Next
+    $container.append(`<li class="page-item ${data.current_page === data.last_page ? 'disabled' : ''}">
+        <a class="page-link" href="#" onclick="loadTableData(${data.current_page + 1}); return false;">Next</a>
+    </li>`);
+}
+</script>
+
+  </main>
+</div>
+<script>window.__APP_ROOT__ = '../';</script>
+<script src="../js/mobile-app.js"></script>
+</body>
+</html>

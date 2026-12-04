@@ -92,7 +92,9 @@ const businessCardSlice = createSlice({
             })
             .addCase(saveBusinessCard.fulfilled, (state, action) => {
                 state.loading = false;
-                state.cards.unshift(action.payload); // Add new card to top
+                if (action.payload) {
+                    state.cards.unshift(action.payload); // Add new card to top
+                }
             })
             .addCase(saveBusinessCard.rejected, (state, action) => {
                 state.loading = false;
@@ -108,7 +110,8 @@ const businessCardSlice = createSlice({
             })
             .addCase(updateBusinessCard.fulfilled, (state, action) => {
                 state.loading = false;
-                const index = state.cards.findIndex(card => card.id === action.payload.id);
+                if (!action.payload?.id) return;
+                const index = state.cards.findIndex(card => card && card.id === action.payload.id);
                 if (index !== -1) {
                     state.cards[index] = action.payload;
                 }
@@ -127,7 +130,7 @@ const businessCardSlice = createSlice({
             })
             .addCase(deleteBusinessCard.fulfilled, (state, action) => {
                 state.loading = false;
-                state.cards = state.cards.filter(card => card.id !== action.payload);
+                state.cards = state.cards.filter(card => card && card.id !== action.payload);
             })
             .addCase(deleteBusinessCard.rejected, (state, action) => {
                 state.loading = false;

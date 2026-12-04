@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Payroll Report</title>
+    <style>
+        @page {
+            margin: 10px 15px;
+        }
+        body { font-family: 'Helvetica', 'Arial', sans-serif; font-size: 8px; color: #333; margin: 0; padding: 0; }
+        h2 { text-align: center; color: #434AFA; margin-bottom: 5px; }
+        p.subtitle { text-align: center; margin-top: 0; color: #666; font-size: 10px; margin-bottom: 15px; }
+        table { width: 100%; border-collapse: collapse; margin-bottom: 20px; table-layout: auto; }
+        th, td { border: 1px solid #ddd; padding: 3px 4px; text-align: center; }
+        th { background-color: #f4f6f9; color: #333; font-weight: bold; }
+        .text-start { text-align: left; }
+        .text-end { text-align: right; }
+        .nowrap { white-space: nowrap; }
+    </style>
+</head>
+<body>
+    <h2>Salary & Attendance Summary</h2>
+    <p class="subtitle">For the month of </p>
+
+    <table>
+        <thead>
+            <tr>
+                <th class="text-start nowrap">Emp Code</th>
+                <th class="text-start nowrap">Employee Name</th>
+                <th class="text-start nowrap">Employment Type</th>
+                <th class="text-start nowrap">Branch</th>
+                <th class="text-start nowrap">Department</th>
+                
+                <th class="text-end"></th>
+                
+                <th class="text-end nowrap">Gross Salary</th>
+                <th>Working Days</th>
+                <th>Total Present</th>
+                <th>Full Day</th>
+                <th>Half Day</th>
+                <th>Unpaid Half Day</th>
+                <th>Leave</th>
+                <th>Unpaid Leave</th>
+                <th>Absent</th>
+                <th>Total Weekly Off</th>
+                <th>Total Holidays</th>
+                <th>Total Deduction Days</th>
+                <th class="text-end">Days deduction amount</th>
+                <th class="text-end">Advance Deduction</th>
+                <th class="text-end">Loan Deduction</th>
+                
+                <th class="text-end">Earned </th>
+                
+                <th class="text-end nowrap">Earned Gross</th>
+                
+                <th class="text-end">PF Deduction</th>
+                
+                
+                <th class="text-end">ESI Deduction</th>
+                
+                <th class="text-end">Total Deduction</th>
+                <th class="text-end">Salary</th>
+                
+                <th class="text-center">Total Lates</th>
+                <th class="text-center">Exempted Lates</th>
+                <th class="text-center">Eligible Lates</th>
+                <th class="text-end">Penalty Days</th>
+                <th class="text-end">Penalty Amount</th>
+                <th class="text-end">Final Salary</th>
+                
+                
+                <th class="text-end">Employer PF</th>
+                
+                
+                <th class="text-end">Employer ESI</th>
+                
+                
+                <th class="text-end">Total Employer Cont.</th>
+                
+            </tr>
+        </thead>
+        <tbody>
+            
+            
+                
+                
+                <tr>
+                    <td class="text-start nowrap"></td>
+                    <td class="text-start nowrap"></td>
+                    <td class="text-start nowrap"></td>
+                    <td class="text-start nowrap"></td>
+                    <td class="text-start nowrap"></td>
+                    
+                    
+                        
+                        <td class="text-end"></td>
+                    
+                    <td class="text-end fw-bold"></td>
+                    
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td class="text-end"></td>
+                    <td class="text-end"></td>
+                    <td class="text-end"></td>
+                    
+                        
+                        <td class="text-end"></td>
+                    
+                    <td class="text-end fw-bold"></td>
+                    
+                    <td class="text-end"></td>
+                    
+                    
+                    <td class="text-end"></td>
+                    
+                    <td class="text-end"></td>
+                    <td class="text-end nowrap"></td>
+                    
+                    <td class="text-center"></td>
+                    <td class="text-center"></td>
+                    <td class="text-center"></td>
+                    <td class="text-end"></td>
+                    <td class="text-end"></td>
+                    <td class="text-end nowrap"></td>
+                    
+                    
+                    <td class="text-end nowrap"></td>
+                    
+                    
+                    <td class="text-end nowrap"></td>
+                    
+                    
+                    <td class="text-end nowrap"></td>
+                    
+                </tr>
+            
+            
+                <tr style="font-weight: bold; background-color: #f4f6f9;">
+                    <td colspan="5" class="text-end">Total:</td>
+                    
+                        <td class="text-end"></td>
+                    
+                    <td class="text-end nowrap"></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td class="text-end"></td>
+                    <td class="text-end"></td>
+                    <td class="text-end"></td>
+                    
+                        <td class="text-end"></td>
+                    
+                    <td class="text-end nowrap fw-bold"></td>
+                    
+                    <td class="text-end"></td>
+                    
+                    
+                    <td class="text-end"></td>
+                    
+                    <td class="text-end"></td>
+                    <td class="text-end nowrap"></td>
+                    
+                    <td class="text-center"></td>
+                    <td class="text-center"></td>
+                    <td class="text-center"></td>
+                    <td class="text-end"></td>
+                    <td class="text-end"></td>
+                    <td class="text-end nowrap"></td>
+                    
+                    
+                    <td class="text-end nowrap"></td>
+                    
+                    
+                    <td class="text-end nowrap"></td>
+                    
+                    
+                    <td class="text-end nowrap"></td>
+                    
+                </tr>
+
+            
+            
+                
+                <tr>
+                    <td colspan="">No data available for this month.</td>
+                </tr>
+            
+        </tbody>
+    </table>
+</body>
+</html>

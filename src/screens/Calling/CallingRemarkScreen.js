@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
     View,
     Text,
@@ -10,12 +10,14 @@ import {
     TextInput,
     Alert,
     Modal,
-    FlatList
+    FlatList,
+    AppState,
 } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import api from '../../api/client';
 import Header from '../../components/Header';
+import CallTrackingService from '../../services/CallTrackingService';
 
 const CallingRemarkScreen = () => {
     const route = useRoute();
@@ -26,6 +28,8 @@ const CallingRemarkScreen = () => {
     const [metaLoading, setMetaLoading] = useState(true);
     const [leadData, setLeadData] = useState(null);
     const [remarks, setRemarks] = useState([]);
+    const [callAttempts, setCallAttempts] = useState([]);
+    const [attemptsLoading, setAttemptsLoading] = useState(false);
 
     // Metadata state
     const [callingTypes, setCallingTypes] = useState([]);
@@ -43,13 +47,193 @@ const CallingRemarkScreen = () => {
     const [whatsappModalVisible, setWhatsappModalVisible] = useState(false);
     const [assigneeModalVisible, setAssigneeModalVisible] = useState(false);
     const [statusModalVisible, setStatusModalVisible] = useState(false);
+    const [interactionModalVisible, setInteractionModalVisible] = useState(false);
+
+    // Live Call Tracking
+    const [activeCallSession, setActiveCallSession] = useState(null);
+    const [callTimerSeconds, setCallTimerSeconds] = useState(0);
+    const activeCallSessionRef = useRef(null);
+    const activeAttemptUuidRef = useRef(null);
+    const isFinalizingRef = useRef(false);
+
+    const updateActiveSession = (updater) => {
+        setActiveCallSession(prev => {
+            const next = typeof updater === 'function' ? updater(prev) : updater;
+            activeCallSessionRef.current = next;
+            activeAttemptUuidRef.current = next?.attemptUuid || null;
+            return next;
+        });
+    };
+
+    const isCallActive = activeCallSession?.status === 'active';
+
+    useEffect(() => {
+        if (!isCallActive) return undefined;
+        const timer = setInterval(() => {
+            setCallTimerSeconds(prev => prev + 1);
+        }, 1000);
+        return () => clearInterval(timer);
+    }, [isCallActive]);
+
+    useEffect(() => {
+        CallTrackingService.syncOfflineQueue();
+        CallTrackingService.initListeners({
+            onCallInitiated: data => {
+                const uuid = data?.attempt_uuid || data?.attemptUuid;
+                if (!uuid || uuid !== activeAttemptUuidRef.current) return;
+                updateActiveSession(prev => (prev ? { ...prev, status: 'initiated' } : prev));
+            },
+            onCallDialing: data => {
+                const uuid = data?.attempt_uuid || data?.attemptUuid;
+                if (!uuid || uuid !== activeAttemptUuidRef.current) return;
+                updateActiveSession(prev => (prev ? { ...prev, status: 'dialing' } : prev));
+            },
+            onCallActive: data => {
+                const uuid = data?.attempt_uuid || data?.attemptUuid;
+                if (!uuid || uuid !== activeAttemptUuidRef.current) return;
+                setCallTimerSeconds(0);
+                updateActiveSession(prev => (prev ? { ...prev, status: 'active' } : prev));
+            },
+            onCallVerifying: data => {
+                const uuid = data?.attempt_uuid || data?.attemptUuid;
+                if (!uuid || uuid !== activeAttemptUuidRef.current) return;
+                updateActiveSession(prev => (prev ? { ...prev, status: 'verifying' } : prev));
+            },
+            onCallDisconnected: () => {
+                isFinalizingRef.current = false;
+                updateActiveSession(null);
+                setCallTimerSeconds(0);
+                fetchCallAttempts();
+            },
+        });
+
+        const appStateSub = AppState.addEventListener('change', async nextState => {
+            if (nextState !== 'active') return;
+            const session = activeCallSessionRef.current;
+            if (!session || isFinalizingRef.current) return;
+
+            const elapsed = Date.now() - (session.initiatedAtMs || 0);
+            if (elapsed < 2500) return;
+
+            const stillInCall = await CallTrackingService.isCallInProgress();
+            if (stillInCall) return;
+
+            isFinalizingRef.current = true;
+            try {
+                await CallTrackingService.finalizeAttemptFromCallLog({
+                    attemptUuid: session.attemptUuid,
+                    phoneNumber: session.phoneNumber,
+                    initiatedAtMs: session.initiatedAtMs,
+                    callingId: session.callingId,
+                    campaignId: session.campaignId,
+                });
+            } finally {
+                isFinalizingRef.current = false;
+                updateActiveSession(null);
+                setCallTimerSeconds(0);
+                fetchCallAttempts();
+            }
+        });
+
+        return () => {
+            CallTrackingService.removeListeners();
+            appStateSub?.remove?.();
+        };
+    }, [callingId]);
+
+    const handleDirectCall = async () => {
+        if (!leadData?.phone) {
+            Alert.alert('Missing Number', 'No phone number is available for this lead.');
+            return;
+        }
+        try {
+            isFinalizingRef.current = false;
+            setCallTimerSeconds(0);
+            const session = await CallTrackingService.startCall({
+                phoneNumber: leadData.phone,
+                callingId,
+                campaignId,
+            });
+            updateActiveSession({
+                attemptUuid: session.attemptUuid,
+                phoneNumber: session.phoneNumber,
+                leadName: leadData.name || 'Lead Call',
+                callingId,
+                campaignId,
+                status: 'initiated',
+                initiatedAtMs: session.initiatedAtMs,
+            });
+        } catch (err) {
+            const msg = err?.message || 'Unable to start tracked call.';
+            if (msg.toLowerCase().includes('permission')) {
+                Alert.alert(
+                    'Permissions Required',
+                    'Please allow Phone and Call Log permissions in App Settings to place and monitor direct calls.',
+                    [
+                        { text: 'Cancel', style: 'cancel' },
+                        { text: 'Open Settings', onPress: () => Linking.openSettings() },
+                    ],
+                );
+            } else {
+                Alert.alert('Call Failed', msg);
+            }
+        }
+    };
     
     const [searchAssignee, setSearchAssignee] = useState('');
 
     useEffect(() => {
         fetchRemarks();
         fetchMetadata();
+        fetchCallAttempts();
     }, [callingId]);
+
+    const fetchCallAttempts = async () => {
+        setAttemptsLoading(true);
+        let serverAttempts = [];
+        try {
+            const res = await api.get('/calling/attempts', {
+                params: {
+                    calling_id: callingId,
+                    calling_campaign_id: campaignId || undefined,
+                },
+            });
+            const payload = res?.data?.data;
+            const list = Array.isArray(payload?.data)
+                ? payload.data
+                : Array.isArray(payload)
+                    ? payload
+                    : Array.isArray(res?.data?.attempts)
+                        ? res.data.attempts
+                        : Array.isArray(res?.data)
+                            ? res.data
+                            : [];
+            serverAttempts = list;
+        } catch (err) {
+            serverAttempts = [];
+        }
+
+        try {
+            const localAttempts = await CallTrackingService.getLocalAttemptsForLead(callingId, leadData?.phone);
+            const seenUuids = new Set(serverAttempts.map(a => a?.attempt_uuid).filter(Boolean));
+            const merged = [
+                ...localAttempts.filter(a => a?.attempt_uuid && !seenUuids.has(a.attempt_uuid)),
+                ...serverAttempts,
+            ];
+            setCallAttempts(merged);
+        } catch (err) {
+            setCallAttempts(serverAttempts);
+        } finally {
+            setAttemptsLoading(false);
+        }
+    };
+
+    const formatAttemptDuration = (seconds = 0) => {
+        const total = Number(seconds || 0);
+        const mins = Math.floor(total / 60);
+        const secs = total % 60;
+        return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    };
 
     const fetchRemarks = async () => {
         setLoading(true);
@@ -148,6 +332,7 @@ const CallingRemarkScreen = () => {
             if (res.data.success) {
                 Alert.alert('Logged', 'Interaction statement successfully logged!');
                 setRemarkText('');
+                setInteractionModalVisible(false);
                 fetchRemarks(); // Refresh UI
             } else {
                 Alert.alert('Operation Halted', res.data.message || 'System was unable to save logs.');
@@ -227,107 +412,59 @@ const CallingRemarkScreen = () => {
                     </View>
                 </View>
 
-                {/* 2. LOGGING MODULE (Hidden if Read Only) */}
-                {!route.params?.readOnly && (
-                    <View style={styles.actionPanel}>
-                        <Text style={styles.panelHeader}>Record Active Interaction</Text>
-                        
-                        <View style={styles.inputWrap}>
-                            <Text style={styles.fieldLabel}>Outcome Description *</Text>
-                            <TextInput
-                                style={styles.memoArea}
-                                placeholder="Summarize the call details, obstacles, notes..."
-                                placeholderTextColor="#94A3B8"
-                                multiline
-                                numberOfLines={4}
-                                value={remarkText}
-                                onChangeText={setRemarkText}
-                            />
+                {/* 2. DEVICE-VERIFIED CALL TRAILS */}
+                <Text style={styles.sectionHeader}>Device-Verified Call Trails</Text>
+                <View style={styles.trailsGroup}>
+                    {attemptsLoading ? (
+                        <View style={styles.timelineEmpty}>
+                            <ActivityIndicator size="small" color="#434AFA" />
+                            <Text style={styles.timelineEmptyTxt}>Loading device call trails...</Text>
                         </View>
-
-                        {/* Combined Status and Meta */}
-                        <View style={styles.dualFieldsRow}>
-                            <View style={{ flex: 1 }}>
-                                <Text style={styles.fieldLabel}>Sync Lead Status</Text>
-                                <TouchableOpacity style={styles.pickerBtn} onPress={() => setStatusModalVisible(true)}>
-                                    <Text style={[styles.pickerBtnTxt, !selectedTypeId && { color: '#94A3B8' }]}>
-                                        {activeStatus || 'Select Status...'}
-                                    </Text>
-                                    <Ionicons name="chevron-down" size={15} color="#475569" />
-                                </TouchableOpacity>
-                            </View>
+                    ) : callAttempts.length === 0 ? (
+                        <View style={styles.timelineEmpty}>
+                            <Ionicons name="call-outline" size={32} color="#CBD5E1" />
+                            <Text style={styles.timelineEmptyTxt}>No tracked call attempts recorded yet.</Text>
                         </View>
-
-                        {/* Dynamic WhatsApp Block */}
-                        {statusLower === 'sent details' && (
-                            <TouchableOpacity 
-                                style={styles.socialBannerBtn} 
-                                activeOpacity={0.8} 
-                                onPress={() => setWhatsappModalVisible(true)}
-                            >
-                                <Ionicons name="logo-whatsapp" size={18} color="#FFF" />
-                                <Text style={styles.socialBannerBtnTxt}>Transmit WhatsApp Template</Text>
-                            </TouchableOpacity>
-                        )}
-
-                        {/* Dynamic Assignee Block */}
-                        {statusLower === 'interested' && (
-                            <View style={styles.assigneeSelectionBox}>
-                                <Text style={styles.assigneeLabel}>Convert & Reassign Lead To *</Text>
-                                <TouchableOpacity style={styles.pickerBtn} onPress={() => setAssigneeModalVisible(true)}>
-                                    <Text style={[styles.pickerBtnTxt, !assigneeId && { color: '#94A3B8' }]}>
-                                        {salesUsers.find(u => u.id === assigneeId)?.name || 'Pick Account Executive...'}
-                                    </Text>
-                                    <Ionicons name="person-add-outline" size={16} color="#434AFA" />
-                                </TouchableOpacity>
-                            </View>
-                        )}
-
-                        {/* Date Management */}
-                        <View style={styles.datePickerBox}>
-                            <Text style={styles.fieldLabel}>Next Scheduled Action</Text>
-                            <View style={styles.dateInlineRow}>
-                                <TextInput
-                                    style={styles.datePlainInput}
-                                    placeholder="YYYY-MM-DD"
-                                    placeholderTextColor="#94A3B8"
-                                    value={nextDate}
-                                    onChangeText={setNextDate}
-                                />
-                                <TouchableOpacity style={styles.calCleanBtn} onPress={() => setNextDate('')}>
-                                    <Ionicons name="close-circle" size={18} color="#94A3B8" />
-                                </TouchableOpacity>
-                            </View>
-
-                            <View style={styles.chipsRow}>
-                                <TouchableOpacity style={styles.quickChip} onPress={() => applyQuickDate(1)}>
-                                    <Text style={styles.quickChipTxt}>Tomorrow</Text>
-                                </TouchableOpacity>
-                                <TouchableOpacity style={styles.quickChip} onPress={() => applyQuickDate(3)}>
-                                    <Text style={styles.quickChipTxt}>+3 Days</Text>
-                                </TouchableOpacity>
-                                <TouchableOpacity style={styles.quickChip} onPress={() => applyQuickDate(7)}>
-                                    <Text style={styles.quickChipTxt}>1 Week</Text>
-                                </TouchableOpacity>
-                            </View>
-                        </View>
-
-                        <TouchableOpacity 
-                            style={[styles.saveRecordBtn, submitting && styles.saveRecordBtnDisabled]} 
-                            onPress={submitInteractionLog}
-                            disabled={submitting}
-                        >
-                            {submitting ? (
-                                <ActivityIndicator size="small" color="#FFF" />
-                            ) : (
-                                <>
-                                    <Ionicons name="checkmark-done" size={18} color="#FFF" />
-                                    <Text style={styles.saveRecordBtnTxt}>Save Interaction Trail</Text>
-                                </>
-                            )}
-                        </TouchableOpacity>
-                    </View>
-                )}
+                    ) : (
+                        callAttempts.map((attempt, idx) => {
+                            const dur = Number(attempt.duration_seconds || 0);
+                            const rawStatus = String(attempt.status || '').toLowerCase();
+                            const isConnected = dur > 0 || rawStatus === 'active' || (rawStatus === 'disconnected' && dur > 0);
+                            const statusLabel = isConnected
+                                ? 'CONNECTED'
+                                : rawStatus === 'failed'
+                                    ? 'FAILED'
+                                    : rawStatus === 'unknown'
+                                        ? 'NOT REACHED'
+                                        : 'UNANSWERED';
+                            const isVerified = attempt.verification_status === 'verified';
+                            const timeLabel = attempt.initiated_at || attempt.created_at || '';
+                            return (
+                                <View key={attempt.attempt_uuid || attempt.id || idx} style={styles.trailCard}>
+                                    <View style={styles.trailTopRow}>
+                                        <View style={[styles.trailPill, { backgroundColor: isConnected ? '#DCFCE7' : '#FEF3C7' }]}>
+                                            <Text style={[styles.trailPillTxt, { color: isConnected ? '#15803D' : '#B45309' }]}>
+                                                {statusLabel}
+                                            </Text>
+                                        </View>
+                                        <View style={[styles.trailPill, { backgroundColor: isVerified ? '#EEF2FF' : '#F1F5F9' }]}>
+                                            <Text style={[styles.trailPillTxt, { color: isVerified ? '#434AFA' : '#64748B' }]}>
+                                                {isVerified ? 'VERIFIED' : 'UNVERIFIED'}
+                                            </Text>
+                                        </View>
+                                        <Text style={styles.trailDurationTxt}>{formatAttemptDuration(dur)} ({dur}s)</Text>
+                                    </View>
+                                    <View style={styles.trailMetaRow}>
+                                        <Text style={styles.trailMetaTxt}>{attempt.phone_number || '--'}</Text>
+                                        <Text style={styles.trailMetaTxt}>
+                                            {timeLabel ? String(timeLabel).slice(0, 16).replace('T', ' ') : (attempt.tracking_source || 'native_incall')}
+                                        </Text>
+                                    </View>
+                                </View>
+                            );
+                        })
+                    )}
+                </View>
 
                 {/* 3. HISTORY CHRONICLE */}
                 <Text style={styles.sectionHeader}>Contact Chronicle Logs</Text>
@@ -364,6 +501,139 @@ const CallingRemarkScreen = () => {
                 </View>
 
             </ScrollView>
+
+            {/* BOTTOM CALL BAR & + FAB */}
+            {!route.params?.readOnly && (
+                <View style={styles.bottomActionBar}>
+                    <TouchableOpacity
+                        style={[styles.bottomCallBtn, activeCallSession && styles.bottomCallBtnActive]}
+                        onPress={handleDirectCall}
+                        disabled={!!activeCallSession}
+                    >
+                        <Ionicons name={activeCallSession ? 'radio-button-on' : 'call'} size={18} color="#FFF" />
+                        <Text style={styles.bottomCallBtnTxt}>
+                            {activeCallSession
+                                ? activeCallSession.status === 'active'
+                                    ? `CONNECTED • ${formatAttemptDuration(callTimerSeconds)}`
+                                    : `${String(activeCallSession.status || 'DIALING').toUpperCase()}...`
+                                : 'Call Lead'}
+                        </Text>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                        style={styles.fabPlusBtn}
+                        onPress={() => setInteractionModalVisible(true)}
+                    >
+                        <Ionicons name="add" size={26} color="#FFF" />
+                    </TouchableOpacity>
+                </View>
+            )}
+
+            {/* RECORD INTERACTION MODAL */}
+            <Modal visible={interactionModalVisible} animationType="slide" transparent onRequestClose={() => setInteractionModalVisible(false)}>
+                <View style={styles.modalShroud}>
+                    <View style={[styles.modalDeck, { maxHeight: '85%' }]}>
+                        <View style={styles.modalDeckTitleRow}>
+                            <Text style={styles.modalDeckTitle}>Record Active Interaction</Text>
+                            <TouchableOpacity onPress={() => setInteractionModalVisible(false)}>
+                                <Ionicons name="close" size={20} color="#1E293B" />
+                            </TouchableOpacity>
+                        </View>
+                        <ScrollView style={{ padding: 16 }}>
+                            <View style={styles.inputWrap}>
+                                <Text style={styles.fieldLabel}>Outcome Description *</Text>
+                                <TextInput
+                                    style={styles.memoArea}
+                                    placeholder="Summarize the call details, obstacles, notes..."
+                                    placeholderTextColor="#94A3B8"
+                                    multiline
+                                    numberOfLines={4}
+                                    value={remarkText}
+                                    onChangeText={setRemarkText}
+                                />
+                            </View>
+
+                            <View style={styles.dualFieldsRow}>
+                                <View style={{ flex: 1 }}>
+                                    <Text style={styles.fieldLabel}>Sync Lead Status</Text>
+                                    <TouchableOpacity style={styles.pickerBtn} onPress={() => setStatusModalVisible(true)}>
+                                        <Text style={[styles.pickerBtnTxt, !selectedTypeId && { color: '#94A3B8' }]}>
+                                            {activeStatus || 'Select Status...'}
+                                        </Text>
+                                        <Ionicons name="chevron-down" size={15} color="#475569" />
+                                    </TouchableOpacity>
+                                </View>
+                            </View>
+
+                            {statusLower === 'sent details' && (
+                                <TouchableOpacity
+                                    style={styles.socialBannerBtn}
+                                    activeOpacity={0.8}
+                                    onPress={() => setWhatsappModalVisible(true)}
+                                >
+                                    <Ionicons name="logo-whatsapp" size={18} color="#FFF" />
+                                    <Text style={styles.socialBannerBtnTxt}>Transmit WhatsApp Template</Text>
+                                </TouchableOpacity>
+                            )}
+
+                            {statusLower === 'interested' && (
+                                <View style={styles.assigneeSelectionBox}>
+                                    <Text style={styles.assigneeLabel}>Convert & Reassign Lead To *</Text>
+                                    <TouchableOpacity style={styles.pickerBtn} onPress={() => setAssigneeModalVisible(true)}>
+                                        <Text style={[styles.pickerBtnTxt, !assigneeId && { color: '#94A3B8' }]}>
+                                            {salesUsers.find(u => u.id === assigneeId)?.name || 'Pick Account Executive...'}
+                                        </Text>
+                                        <Ionicons name="person-add-outline" size={16} color="#434AFA" />
+                                    </TouchableOpacity>
+                                </View>
+                            )}
+
+                            <View style={styles.datePickerBox}>
+                                <Text style={styles.fieldLabel}>Next Scheduled Action</Text>
+                                <View style={styles.dateInlineRow}>
+                                    <TextInput
+                                        style={styles.datePlainInput}
+                                        placeholder="YYYY-MM-DD"
+                                        placeholderTextColor="#94A3B8"
+                                        value={nextDate}
+                                        onChangeText={setNextDate}
+                                    />
+                                    <TouchableOpacity style={styles.calCleanBtn} onPress={() => setNextDate('')}>
+                                        <Ionicons name="close-circle" size={18} color="#94A3B8" />
+                                    </TouchableOpacity>
+                                </View>
+
+                                <View style={styles.chipsRow}>
+                                    <TouchableOpacity style={styles.quickChip} onPress={() => applyQuickDate(1)}>
+                                        <Text style={styles.quickChipTxt}>Tomorrow</Text>
+                                    </TouchableOpacity>
+                                    <TouchableOpacity style={styles.quickChip} onPress={() => applyQuickDate(3)}>
+                                        <Text style={styles.quickChipTxt}>+3 Days</Text>
+                                    </TouchableOpacity>
+                                    <TouchableOpacity style={styles.quickChip} onPress={() => applyQuickDate(7)}>
+                                        <Text style={styles.quickChipTxt}>1 Week</Text>
+                                    </TouchableOpacity>
+                                </View>
+                            </View>
+
+                            <TouchableOpacity
+                                style={[styles.saveRecordBtn, submitting && styles.saveRecordBtnDisabled]}
+                                onPress={submitInteractionLog}
+                                disabled={submitting}
+                            >
+                                {submitting ? (
+                                    <ActivityIndicator size="small" color="#FFF" />
+                                ) : (
+                                    <>
+                                        <Ionicons name="checkmark-done" size={18} color="#FFF" />
+                                        <Text style={styles.saveRecordBtnTxt}>Save Interaction Trail</Text>
+                                    </>
+                                )}
+                            </TouchableOpacity>
+                        </ScrollView>
+                    </View>
+                </View>
+            </Modal>
 
             {/* SELECTIONS MODALS */}
 
@@ -516,6 +786,14 @@ const styles = StyleSheet.create({
     saveRecordBtnTxt: { color: '#FFF', fontSize: 14, fontWeight: '800' },
 
     sectionHeader: { fontSize: 14.5, fontWeight: '800', color: '#0F172A', marginBottom: 12, paddingLeft: 4 },
+    trailsGroup: { backgroundColor: '#FFF', borderRadius: 12, padding: 14, marginBottom: 20, elevation: 1 },
+    trailCard: { backgroundColor: '#F8FAFC', borderRadius: 8, padding: 10, borderWidth: 1, borderColor: '#E2E8F0', marginBottom: 8 },
+    trailTopRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
+    trailPill: { paddingVertical: 3, paddingHorizontal: 8, borderRadius: 12 },
+    trailPillTxt: { fontSize: 10, fontWeight: '800' },
+    trailDurationTxt: { marginLeft: 'auto', fontSize: 11.5, fontWeight: '700', color: '#0F172A' },
+    trailMetaRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 },
+    trailMetaTxt: { fontSize: 11, color: '#64748B', fontWeight: '600' },
     timelineGroup: { backgroundColor: '#FFF', borderRadius: 12, padding: 16, elevation: 1 },
     timelineEmpty: { padding: 24, alignItems: 'center' },
     timelineEmptyTxt: { fontSize: 12.5, color: '#94A3B8', fontWeight: '600', marginTop: 8 },
@@ -545,7 +823,23 @@ const styles = StyleSheet.create({
 
     tmplItemBtn: { padding: 14, borderBottomWidth: 1, borderBottomColor: '#F1F5F9' },
     tmplItemName: { fontSize: 13, fontWeight: '800', color: '#1E293B', marginBottom: 4 },
-    tmplItemBody: { fontSize: 11.5, color: '#64748B', lineHeight: 16 }
+    tmplItemBody: { fontSize: 11.5, color: '#64748B', lineHeight: 16 },
+
+    bottomActionBar: {
+        flexDirection: 'row', alignItems: 'center', gap: 12,
+        paddingHorizontal: 16, paddingVertical: 12,
+        backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: '#E2E8F0',
+    },
+    bottomCallBtn: {
+        flex: 1, height: 48, borderRadius: 10, backgroundColor: '#10B981',
+        flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
+    },
+    bottomCallBtnActive: { backgroundColor: '#0F172A' },
+    bottomCallBtnTxt: { color: '#FFF', fontSize: 14.5, fontWeight: '800' },
+    fabPlusBtn: {
+        width: 48, height: 48, borderRadius: 24, backgroundColor: '#434AFA',
+        alignItems: 'center', justifyContent: 'center', elevation: 3,
+    },
 });
 
 export default CallingRemarkScreen;

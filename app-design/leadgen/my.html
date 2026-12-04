@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>My Gen Leads - Workorio</title>
+    <link rel="icon" type="image/png" href="../img/w.png">
+    <link rel="shortcut icon" type="image/png" href="../img/w.png">
+    <link rel="apple-touch-icon" href="../img/w.png">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Montserrat:wght@400;500;600;700&family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/layout.css">
+    <link rel="stylesheet" href="../css/modern-ui.css">
+    <link rel="stylesheet" href="../css/nexora-select.css">
+    <link rel="stylesheet" href="../css/nexora-date.css">
+
+<style>
+  .container-fluid {
+    padding: 0.5rem;
+    padding-right: 0.5rem;
+    margin-right: 0;
+  }
+
+  .summary-cards,
+  .status-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+  }
+
+  .summary-card {
+    background: #fff;
+    border-radius: 10px;
+    border: 1px solid #eceef3;
+    padding: 0.5rem;
+    box-shadow: 0px 4px 4px 0px #0000000A;
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+    width: 100%;
+    min-height: 70px;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .metric-arrow {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    color: #000;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    transition: all 0.2s ease;
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+    font-size: 0.9rem;
+  }
+
+  .metric-arrow:hover { background: #5b59f7; color: #fff; }
+
+  .summary-card-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .summary-card-icon img { width: 24px; height: 24px; object-fit: contain; }
+
+  .icon-sunrise { background: linear-gradient(135deg, #f97316, #fb923c); }
+  .icon-amber { background: linear-gradient(135deg, #f59e0b, #fbbf24); }
+  .icon-emerald { background: linear-gradient(135deg, #34d399, #10b981); }
+  .icon-rose { background: linear-gradient(135deg, #fb7185, #f43f5e); }
+  .icon-sky { background: linear-gradient(135deg, #3b82f6, #60a5fa); }
+  .icon-violet { background: linear-gradient(135deg, #8b5cf6, #a78bfa); }
+
+  .summary-card-content { display: flex; flex-direction: column; justify-content: space-between; flex-grow: 1; min-width: 0; }
+  .summary-card:hover { transform: translateY(-2px); box-shadow: 0px 8px 8px 0px #0000000A; }
+  .summary-card-label { font-size: 9px; font-weight: 600; text-transform: uppercase; margin-bottom: 0.25rem; color: #000; line-height: 1.2; font-family: Montserrat; }
+  .summary-card-value { font-size: 1.2rem; font-weight: 700; margin: 0; display: flex; align-items: center; line-height: 1; color: #101828; font-family: Montserrat; }
+
+  .status-card {
+    border-radius: 8px;
+    padding: 0.5rem;
+    color: white;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+    width: 100%;
+    min-height: 70px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .status-card:nth-child(6n+1) { background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%); }
+  .status-card:nth-child(6n+2) { background: linear-gradient(135deg, #8e44ad 0%, #9b59b6 100%); }
+  .status-card:nth-child(6n+3) { background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%); }
+  .status-card:nth-child(6n+4) { background: linear-gradient(135deg, #c0392b 0%, #e74c3c 100%); }
+  .status-card:nth-child(6n+5) { background: linear-gradient(135deg, #16a085 0%, #27ae60 100%); }
+  .status-card:nth-child(6n+6) { background: linear-gradient(135deg, #d35400 0%, #e67e22 100%); }
+  .status-card-label { font-size: 9px; font-weight: 600; text-transform: uppercase; margin-bottom: 0.25rem; }
+  .status-card-value { font-size: 1.2rem; font-weight: 700; display: flex; align-items: center; line-height: 1; }
+
+  .filterBox {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 0.5rem;
+    background: #434AFA;
+    padding: 0.75rem;
+    color: white;
+    border-radius: 5px;
+    box-shadow: 0 2px 10px rgba(67, 74, 250, 0.3);
+    margin-bottom: 0.5rem;
+    border: 1px solid #434AFA;
+    font-family: Montserrat, sans-serif;
+  }
+  .filterBox .form-label-modern { color: white; font-weight: 600; margin-bottom: 0.25rem; display: flex; align-items: center; gap: 0.25rem; font-size: 10px; }
+  .filterBox .form-control-modern { border: 2px solid rgba(255, 255, 255, 0.4); border-radius: 6px; padding: 0.35rem 0.5rem; background: rgba(255, 255, 255, 0.98); color: #000; font-size: 10px; }
+
+  .table-search { width: 100%; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem; }
+  .table-search-field { flex: 1; display: inline-flex; align-items: center; gap: 0.35rem; background: #f4f5f7; border: 1px solid #e5e7eb; border-radius: 2px; padding: 0.35rem 0.9rem; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6); }
+  .table-search-field input { border: none; background: transparent; font-size: 0.85rem; width: 100%; outline: none; color: #111827; }
+  .table-search-field i { color: #9ca3af; font-size: 0.85rem; }
+  .table-search-btn { padding: 0.35rem 1rem; background: #434AFA; color: white; border: none; border-radius: 2px; font-size: 0.85rem; font-weight: 600; cursor: pointer; transition: all 0.3s ease; text-decoration: none; display: inline-flex; align-items: center; box-shadow: 0 2px 8px rgba(67, 74, 250, 0.3); }
+  .table-search-btn:hover { background: #3538d4; color: white; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(67, 74, 250, 0.4); }
+
+  .data-table-card { border-radius: 5px; border: 1px solid #f2f4f7; background: #fff; box-shadow: 0px 30px 60px rgba(15, 23, 42, 0.08); overflow: hidden; }
+  .custom-table thead th { background: #fff; color: #000; font-size: 0.65rem; letter-spacing: 0.08em; text-transform: uppercase; font-weight: 700; padding: 0.6rem 0.75rem; border-bottom: 1px solid #f1f3f5; font-family: Montserrat; text-align: left; }
+  .custom-table tbody td { font-size: 0.85rem; padding: 0.65rem 0.75rem; color: #000; border-bottom: 1px solid #f4f4f6; font-family: Montserrat; white-space: nowrap; text-align: left; }
+
+  .status-badge { color: #000; font-size: 0.85rem; font-family: Montserrat; }
+  .pagination .page-link { color: #434afa; border: 2px solid #e0e0e0; border-radius: 6px; padding: 0.25rem 0.5rem; font-size: 10px; }
+  .pagination .page-item.active .page-link { background: #434afa; border-color: #434afa; color: white; }
+  .remark-link { color: #667eea; text-decoration: none; font-weight: 500; }
+  .loading-state { text-align: center; padding: 1rem; color: #667eea; }
+  .assign-select { font-size: 9px; padding: 2px 4px; border: 1px solid #e0e0e0; border-radius: 4px; width: 100%; max-width: 120px; }
+
+  /* Modal Specific Styles from My Leads */
+  .modal-content { border-radius: 0px !important; border: none; box-shadow: 0 10px 40px rgba(0,0,0,0.1); }
+  .modal-header { background: #434AFA !important; color: white; padding: 0.6rem 1rem; border-radius: 0; }
+  .form-label-modern { color: #434AFA; font-weight: 600; font-size: 0.75rem; font-family: Montserrat; display: block; margin-bottom: 2px; }
+  .form-control-modern, .form-select-modern { border: 1px solid #e0e0e0; border-radius: 4px; padding: 0.4rem 0.6rem; font-size: 0.8rem; font-family: Montserrat; width: 100%; }
+  .btn-modern-primary { background: #434AFA; color: white; border: none; padding: 0.5rem 1rem; border-radius: 4px; font-weight: 600; cursor: pointer; transition: all 0.3s ease; }
+  .btn-modern-primary:hover { background: #3538d4; }
+  .blur-active { filter: blur(2px); pointer-events: none; }
+
+  /* Prospect Search Box */
+  .prospect-search-wrapper {
+      width: 215px;
+      max-width: 60%;
+  }
+  .prospect-search-box {
+      border: 1px solid #d8dbe0;
+      border-radius: 4px;
+      background: #fff;
+      display: flex;
+      align-items: center;
+      height: 28px;
+      padding: 0 8px;
+      transition: all 0.2s ease;
+  }
+  .prospect-search-box:focus-within {
+      border-color: #434AFA;
+      box-shadow: 0 0 0 2px rgba(67, 74, 250, 0.12);
+  }
+  .prospect-search-box input {
+      border: none !important;
+      outline: none !important;
+      background: transparent !important;
+      box-shadow: none !important;
+      font-size: 0.76rem !important;
+      font-family: Montserrat, sans-serif !important;
+      width: 100%;
+      padding: 0 6px !important;
+      color: #334155;
+      height: 100%;
+  }
+  .prospect-search-box input::placeholder {
+      color: #94a3b8;
+  }
+  .prospect-search-box .search-icon {
+      color: #434AFA;
+      font-size: 0.72rem;
+      flex-shrink: 0;
+  }
+  .prospect-search-box .clear-btn {
+      background: none;
+      border: none;
+      padding: 0 2px;
+      color: #94a3b8;
+      font-size: 0.72rem;
+      cursor: pointer;
+      display: none;
+      flex-shrink: 0;
+      line-height: 1;
+  }
+  .prospect-search-box .clear-btn:hover {
+      color: #475569;
+  }
+</style>
+
+  <link rel="stylesheet" href="../css/mobile-app.css">
+</head>
+<body>
+
+<div class="app-shell">
+  <header class="app-topbar">
+    <div class="app-topbar-left">
+      <button type="button" class="app-hamburger-btn" id="appHamburgerBtn" aria-label="Open menu">
+        <i class="bi bi-list"></i>
+      </button>
+      <a href="../dashboard.html" class="d-flex align-items-center gap-2 text-decoration-none">
+        <div class="app-brand-box">
+          <img src="../img/w.png" alt="W">
+        </div>
+        <div>
+          <div class="app-brand-title">Workorio</div>
+          <div class="app-brand-sub">CRM &amp; Workspace</div>
+        </div>
+      </a>
+    </div>
+    <div class="app-topbar-right">
+      <button type="button" class="app-att-pill" id="appAttPill">
+        <span class="app-att-dot"></span>
+        <span class="app-att-text">In 09:32 AM</span>
+      </button>
+      <a href="../software-setup/notifications/index.html" class="app-bell-btn" aria-label="Notifications">
+        <i class="bi bi-bell"></i>
+        <span class="app-bell-dot"></span>
+      </a>
+    </div>
+  </header>
+  <main class="app-content">
+
+<div class="main p-3">
+                <div class="alert-container" id="alertBox"></div>
+                
+<div class="container-fluid px-2">
+  <!-- Summary Cards -->
+  <div class="summary-cards">
+    <div class="summary-card card-1">
+      <div class="summary-card-icon icon-sunrise"><img src="../img/icons/call.png" alt="Calls"></div>
+      <div class="summary-card-content"><div class="summary-card-label">Today's Follow Ups</div><div class="summary-card-value" id="todayFollowups">0</div></div>
+      <a href="../todayfollowupstable.html" class="metric-arrow"><i class="bi bi-arrow-right"></i></a>
+    </div>
+    <div class="summary-card card-2">
+      <div class="summary-card-icon icon-amber"><img src="../img/icons/underprocess.png" alt="Under Process"></div>
+      <div class="summary-card-content"><div class="summary-card-label">Under Process</div><div class="summary-card-value" id="underProcess">0</div></div>
+      <a href="../underprocess.html" class="metric-arrow"><i class="bi bi-arrow-right"></i></a>
+    </div>
+    <div class="summary-card card-3">
+      <div class="summary-card-icon icon-emerald"><img src="../img/icons/tick.png" alt="Completed"></div>
+      <div class="summary-card-content"><div class="summary-card-label">Today Completed</div><div class="summary-card-value" id="todayCompleted">0</div></div>
+      <a href="../todaycompletedtable.html" class="metric-arrow"><i class="bi bi-arrow-right"></i></a>
+    </div>
+    <div class="summary-card card-4">
+      <div class="summary-card-icon icon-rose"><img src="../img/icons/pending.png" alt="Pending"></div>
+      <div class="summary-card-content"><div class="summary-card-label">Today Pending</div><div class="summary-card-value" id="todayPending">0</div></div>
+      <a href="../todaypendingtable.html" class="metric-arrow"><i class="bi bi-arrow-right"></i></a>
+    </div>
+    <div class="summary-card card-5">
+      <div class="summary-card-icon icon-sky"><img src="../img/icons/new.png" alt="New"></div>
+      <div class="summary-card-content"><div class="summary-card-label">Today New</div><div class="summary-card-value" id="todayNew">0</div></div>
+      <a href="../todaynewtable.html" class="metric-arrow"><i class="bi bi-arrow-right"></i></a>
+    </div>
+  </div>
+
+  <!-- Status Cards -->
+  <div class="status-cards" id="statusCardsContainer"></div>
+
+  <!-- Filters -->
+  <div class="filterBox mb-2">
+    <div><label class="form-label-modern">Status</label><select id="sales_status" class="form-control-modern"><option value="">Select</option></select></div>
+    <div><label class="form-label-modern">State</label><select id="state" class="form-control-modern"><option value="">Select</option></select></div>
+    <div><label class="form-label-modern">City</label><select id="city" class="form-control-modern"><option value="">Select</option></select></div>
+    <div><label class="form-label-modern">Business Type</label><select id="business_type" class="form-control-modern"><option value="">Select</option></select></div>
+    <div><label class="form-label-modern">Lead Source</label><select id="lead_source" class="form-control-modern"><option value="">Select</option></select></div>
+    <div><label class="form-label-modern">Product</label><select id="product_type" class="form-control-modern"><option value="">Select</option></select></div>
+  </div>
+
+  <div class="table-search mb-2">
+    <div class="table-search-field"><i class="bi bi-search"></i><input type="text" id="search" placeholder="Search generated leads..." /></div>
+    <button type="button" class="table-search-btn" id="addBtn" data-bs-toggle="modal" data-bs-target="#addLeadModal">
+      <i class="bi bi-plus me-1"></i>Add Gen Lead
+    </button>
+  </div>
+
+  <div class="modern-card data-table-card">
+    <div class="modern-card-body">
+      <div class="table-responsive">
+        <table class="table custom-table" id="sales_table">
+          <thead>
+            <tr>
+              <th>Status</th><th>Assigned To</th><th>Prospect</th><th>Lead</th><th>Contact Person</th><th>Contact No.</th><th>Remark</th><th>Next Follow</th><th>Address</th><th>State</th><th>City</th><th>Email</th><th>Business</th><th>Source</th><th>Product</th><th>Ticket</th>
+            </tr>
+          </thead>
+          <tbody><tr><td colspan="16" class="loading-state"><i class="bi bi-arrow-repeat"></i> Loading...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="table-range-meta" id="leadgenRangeInfo"></div>
+</div>
+
+<div class="mt-2 d-flex justify-content-center"><ul class="pagination" id="paginationLinks"></ul></div>
+
+<!-- Remarks Modal -->
+<div class="modal fade" id="remarksModal" tabindex="-1" aria-labelledby="remarksModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header lead-header">
+                <h5 class="modal-title text-white fw-bold" id="remarksModalLabel">
+                    Lead Details and Remarks
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+              <!-- Body -->
+            <div class="modal-body">
+
+                <!-- Lead Summary -->
+                <div class="card lead-summary mb-4">
+                    <div class="card-header bg-white fw-bold">
+                        Lead Summary
+                        <span class="float-end small">
+                            Next Follow-up: <span id="modalNextFollowUp" class ="fw-bold">-</span>
+                        </span>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start">
+
+                            <!-- Left -->
+                            <div>
+                                <h5 class="fw-bold mb-1" id="modalLeadName">-</h5>
+                                <div class="text" id="modalBusiness">-</div>
+                                <div class="mt-2">
+                                    <span id="modalProduct">-</span>  <span class="badge status-pill" id="modalStatus">-</span>
+                                </div>
+                                <div class="mt-2 small">
+                                    <i class="bi bi-telephone-fill"></i>
+                                    <span id="modalContactNumber">-</span>
+                                    &nbsp;&nbsp;
+                                    <i class="bi bi-envelope-fill"></i>
+                                    <span id="modalEmail">-</span>
+                                </div>
+                            </div>
+                    
+                    
+                            <!-- Right -->
+                            <div class=" text-left">
+                                <div>
+                                    <i class="bi bi-person-fill"></i>
+                                    <span id="modalContactPerson">-</span>
+                                </div>
+
+                                <div>
+                                    <i class="bi bi-person-badge-fill text-primary"></i>
+                                    Owner: <span id="modalOwner">-</span>
+                                </div>
+
+                                <div>
+                                    <i class="bi bi-person-plus-fill text-success"></i>
+                                    Assigned By: <span id="modalCreatedBy">-</span>
+                                </div>
+
+                                <div>
+                                    <i class="bi bi-geo-alt-fill"></i>
+                                    <span id="modalCity">-</span>,
+                                    <span id="modalState">-</span>
+                                </div>
+
+                                <div>
+                                    <i class="bi bi-cash-stack text-primary"></i>
+                                    Ticket Value: <span id="modalTicketValue">-</span>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Remarks -->
+                 <span class="texted fw-bold card2" >Follow-up Remarks:</span>
+                <div class="card mt-1">
+                    <div class="card-body">
+                        <div id="remarksList" class="remarks-timeline">
+                            <!-- Remarks injected here -->
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<style>
+.modal-xl {
+    max-width: 70%;
+}
+
+.card{
+    padding: 15px;
+}
+
+.card2 {
+    margin-top: 10px;
+}
+
+.modal-body{
+    padding: 40px;
+    background: #f0f0f0; 
+}
+
+.lead-header {
+    background: #434AFA;
+    padding: 12px 20px;
+}
+
+.lead-summary {
+    border-radius: 10px;
+}
+
+.status-pill {
+    background: #d1f5ea;
+    color: #0f766e;
+    font-weight: 600;
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+}
+
+.remarks-timeline {
+    max-height: 420px;
+    overflow-y: auto;
+    padding-left: 10px;
+    padding-top: 10px;
+}
+
+.remark-item {
+    position: relative;
+    padding-left: 30px;
+    padding-bottom: 25px;
+    border-left: 2px solid #e9ecef;
+}
+
+.remark-item:last-child {
+    border-left-color: transparent;
+    padding-bottom: 0;
+}
+
+.remark-item::before {
+    content: '';
+    position: absolute;
+    left: -6px;
+    top: 5px;
+    width: 10px;
+    height: 10px;
+    background: #434AFA;
+    border-radius: 50%;
+    border: 2px solid #fff;
+    box-shadow: 0 0 0 1px #434AFA;
+    z-index: 1;
+}
+
+.remark-date {
+    position: relative;
+    background: #434AFA;
+    color: white;
+    font-size: 12px;
+    padding: 4px 12px;
+    border-radius: 4px;
+    display: inline-block;
+    margin-bottom: 8px;
+}
+
+/* Arrow for the date bubble */
+.remark-date::after {
+    content: '';
+    position: absolute;
+    left: -6px;
+    top: 50%;
+    transform: translateY(-50%);
+    border-top: 6px solid transparent;
+    border-bottom: 6px solid transparent;
+    border-right: 6px solid #434AFA;
+}
+
+.remark-text {
+    font-size: 14px;
+    background: #fff;
+    padding: 10px;
+    border-radius: 8px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+    border: 1px solid #f1f5f9;
+}
+
+.remarks-timeline::-webkit-scrollbar {
+    width: 6px;
+}
+
+.remarks-timeline::-webkit-scrollbar-thumb {
+    background: #c7c9ff;
+    border-radius: 6px;
+}
+
+/* Responsive adjustments */
+@media (max-width: 992px) {
+    .modal-xl {
+        max-width: 95%;
+    }
+    
+    .modal-body {
+        padding: 20px;
+    }
+
+    .lead-summary .card-body .d-flex {
+        flex-direction: column;
+        gap: 15px;
+    }
+
+    /* Right side info becomes full width and normal text align */
+    .lead-summary .card-body .text-left {
+        width: 100%;
+        text-align: left !important;
+        margin-top: 10px;
+        border-top: 1px solid #eee;
+        padding-top: 10px;
+    }
+    
+    /* Ensure icons align nicely in stacked mode */
+    .lead-summary .card-body .text-left > div {
+        margin-bottom: 5px;
+    }
+}
+
+@media (max-width: 576px) {
+    .modal-dialog {
+        margin: 0.5rem;
+    }
+    
+    .modal-body {
+        padding: 15px;
+    }
+
+    .card {
+        padding: 10px;
+    }
+    
+    .remark-item {
+        margin-bottom: 15px;
+        padding-left: 20px;
+    }
+    
+    .remark-date {
+        font-size: 11px;
+        padding: 2px 8px;
+    }
+    
+    .lead-header h5 {
+        font-size: 1.1rem;
+    }
+}
+</style>
+
+<script>
+window.showRemarksModal = function (salesRecordId) {
+
+    $('#remarksList').html('<div class="text-center">Loading...</div>');
+
+    $.ajax({
+        url: '#',
+        type: 'GET',
+        data: { sales_record_id: salesRecordId },
+
+        success: function (response) {
+
+            $('#modalLeadName').text(response.sales_record.leads_name || '-');
+            $('#modalContactPerson').text(response.sales_record.contact_person || '-');
+            $('#modalContactNumber').text(response.sales_record.contact_number || '-');
+            $('#modalEmail').text(response.sales_record.email || '-');
+            $('#modalState').text(response.sales_record.state_name || '-');
+            $('#modalCity').text(response.sales_record.city_name || '-');
+            $('#modalProduct').text(response.sales_record.product_name || '-');
+            $('#modalBusiness').text(response.sales_record.business_name || '-');
+            $('#modalStatus').text(response.sales_record.status_name || '-');
+            $('#modalTicketValue').text(response.sales_record.ticket_value || '-');
+            $('#modalNextFollowUp').text(response.sales_record.next_follow_up_date || '-');
+            $('#modalOwner').text(response.sales_record.owner_name || '-');
+            $('#modalCreatedBy').text(response.sales_record.created_by_name || '-');
+
+            let remarksHtml = '';
+
+            if (response.remarks && response.remarks.length > 0) {
+                response.remarks.forEach(function (remark) {
+                    remarksHtml += `
+                        <div class="remark-item">
+                            <div class="remark-date">${remark.date}</div>
+                            <div class="remark-text">${remark.remark}</div>
+                        </div>
+                    `;
+                });
+            } else {
+                remarksHtml = '<div class="text-center text-muted">No remarks found</div>';
+            }
+
+            $('#remarksList').html(remarksHtml);
+            $('#remarksModal').modal('show');
+        },
+
+        error: function () {
+            $('#remarksList').html('<div class="text-danger text-center">Failed to load remarks</div>');
+            $('#remarksModal').modal('show');
+        }
+    });
+};
+</script>
+
+
+
+<!-- Add Lead Modal -->
+<div class="modal fade" id="addLeadModal" tabindex="-1" aria-labelledby="addLeadModalLabel" aria-hidden="true" data-bs-backdrop="static">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content blur-target">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="bi bi-person-plus-fill me-2 text-white"></i>Add New Generated Lead</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body py-2">
+        <form id="addLeadForm">
+           <div class="row g-2">
+              <div class="col-md-6">
+                 <div class="d-flex justify-content-between align-items-center mb-1" style="min-height: 28px;">
+                   <label for="add_lead_prospectus" class="form-label-modern mb-0">Prospect <span style="color:red;">*</span></label>
+                   <div class="prospect-search-wrapper">
+                     <div class="prospect-search-box">
+                       <i class="bi bi-search search-icon"></i>
+                       <input type="text" id="search_prospect_input" placeholder="Search prospect..." autocomplete="off">
+                       <button type="button" id="clear_prospect_search" class="clear-btn" title="Clear">
+                         <i class="bi bi-x-circle-fill"></i>
+                       </button>
+                     </div>
+                   </div>
+                 </div>
+                 <div class="input-group input-group-sm">
+                   <select id="add_lead_prospectus" class="form-select-modern" required><option value="">Select Prospect</option></select>
+                   <button type="button" class="btn btn-outline-primary btn-sm" onclick="openProspectusModal()"><i class="bi bi-plus-lg"></i></button>
+                 </div>
+                 
+                 <label class="form-label-modern mt-2">Lead Name</label><input type="text" id="add_lead_leadsName" class="form-control-modern">
+                 <label class="form-label-modern mt-2">Contact Person</label><input type="text" id="add_lead_contactPerson" class="form-control-modern">
+                 <label class="form-label-modern mt-2">Contact Number</label><input type="text" id="add_lead_contactNumber" class="form-control-modern">
+                 <label class="form-label-modern mt-2">Status <span style="color:red;">*</span></label><select id="add_lead_sales_status" class="form-select-modern" required><option value="">Loading...</option></select>
+                 
+                 <label class="form-label-modern mt-2">Address</label><input type="text" id="add_lead_address" class="form-control-modern">
+                 <label class="form-label-modern mt-2">State</label><select id="add_lead_state" class="form-select-modern"><option value="">Select State</option></select>
+                 <label class="form-label-modern mt-2">City</label><select id="add_lead_city" class="form-select-modern"><option value="">Select City</option></select>
+              </div>
+              <div class="col-md-6">
+                 <label class="form-label-modern">Email ID</label><input type="email" id="add_lead_email" class="form-control-modern">
+                 <label class="form-label-modern mt-2">Website</label><input type="url" id="add_lead_website_link" class="form-control-modern">
+                 <label class="form-label-modern mt-2">Next Follow-up Date <span style="color:red;">*</span></label><input type="date" id="add_lead_next_follow_up" class="form-control-modern" required>
+                 
+                 <label class="form-label-modern mt-2">Business Type</label><select id="add_lead_business_type" class="form-select-modern"><option value="">Loading...</option></select>
+                 <label class="form-label-modern mt-2">Lead Sources</label><select id="add_lead_lead_source" class="form-select-modern"><option value="">Loading...</option></select>
+                 <label class="form-label-modern mt-2">Product Type</label><select id="add_lead_product_type" class="form-select-modern"><option value="">Loading...</option></select>
+                 
+                 <label class="form-label-modern mt-2">Remark <span style="color:red;">*</span></label><textarea id="add_lead_remark" class="form-control-modern" rows="2" placeholder="Enter Remark" required></textarea>
+
+                 <label class="form-label-modern mt-2">Assign to <span style="color:red;">*</span></label><select id="add_lead_assign_to" class="form-select-modern" required><option value="">Select User</option></select>
+              </div>
+           </div>
+        </form>
+      </div>
+      <div class="modal-footer"><button type="button" onclick="submitLead(event)" class="btn-modern-primary w-100">Submit Lead</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- Add Prospectus Modal -->
+<div class="modal fade" id="addProspectusModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header"><h5><i class="bi bi-building-add text-white me-2"></i>Add New Prospect</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body py-2">
+        <form id="addProspectusForm">
+           <div class="row g-2">
+             <div class="col-md-6"><label class="form-label-modern">Prospect Name <span style="color:red;">*</span></label><input type="text" id="modalnewProspectusName" class="form-control-modern" required></div>
+             <div class="col-md-6"><label class="form-label-modern">Contact Person</label><input type="text" id="modal_contact_person" class="form-control-modern"></div>
+             <div class="col-md-6"><label class="form-label-modern">Contact Number</label><input type="text" id="modal_contact_number" class="form-control-modern"></div>
+             <div class="col-md-6"><label class="form-label-modern">Address</label><input type="text" id="modal_address" class="form-control-modern"></div>
+             <div class="col-md-6"><label class="form-label-modern">State</label><select id="modal_state" class="form-select-modern"><option value="">Select State</option></select></div>
+             <div class="col-md-6"><label class="form-label-modern">City</label><select id="modal_city" class="form-select-modern"><option value="">Select City</option></select></div>
+             <div class="col-md-6"><label class="form-label-modern">Email</label><input type="email" id="modal_email" class="form-control-modern"></div>
+             <div class="col-md-6"><label class="form-label-modern">Website</label><input type="url" id="modal_website_link" class="form-control-modern"></div>
+             <div class="col-md-6"><label class="form-label-modern">Business Type</label><select id="modal_business_type" class="form-select-modern"><option value="">Loading...</option></select></div>
+           </div>
+        </form>
+      </div>
+      <div class="modal-footer"><button type="button" onclick="submitProspect(event)" class="btn-modern-primary w-100">Save Prospect</button></div>
+    </div>
+  </div>
+</div>
+
+
+            </div>
+        </div>
+    </div>
+</div>
+<script src="../js/layout.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="../js/notifications.js"></script>
+<script src="../js/nexora-select.js"></script>
+<script src="../js/nexora-date.js"></script>
+
+<script>
+let currentPage = 1;
+
+function formatDateOnly(value) {
+    if (!value) return 'N/A';
+    const d = new Date(value);
+    return isNaN(d.getTime()) ? value : d.toISOString().split('T')[0];
+}
+
+function buildSimplePagination($container, current, last) {
+    $container.empty();
+    $container.append(`<li class="page-item ${current === 1 ? 'disabled' : ''}"><a class="page-link" href="#" data-page="${Math.max(1, current - 1)}">Prev</a></li>`);
+    $container.append(`<li class="page-item active"><span class="page-link">${current} / ${last}</span></li>`);
+    $container.append(`<li class="page-item ${current === last ? 'disabled' : ''}"><a class="page-link" href="#" data-page="${Math.min(last, current + 1)}">Next</a></li>`);
+}
+
+function loadSummaryStats() {
+    $.get('#', d => {
+        $('#todayFollowups').text(d.today_followups); $('#underProcess').text(d.under_process); $('#todayCompleted').text(d.today_completed); $('#todayPending').text(d.today_pending); $('#todayNew').text(d.today_new);
+    });
+}
+
+function loadStatusCounts() {
+    $.get('#', data => {
+        const $c = $('#statusCardsContainer').empty();
+        data.forEach(s => { if(s.count > 0) $c.append(`<div class="status-card"><div class="status-card-label">${s.status_name}</div><div class="status-card-value">${s.count}</div></div>`); });
+    });
+}
+
+function loadGenLeads(page = 1) {
+    const filters = {
+        _token: 'design-preview-token', status_id: $('#sales_status').val(), city_id: $('#city').val(), state_id: $('#state').val(), business_type_id: $('#business_type').val(), lead_source_id: $('#lead_source').val(), products_id: $('#product_type').val(), search: $('#search').val(), per_page: 10
+    };
+    $.post('#?page=' + page, filters, d => {
+        let h = '';
+        if (d.data.length === 0) h = '<tr><td colspan="16" class="text-center">No leads found.</td></tr>';
+        else d.data.forEach(r => {
+            let rem = '-'; 
+            if (r.latest_remark) {
+                const fullRemark = r.latest_remark.remark || '';
+                const shortRemark = fullRemark.length > 15 ? fullRemark.substring(0, 15) + '...' : fullRemark;
+                rem = `<a href="javascript:void(0)" class="remark-link" onclick="showRemarksModal(${r.id})" title="${fullRemark.replace(/"/g, '&quot;')}">${shortRemark}</a>`;
+            }
+            h += `<tr><td>${r.status?.status_name ?? ''}</td><td>${r.user?.name ?? 'Not Assigned'}</td><td>${r.prospectus?.prospectus_name ?? ''}</td><td>${r.leads_name ?? ''}</td><td>${r.contact_person ?? ''}</td><td>${r.contact_number ?? ''}</td><td>${rem}</td><td>${formatDateOnly(r.next_follow_up_date)}</td><td>${r.address ?? ''}</td><td>${r.state?.state_name ?? ''}</td><td>${r.city?.city_name ?? ''}</td><td>${r.email ?? ''}</td><td>${r.business_type?.business_name ?? ''}</td><td>${r.lead_source?.source_name ?? ''}</td><td>${r.product?.product_name ?? ''}</td><td>${r.ticket_value ?? 0}</td></tr>`;
+        });
+        $('#sales_table tbody').html(h);
+        buildSimplePagination($('#paginationLinks'), d.current_page, d.last_page);
+        $('#leadgenRangeInfo').text(`Showing ${d.from || 0}-${d.to || 0} from ${d.total} data`);
+    });
+}
+
+function submitLead(e) {
+    e.preventDefault();
+    if(!$('#add_lead_assign_to').val()) { alert('Please select a user to assign the lead to.'); return; }
+    const data = { _token: 'design-preview-token', prospectus_id: $('#add_lead_prospectus').val(), leads_name: $('#add_lead_leadsName').val(), contact_person: $('#add_lead_contactPerson').val(), contact_number: $('#add_lead_contactNumber').val(), status_id: $('#add_lead_sales_status').val(), address: $('#add_lead_address').val(), state_id: $('#add_lead_state').val(), city_id: $('#add_lead_city').val(), email: $('#add_lead_email').val(), website_link: $('#add_lead_website_link').val(), next_follow_up_date: $('#add_lead_next_follow_up').val(), business_type_id: $('#add_lead_business_type').val(), remark: $('#add_lead_remark').val(), lead_source_id: $('#add_lead_lead_source').val(), products_id: $('#add_lead_product_type').val(), user_id: $('#add_lead_assign_to').val() };
+    $.post('/savelead', data).done(() => { 
+        $('#addLeadModal').modal('hide'); 
+        $('#addLeadForm')[0].reset(); 
+        $('#search_prospect_input').val('');
+        $('#clear_prospect_search').hide();
+        populateProspectDropdown(addLeadProspectsList);
+        loadGenLeads(); 
+        loadSummaryStats(); 
+        loadStatusCounts(); 
+    }).fail(() => alert('Failed to save lead'));
+}
+
+function openProspectusModal() { $('.blur-target').addClass('blur-active'); $('#addProspectusModal').modal('show'); }
+$('#addProspectusModal').on('hidden.bs.modal', () => $('.blur-target').removeClass('blur-active'));
+
+function submitProspect(e) {
+    e.preventDefault();
+    const data = { _token: 'design-preview-token', prospectus_name: $('#modalnewProspectusName').val(), contact_person: $('#modal_contact_person').val(), contact_number: $('#modal_contact_number').val(), address: $('#modal_address').val(), state_id: $('#modal_state').val(), city_id: $('#modal_city').val(), email: $('#modal_email').val(), website_link: $('#modal_website_link').val(), business_type_id: $('#modal_business_type').val() };
+    $.post('/prospectus', data).done(() => { $('#addProspectusModal').modal('hide'); $('#addProspectusForm')[0].reset(); fetchProspectuses(); }).fail(() => alert('Failed to save prospectus'));
+}
+
+let addLeadProspectsList = [];
+
+function populateProspectDropdown(list, selectedVal = null, placeholder = 'Select Prospect') {
+    let opts = `<option value="">${placeholder}</option>`;
+    let currentVal = selectedVal !== null ? selectedVal : $('#add_lead_prospectus').val();
+    let hasSelected = false;
+    (list || []).forEach(p => {
+        let isSelected = (currentVal && currentVal == p.id) ? 'selected' : '';
+        if (isSelected) hasSelected = true;
+        opts += `<option value="${p.id}" ${isSelected}>${p.prospectus_name}</option>`;
+    });
+    $('#add_lead_prospectus').html(opts);
+    if (selectedVal) {
+        $('#add_lead_prospectus').val(selectedVal);
+    } else if (currentVal && hasSelected) {
+        $('#add_lead_prospectus').val(currentVal);
+    }
+}
+
+function filterAddLeadProspects(q) {
+    if (!q) {
+        populateProspectDropdown(addLeadProspectsList);
+        return;
+    }
+    let filtered = addLeadProspectsList.filter(function(p) {
+        let name = (p.prospectus_name || '').toLowerCase();
+        let person = (p.contact_person || '').toLowerCase();
+        let phone = (p.contact_number || '').toLowerCase();
+        let email = (p.email || '').toLowerCase();
+        return name.includes(q) || person.includes(q) || phone.includes(q) || email.includes(q);
+    });
+
+    if (filtered.length === 0) {
+        populateProspectDropdown([], null, `No match for "${q}"`);
+    } else if (filtered.length === 1) {
+        populateProspectDropdown(filtered, filtered[0].id);
+        $('#add_lead_prospectus').val(filtered[0].id).trigger('change');
+    } else {
+        populateProspectDropdown(filtered, null, `Select Prospect (${filtered.length} found)`);
+    }
+}
+
+function fetchProspectuses() {
+    $.get('#', data => {
+        addLeadProspectsList = data || [];
+        populateProspectDropdown(addLeadProspectsList);
+    });
+}
+
+$(document).ready(() => {
+    loadSummaryStats(); loadStatusCounts();
+    loadGenLeads();
+    
+    $.get('#', d => { 
+        let uo = '<option value="">Select User</option>';
+        d.forEach(u => uo += `<option value="${u.id}">${u.name}</option>`);
+        $('#add_lead_assign_to').html(uo);
+    });
+    
+    // Prospect Search box input & clear events
+    $(document).on('input', '#search_prospect_input', function() {
+        let raw = $(this).val();
+        if (raw.length > 0) {
+            $('#clear_prospect_search').show();
+        } else {
+            $('#clear_prospect_search').hide();
+        }
+        filterAddLeadProspects(raw.toLowerCase().trim());
+    });
+
+    $(document).on('click', '#clear_prospect_search', function() {
+        $('#search_prospect_input').val('');
+        $(this).hide();
+        filterAddLeadProspects('');
+        $('#search_prospect_input').focus();
+    });
+
+    // Press Enter to pick first match immediately
+    $(document).on('keydown', '#search_prospect_input', function(e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            let q = $(this).val().toLowerCase().trim();
+            if (!q) return;
+            let filtered = addLeadProspectsList.filter(function(p) {
+                let name = (p.prospectus_name || '').toLowerCase();
+                let person = (p.contact_person || '').toLowerCase();
+                let phone = (p.contact_number || '').toLowerCase();
+                let email = (p.email || '').toLowerCase();
+                return name.includes(q) || person.includes(q) || phone.includes(q) || email.includes(q);
+            });
+            if (filtered.length > 0) {
+                populateProspectDropdown(filtered, filtered[0].id);
+                $('#add_lead_prospectus').val(filtered[0].id).trigger('change');
+            }
+        }
+    });
+
+    // Reset search on modal close
+    $('#addLeadModal').on('hidden.bs.modal', function () {
+        $('#search_prospect_input').val('');
+        $('#clear_prospect_search').hide();
+        populateProspectDropdown(addLeadProspectsList);
+    });
+
+    $(document).on('change', '#sales_status, #city, #state, #business_type, #lead_source, #product_type', () => loadGenLeads(1));
+    $('#search').on('keyup', () => loadGenLeads(1));
+    $(document).on('click', '#paginationLinks .page-link', function(e) { e.preventDefault(); loadGenLeads($(this).data('page')); });
+
+    // Prospectus Auto-fill
+    $(document).on('change', '#add_lead_prospectus', function() {
+        let id = $(this).val();
+        if(id) {
+            $.get('/fillprospectus/' + id, function(data) {
+                $('#add_lead_contactPerson').val(data.contact_person);
+                $('#add_lead_contactNumber').val(data.contact_number);
+                $('#add_lead_address').val(data.address);
+                $('#add_lead_leadsName').val(data.prospectus_name);
+                $('#add_lead_email').val(data.email);
+                $('#add_lead_website_link').val(data.website_link);
+                $('#add_lead_business_type').val(data.business_type_id);
+                $('#add_lead_state').val(data.state_id).trigger('change');
+                setTimeout(() => $('#add_lead_city').val(data.city_id), 500); 
+            });
+        }
+    });
+
+    // Handle state change for cities in Add Lead modal
+    $(document).on('change', '#add_lead_state', function() {
+        $.get(`/city/${$(this).val()}`, d => {
+            let h = '<option value="">Select City</option>';
+            Object.entries(d).forEach(([id, n]) => h += `<option value="${id}">${n}</option>`);
+            $('#add_lead_city').html(h);
+        });
+    });
+
+    // Populate selects
+    $.get("#", d => { 
+        let h = '<option value="">Select Status</option>'; d.forEach(s => h += `<option value="${s.id}">${s.status_name}</option>`);
+        $('#sales_status, #add_lead_sales_status').html(h);
+    });
+    $.get("../state.html", d => {
+        let h = '<option value="">Select State</option>'; Object.entries(d).forEach(([id, n]) => h += `<option value="${id}">${n}</option>`);
+        $('#state, #modal_state, #add_lead_state').html(h);
+    });
+    $.get("#", d => {
+        let h = '<option value="">Select Business</option>'; d.forEach(b => h += `<option value="${b.id}">${b.business_name}</option>`);
+        $('#business_type, #add_lead_business_type, #modal_business_type').html(h);
+    });
+    $.get("#", d => {
+        let h = '<option value="">Select Source</option>'; d.forEach(s => h += `<option value="${s.id}">${s.source_name}</option>`);
+        $('#lead_source, #add_lead_lead_source').html(h);
+    });
+    $.get("#", d => {
+        let h = '<option value="">Select Product</option>'; d.forEach(p => h += `<option value="${p.id}">${p.product_name}</option>`);
+        $('#product_type, #add_lead_product_type').html(h);
+    });
+    fetchProspectuses();
+
+    $('#state').on('change', function() {
+        $.get(`/city/${$(this).val()}`, d => {
+            let h = '<option value="">Select City</option>'; Object.entries(d).forEach(([id, n]) => h += `<option value="${id}">${n}</option>`);
+            $('#city').html(h);
+        });
+    });
+    
+    $('#modal_state').on('change', function() {
+        $.get(`/city/${$(this).val()}`, d => {
+            let h = '<option value="">Select City</option>'; Object.entries(d).forEach(([id, n]) => h += `<option value="${id}">${n}</option>`);
+            $('#modal_city').html(h);
+        });
+    });
+});
+</script>
+
+  </main>
+</div>
+<script>window.__APP_ROOT__ = '../';</script>
+<script src="../js/mobile-app.js"></script>
+</body>
+</html>

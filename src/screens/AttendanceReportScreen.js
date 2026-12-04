@@ -10,13 +10,15 @@ import {
     Modal, 
     TextInput, 
     Platform, 
-    Dimensions 
+    Dimensions,
+    StatusBar
 } from 'react-native';
 import Header from '../components/Header';
 import Toast from 'react-native-toast-message';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import api from '../api/client';
 import FormPickerModal from '../components/FormPickerModal';
+import { GlassBackground } from '../components/ui';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
@@ -772,7 +774,7 @@ const AttendanceReportScreen = () => {
                                         </View>
                                     </View>
                                     
-                                    <View style={{ flexDirection: 'row', gap: 16, marginTop: 8 }}>
+                                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 14, rowGap: 8, marginTop: 8 }}>
                                         <View style={styles.gridMetric}>
                                             <Ionicons name="business" size={12} color="#64748B" />
                                             <Text style={styles.gridMetricLabel}>OFFICE:</Text>
@@ -790,7 +792,7 @@ const AttendanceReportScreen = () => {
                                         </View>
                                     </View>
 
-                                    <View style={{ flexDirection: 'row', gap: 16, marginTop: 8 }}>
+                                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 14, rowGap: 8, marginTop: 8 }}>
                                         <View style={styles.gridMetric}>
                                             <Ionicons name="time" size={12} color="#F59E0B" />
                                             <Text style={styles.gridMetricLabel}>LATE BY:</Text>
@@ -832,8 +834,9 @@ const AttendanceReportScreen = () => {
        MAIN RENDER ENGINE
        ========================================== */
     return (
-        <View style={styles.mainWrapper}>
-            <Header title="Attendance Analytics" />
+        <GlassBackground>
+            <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
+            <Header title="Attendance Report" subtitle="Presence & Shift Analytics" />
 
             <FormPickerModal 
                 visible={pickerVisible}
@@ -845,21 +848,41 @@ const AttendanceReportScreen = () => {
                 onSelect={handlePickerSelect}
             />
 
-            {/* Top Segement Selection Navigation */}
-            <View>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabsBar}>
-                    <TouchableOpacity style={[styles.tabBtn, activeTab === 'today' && styles.tabBtnActive]} onPress={() => setActiveTab('today')}>
-                        <Text style={[styles.tabBtnTxt, activeTab === 'today' && styles.tabBtnTxtActive]}>Today</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity style={[styles.tabBtn, activeTab === 'user' && styles.tabBtnActive]} onPress={() => setActiveTab('user')}>
-                        <Text style={[styles.tabBtnTxt, activeTab === 'user' && styles.tabBtnTxtActive]}>User Wise</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity style={[styles.tabBtn, activeTab === 'monthly' && styles.tabBtnActive]} onPress={() => setActiveTab('monthly')}>
-                        <Text style={[styles.tabBtnTxt, activeTab === 'monthly' && styles.tabBtnTxtActive]}>Monthly</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity style={[styles.tabBtn, activeTab === 'date' && styles.tabBtnActive]} onPress={() => setActiveTab('date')}>
-                        <Text style={[styles.tabBtnTxt, activeTab === 'date' && styles.tabBtnTxtActive]}>Date Wise</Text>
-                    </TouchableOpacity>
+            {/* Top Glass Segmented Tabs */}
+            <View className="px-4 pt-3 pb-1">
+                <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                    <View className="flex-row bg-white p-1 rounded-2xl border border-slate-200/80 gap-1">
+                        {[
+                            { key: 'today', label: 'Today', icon: 'today-outline' },
+                            { key: 'user', label: 'User Wise', icon: 'person-outline' },
+                            { key: 'monthly', label: 'Monthly', icon: 'calendar-outline' },
+                            { key: 'date', label: 'Date Wise', icon: 'time-outline' },
+                        ].map((tab) => {
+                            const isActive = activeTab === tab.key;
+                            return (
+                                <TouchableOpacity
+                                    key={tab.key}
+                                    className={`px-3.5 py-2 rounded-xl flex-row items-center gap-1.5 ${
+                                        isActive ? 'bg-[#434AFA]' : 'bg-transparent'
+                                    }`}
+                                    onPress={() => setActiveTab(tab.key)}
+                                >
+                                    <Ionicons
+                                        name={tab.icon}
+                                        size={14}
+                                        color={isActive ? '#FFFFFF' : '#52525B'}
+                                    />
+                                    <Text
+                                        className={`text-[12.5px] font-bold ${
+                                            isActive ? 'text-white' : 'text-zinc-600'
+                                        }`}
+                                    >
+                                        {tab.label}
+                                    </Text>
+                                </TouchableOpacity>
+                            );
+                        })}
+                    </View>
                 </ScrollView>
             </View>
 
@@ -886,7 +909,7 @@ const AttendanceReportScreen = () => {
             {renderUserDropdown()}
             {renderMonthYearPicker()}
             {renderCustomCalendar()}
-        </View>
+        </GlassBackground>
     );
 };
 

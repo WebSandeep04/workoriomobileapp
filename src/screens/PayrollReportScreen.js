@@ -1,17 +1,32 @@
-import React, { useState, useEffect } from 'react';
-import { 
-    View, 
-    Text, 
-    StyleSheet, 
-    TouchableOpacity, 
-    FlatList, 
-    ActivityIndicator, 
-    Modal
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import {
+    View,
+    Text,
+    TouchableOpacity,
+    FlatList,
+    ActivityIndicator,
+    Modal,
+    StatusBar,
+    RefreshControl,
 } from 'react-native';
 import Header from '../components/Header';
+import { GlassBackground } from '../components/ui';
 import Toast from 'react-native-toast-message';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import api from '../api/client';
+
+const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const MONTHS_FULL = [
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December',
+];
+
+const getInitials = (name) => {
+    if (!name) return 'E';
+    const parts = name.trim().split(/\s+/);
+    if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+    return name.substring(0, 2).toUpperCase();
+};
 
 const PayrollReportScreen = () => {
     const [reportData, setReportData] = useState([]);
@@ -19,9 +34,6 @@ const PayrollReportScreen = () => {
     const [selectedMonth, setSelectedMonth] = useState('');
     const [monthModalVisible, setMonthModalVisible] = useState(false);
     const [tempYear, setTempYear] = useState(new Date().getFullYear());
-
-    const monthsShort = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-    const monthsFull = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
     useEffect(() => {
         const today = new Date();
@@ -31,23 +43,22 @@ const PayrollReportScreen = () => {
         setTempYear(curYear);
     }, []);
 
-    useEffect(() => {
-        if (selectedMonth) {
-            fetchReport();
-        }
-    }, [selectedMonth]);
-
-    const fetchReport = async () => {
+    const fetchReport = useCallback(async () => {
+        if (!selectedMonth) return;
         setLoading(true);
         try {
             const [y, m] = selectedMonth.split('-');
-            const response = await api.get('/payroll/report', { 
-                params: { month: parseInt(m), year: parseInt(y) } 
+            const response = await api.get('/payroll/report', {
+                params: { month: parseInt(m, 10), year: parseInt(y, 10) },
             });
             if (response.data?.success) {
-                setReportData(response.data.data);
+                setReportData(Array.isArray(response.data.data) ? response.data.data : []);
             } else {
-                Toast.show({ type: 'error', text1: 'Load Failed', text2: response.data?.message || 'Unable to load payroll records.' });
+                Toast.show({
+                    type: 'error',
+                    text1: 'Load Failed',
+                    text2: response.data?.message || 'Unable to load payroll records.',
+                });
             }
         } catch (error) {
             console.error('[PayrollReport] fetch failed:', error);
@@ -55,133 +66,231 @@ const PayrollReportScreen = () => {
         } finally {
             setLoading(false);
         }
-    };
+    }, [selectedMonth]);
 
-    const renderMonthYearPicker = () => {
-        return (
-            <Modal visible={monthModalVisible} transparent={true} animationType="fade" onRequestClose={() => setMonthModalVisible(false)}>
-                <View style={styles.centerModalBg}>
-                    <View style={styles.monthCard}>
-                        <View style={styles.monthHead}>
-                            <TouchableOpacity onPress={() => setTempYear(prev => prev - 1)}>
-                                <Ionicons name="chevron-back" size={20} color="#1E293B" />
-                            </TouchableOpacity>
-                            <Text style={styles.monthYearTxt}>{tempYear}</Text>
-                            <TouchableOpacity onPress={() => setTempYear(prev => prev + 1)}>
-                                <Ionicons name="chevron-forward" size={20} color="#1E293B" />
-                            </TouchableOpacity>
-                        </View>
-                        <View style={styles.monthGrid}>
-                            {monthsShort.map((mLabel, idx) => {
-                                const target = `${tempYear}-${String(idx+1).padStart(2, '0')}`;
-                                const act = selectedMonth === target;
-                                return (
-                                    <TouchableOpacity 
-                                        key={idx} 
-                                        style={[styles.monthCell, act && styles.monthCellActive]} 
-                                        onPress={() => {
-                                            setSelectedMonth(target);
-                                            setMonthModalVisible(false);
-                                        }}
-                                    >
-                                        <Text style={[styles.monthCellTxt, act && styles.monthCellTxtActive]}>{mLabel}</Text>
-                                    </TouchableOpacity>
-                                );
-                            })}
-                        </View>
-                        <TouchableOpacity style={styles.calClBtn} onPress={() => setMonthModalVisible(false)}>
-                            <Text style={styles.calClBtnTxt}>Cancel</Text>
+    useEffect(() => {
+        if (selectedMonth) {
+            fetchReport();
+        }
+    }, [selectedMonth, fetchReport]);
+
+    const payrollSummary = useMemo(() => {
+        const count = reportData.length;
+        const totalBase = reportData.reduce((sum, item) => sum + (Number(item.base_salary) || 0), 0);
+        return { count, totalBase };
+    }, [reportData]);
+
+    const periodLabel = selectedMonth
+        ? `${MONTHS_FULL[parseInt(selectedMonth.split('-')[1], 10) - 1]} ${selectedMonth.split('-')[0]}`
+        : 'Choose Month';
+
+    const renderMonthYearPicker = () => (
+        <Modal
+            visible={monthModalVisible}
+            transparent={true}
+            animationType="fade"
+            onRequestClose={() => setMonthModalVisible(false)}
+        >
+            <View className="flex-1 bg-slate-900/50 justify-center px-5">
+                <View className="bg-white rounded-3xl p-5 border border-slate-200">
+                    <View className="flex-row justify-between items-center mb-4 pb-3 border-b border-slate-100">
+                        <TouchableOpacity
+                            className="w-9 h-9 rounded-xl bg-slate-100 items-center justify-center"
+                            onPress={() => setTempYear((prev) => prev - 1)}
+                        >
+                            <Ionicons name="chevron-back" size={18} color="#1E293B" />
+                        </TouchableOpacity>
+                        <Text className="text-[17px] font-bold text-zinc-950">{tempYear}</Text>
+                        <TouchableOpacity
+                            className="w-9 h-9 rounded-xl bg-slate-100 items-center justify-center"
+                            onPress={() => setTempYear((prev) => prev + 1)}
+                        >
+                            <Ionicons name="chevron-forward" size={18} color="#1E293B" />
                         </TouchableOpacity>
                     </View>
-                </View>
-            </Modal>
-        );
-    };
 
-    return (
-        <View style={styles.mainWrapper}>
-            <Header title="Payroll Report" />
-            
-            <View style={styles.filterToolbar}>
-                <View style={styles.fieldGroup}>
-                    <Text style={styles.fieldLabel}>Payroll Period</Text>
-                    <TouchableOpacity style={styles.customTrigger} onPress={() => setMonthModalVisible(true)}>
-                        <Ionicons name="calendar-outline" size={16} color="#434AFA" />
-                        <Text style={styles.triggerTxt}>
-                            {selectedMonth ? `${monthsFull[parseInt(selectedMonth.split('-')[1]) - 1]} ${selectedMonth.split('-')[0]}` : 'Choose Month'}
-                        </Text>
-                        <Ionicons name="chevron-down" size={16} color="#94A3B8" />
+                    <View className="flex-row flex-wrap justify-between gap-y-2.5 mb-4">
+                        {MONTHS_SHORT.map((mLabel, idx) => {
+                            const target = `${tempYear}-${String(idx + 1).padStart(2, '0')}`;
+                            const act = selectedMonth === target;
+                            return (
+                                <TouchableOpacity
+                                    key={idx}
+                                    className={`w-[23%] py-3 rounded-xl items-center border ${
+                                        act
+                                            ? 'bg-[#434AFA] border-[#434AFA]'
+                                            : 'bg-slate-50 border-slate-200/80'
+                                    }`}
+                                    onPress={() => {
+                                        setSelectedMonth(target);
+                                        setMonthModalVisible(false);
+                                    }}
+                                >
+                                    <Text
+                                        className={`text-[12.5px] font-bold ${
+                                            act ? 'text-white' : 'text-zinc-700'
+                                        }`}
+                                    >
+                                        {mLabel}
+                                    </Text>
+                                </TouchableOpacity>
+                            );
+                        })}
+                    </View>
+
+                    <TouchableOpacity
+                        className="h-11 rounded-2xl bg-slate-100 items-center justify-center"
+                        onPress={() => setMonthModalVisible(false)}
+                    >
+                        <Text className="text-[13px] font-bold text-zinc-700">Cancel</Text>
                     </TouchableOpacity>
                 </View>
-                <TouchableOpacity style={styles.actionBtn} onPress={fetchReport} disabled={loading}>
-                    {loading ? <ActivityIndicator size="small" color="#FFF" /> : <Text style={styles.actionBtnTxt}>Reload</Text>}
-                </TouchableOpacity>
             </View>
+        </Modal>
+    );
 
-            {loading ? (
-                <View style={styles.loadingCenter}>
-                    <ActivityIndicator size="large" color="#434AFA" />
+    const renderHeaderBento = () => (
+        <View className="px-4 pt-3.5 pb-2">
+            {/* Period Selector & Summary Hero */}
+            <View className="bg-white rounded-3xl p-4 border border-slate-200/80 mb-3">
+                <View className="flex-row items-center justify-between mb-3">
+                    <View className="flex-row items-center gap-3 flex-1 mr-2">
+                        <View className="w-11 h-11 rounded-2xl bg-[#434AFA] items-center justify-center">
+                            <Ionicons name="cash-outline" size={20} color="#FFFFFF" />
+                        </View>
+                        <View className="flex-1">
+                            <Text className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+                                Payroll Cycle
+                            </Text>
+                            <Text className="text-[16px] font-bold text-zinc-950 mt-0.5" numberOfLines={1}>
+                                {periodLabel}
+                            </Text>
+                        </View>
+                    </View>
+
+                    <TouchableOpacity
+                        className="flex-row items-center gap-1.5 bg-indigo-50 border border-indigo-200 px-3 py-2 rounded-2xl"
+                        onPress={() => setMonthModalVisible(true)}
+                    >
+                        <Ionicons name="calendar-outline" size={15} color="#434AFA" />
+                        <Text className="text-[12px] font-bold text-[#434AFA]">Change</Text>
+                    </TouchableOpacity>
+                </View>
+
+                <View className="flex-row gap-2.5 pt-3 border-t border-slate-100">
+                    <View className="flex-1 bg-indigo-50/70 border border-indigo-100 rounded-2xl p-3">
+                        <Text className="text-[10.5px] font-bold uppercase text-indigo-500">Employees</Text>
+                        <Text className="text-[18px] font-bold text-zinc-950 mt-0.5">{payrollSummary.count}</Text>
+                    </View>
+                    <View className="flex-1 bg-emerald-50/70 border border-emerald-100 rounded-2xl p-3">
+                        <Text className="text-[10.5px] font-bold uppercase text-emerald-700">Total Base</Text>
+                        <Text className="text-[18px] font-bold text-zinc-950 mt-0.5" numberOfLines={1}>
+                            ₹{payrollSummary.totalBase.toLocaleString('en-IN')}
+                        </Text>
+                    </View>
+                </View>
+            </View>
+        </View>
+    );
+
+    return (
+        <GlassBackground>
+            <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
+            <Header title="Salary Report" subtitle="Monthly Payroll & Attendance" />
+
+            {loading && reportData.length === 0 ? (
+                <View className="flex-1">
+                    {renderHeaderBento()}
+                    <View className="flex-1 justify-center items-center pb-16">
+                        <View className="w-14 h-14 rounded-2xl bg-white border border-slate-200/80 items-center justify-center">
+                            <ActivityIndicator size="large" color="#434AFA" />
+                        </View>
+                        <Text className="mt-3 text-[13px] font-semibold text-zinc-500">
+                            Loading salary statements...
+                        </Text>
+                    </View>
                 </View>
             ) : (
                 <FlatList
                     data={reportData}
-                    keyExtractor={(item) => item.employee_id.toString()}
-                    contentContainerStyle={{ padding: 16 }}
-                    ListEmptyComponent={<Text style={{textAlign: 'center', marginTop: 20, color: '#94A3B8'}}>No records found for this period.</Text>}
+                    keyExtractor={(item, idx) =>
+                        item?.employee_id != null ? String(item.employee_id) : String(idx)
+                    }
+                    ListHeaderComponent={renderHeaderBento()}
+                    contentContainerStyle={{ paddingBottom: 40 }}
+                    showsVerticalScrollIndicator={false}
+                    refreshControl={
+                        <RefreshControl refreshing={loading} onRefresh={fetchReport} colors={['#434AFA']} />
+                    }
+                    ListEmptyComponent={
+                        <View className="mx-4 mt-2 bg-white rounded-3xl p-8 items-center border border-slate-200/80">
+                            <View className="w-14 h-14 rounded-2xl bg-indigo-50 border border-indigo-100 items-center justify-center mb-3">
+                                <Ionicons name="cash-outline" size={26} color="#434AFA" />
+                            </View>
+                            <Text className="text-[15px] font-bold text-zinc-950">No Payroll Records</Text>
+                            <Text className="text-[12px] text-zinc-500 text-center mt-1">
+                                No salary records found for {periodLabel}.
+                            </Text>
+                        </View>
+                    }
                     renderItem={({ item }) => (
-                        <View style={styles.card}>
-                            <Text style={styles.cardTitle}>{item.employee_name}</Text>
-                            <View style={styles.row}>
-                                <Text style={styles.label}>Salary:</Text>
-                                <Text style={styles.value}>₹{item.base_salary}</Text>
+                        <View className="mx-4 bg-white rounded-3xl p-4 mb-3 border border-slate-200/80">
+                            <View className="flex-row items-center justify-between gap-2.5 mb-3">
+                                <View className="flex-row items-center gap-3 flex-1">
+                                    <View className="w-10 h-10 rounded-2xl bg-indigo-50 border border-indigo-100 items-center justify-center">
+                                        <Text className="text-[13px] font-bold text-[#434AFA]">
+                                            {getInitials(item.employee_name)}
+                                        </Text>
+                                    </View>
+                                    <View className="flex-1">
+                                        <Text className="text-[15px] font-bold text-zinc-950" numberOfLines={1}>
+                                            {item.employee_name}
+                                        </Text>
+                                        <Text className="text-[11px] font-medium text-zinc-400">
+                                            Base Compensation
+                                        </Text>
+                                    </View>
+                                </View>
+
+                                <View className="px-3 py-1.5 rounded-2xl bg-emerald-50 border border-emerald-200">
+                                    <Text className="text-[14px] font-bold text-emerald-700">
+                                        ₹{item.base_salary || 0}
+                                    </Text>
+                                </View>
                             </View>
-                            <View style={styles.row}>
-                                <Text style={styles.label}>Working Days:</Text>
-                                <Text style={styles.value}>{item.attendance_summary?.total_working_days || 0}</Text>
-                            </View>
-                            <View style={styles.row}>
-                                <Text style={styles.label}>Present:</Text>
-                                <Text style={styles.value}>{item.attendance_summary?.total_present_combined || 0}</Text>
-                            </View>
-                            <View style={styles.row}>
-                                <Text style={styles.label}>Absent:</Text>
-                                <Text style={styles.value}>{item.attendance_summary?.days_absent || 0}</Text>
+
+                            <View className="flex-row gap-2 pt-3 border-t border-slate-100">
+                                <View className="flex-1 bg-slate-50 rounded-2xl p-2.5 items-center border border-slate-100">
+                                    <Ionicons name="calendar-clear-outline" size={14} color="#434AFA" />
+                                    <Text className="text-[14px] font-bold text-zinc-950 mt-1">
+                                        {item.attendance_summary?.total_working_days || 0}
+                                    </Text>
+                                    <Text className="text-[10px] font-semibold text-zinc-500">Work Days</Text>
+                                </View>
+
+                                <View className="flex-1 bg-emerald-50/70 rounded-2xl p-2.5 items-center border border-emerald-100">
+                                    <Ionicons name="checkmark-circle-outline" size={14} color="#10B981" />
+                                    <Text className="text-[14px] font-bold text-emerald-700 mt-1">
+                                        {item.attendance_summary?.total_present_combined || 0}
+                                    </Text>
+                                    <Text className="text-[10px] font-semibold text-emerald-700">Present</Text>
+                                </View>
+
+                                <View className="flex-1 bg-rose-50/70 rounded-2xl p-2.5 items-center border border-rose-100">
+                                    <Ionicons name="close-circle-outline" size={14} color="#EF4444" />
+                                    <Text className="text-[14px] font-bold text-rose-600 mt-1">
+                                        {item.attendance_summary?.days_absent || 0}
+                                    </Text>
+                                    <Text className="text-[10px] font-semibold text-rose-600">Absent</Text>
+                                </View>
                             </View>
                         </View>
                     )}
                 />
             )}
             {renderMonthYearPicker()}
-        </View>
+        </GlassBackground>
     );
 };
-
-const styles = StyleSheet.create({
-    mainWrapper: { flex: 1, backgroundColor: '#F1F5F9' },
-    filterToolbar: { padding: 16, backgroundColor: '#FFF', borderBottomWidth: 1, borderBottomColor: '#E2E8F0', flexDirection: 'row', gap: 12, alignItems: 'flex-end' },
-    fieldGroup: { flex: 1 },
-    fieldLabel: { fontSize: 12, color: '#64748B', marginBottom: 6, fontWeight: '500' },
-    customTrigger: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#E2E8F0', borderRadius: 8, paddingHorizontal: 12, height: 40, gap: 8 },
-    triggerTxt: { flex: 1, fontSize: 13, color: '#1E293B' },
-    actionBtn: { backgroundColor: '#434AFA', height: 40, paddingHorizontal: 16, borderRadius: 8, justifyContent: 'center', alignItems: 'center', flexDirection: 'row', gap: 6 },
-    actionBtnTxt: { color: '#FFF', fontSize: 13, fontWeight: '600' },
-    card: { backgroundColor: '#FFF', padding: 16, borderRadius: 8, marginBottom: 12, elevation: 1 },
-    cardTitle: { fontSize: 16, fontWeight: 'bold', color: '#1E293B', marginBottom: 8 },
-    row: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 4 },
-    label: { fontSize: 14, color: '#64748B' },
-    value: { fontSize: 14, color: '#1E293B', fontWeight: '500' },
-    loadingCenter: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-    centerModalBg: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', alignItems: 'center' },
-    monthCard: { backgroundColor: '#FFF', borderRadius: 12, width: 320, padding: 16, elevation: 4 },
-    monthHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
-    monthYearTxt: { fontSize: 16, fontWeight: 'bold', color: '#1E293B' },
-    monthGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
-    monthCell: { width: '31%', aspectRatio: 2, justifyContent: 'center', alignItems: 'center', borderRadius: 6, marginBottom: 8, backgroundColor: '#F8FAFC' },
-    monthCellActive: { backgroundColor: '#434AFA' },
-    monthCellTxt: { fontSize: 13, color: '#475569', fontWeight: '500' },
-    monthCellTxtActive: { color: '#FFF' },
-    calClBtn: { marginTop: 12, paddingVertical: 10, alignItems: 'center', backgroundColor: '#F1F5F9', borderRadius: 6 },
-    calClBtnTxt: { fontSize: 14, color: '#475569', fontWeight: '600' }
-});
 
 export default PayrollReportScreen;

@@ -1,0 +1,1235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Email Marketing - Workorio</title>
+    <link rel="icon" type="image/png" href="../img/w.png">
+    <link rel="shortcut icon" type="image/png" href="../img/w.png">
+    <link rel="apple-touch-icon" href="../img/w.png">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Montserrat:wght@400;500;600;700&family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/layout.css">
+    <link rel="stylesheet" href="../css/modern-ui.css">
+    <link rel="stylesheet" href="../css/nexora-select.css">
+    <link rel="stylesheet" href="../css/nexora-date.css">
+
+</head>
+<body>
+<div class="d-flex">
+    <div class="d-none d-md-flex align-items-start">
+        <aside class="sidebar position-fixed">
+    <div class="sidebar-inner">
+        <div class="sidebar-header-brand">
+            <a href="../dashboard.html" class="brand-workspace-card text-decoration-none">
+                <div class="brand-avatar-box">
+                    <img src="../img/w.png" alt="W" class="brand-avatar-img">
+                </div>
+                <div class="brand-workspace-info">
+                    <span class="workspace-name">Workorio</span>
+                    <span class="workspace-sub">CRM &amp; Workspace</span>
+                </div>
+            </a>
+        </div>
+        <nav class="side-items" id="sidebarNavAccordion">
+            <div class="menu-group">
+                <span class="group-label">General</span>
+                <a href="../dashboard.html" class="sidebar-nav-item" title="Dashboard">
+                    <i class="bi bi-grid-1x2 nav-icon"></i>
+                    <span class="nav-text">Dashboard</span>
+                </a>
+                <a href="../index.html" class="sidebar-nav-item" title="All Design Pages">
+                    <i class="bi bi-collection nav-icon"></i>
+                    <span class="nav-text">All Design Pages</span>
+                </a>
+            </div>
+            <div class="menu-group hub-group-accordion">
+                <button class="hub-header-trigger d-flex align-items-center justify-content-between w-100 " type="button" data-bs-toggle="collapse" data-bs-target="#hub_collapse_sales_hub" aria-expanded="true">
+                    <span class="d-flex align-items-center gap-2 overflow-hidden">
+                        <i class="bi bi-shop hub-icon" title="SalesHub"></i>
+                        <span class="group-label m-0 p-0">SalesHub</span>
+                    </span>
+                    <i class="bi bi-chevron-down hub-chevron"></i>
+                </button>
+                <div class="collapse hub-collapse-body show" id="hub_collapse_sales_hub" data-bs-parent="#sidebarNavAccordion">
+                    <div class="pt-2 d-flex flex-column gap-1">
+                        <div class="menu-accordion">
+                            <button class="sidebar-nav-item sidebar-collapse-trigger collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#menu_crm" aria-expanded="false">
+                                <i class="bi bi-person-lines-fill nav-icon"></i>
+                                <span class="nav-text">LMS</span>
+                                <i class="bi bi-chevron-right chevron-icon"></i>
+                            </button>
+                            <div class="collapse sub-nav-collapse " id="menu_crm">
+                                <a href="../alldata.html" class="sub-nav-item" title="All Data">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">All Data</span>
+                                </a>
+                                <a href="../myleads.html" class="sub-nav-item" title="My Leads">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">My Leads</span>
+                                </a>
+                                <a href="../teamleads.html" class="sub-nav-item" title="Team Leads">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Team Leads</span>
+                                </a>
+                                <a href="../assignedleads.html" class="sub-nav-item" title="Assigned Leads">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Assigned Leads</span>
+                                </a>
+                                <a href="../followup.html" class="sub-nav-item" title="Follow Up">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Follow Up</span>
+                                </a>
+                                <a href="../quotation/index.html" class="sub-nav-item" title="Quotation">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Quotation</span>
+                                </a>
+                                <a href="../payment-followup.html" class="sub-nav-item" title="Payment Followup">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Payment Followup</span>
+                                </a>
+                                <a href="../formbuilder/index.html" class="sub-nav-item" title="Lead Form">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Lead Form</span>
+                                </a>
+                                <a href="../indiamart/index.html" class="sub-nav-item" title="External Leads">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">External Leads</span>
+                                </a>
+                                <a href="../indiamart/junk.html" class="sub-nav-item" title="External Junk Leads">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">External Junk Leads</span>
+                                </a>
+                            </div>
+                        </div>
+                        <div class="menu-accordion">
+                            <button class="sidebar-nav-item sidebar-collapse-trigger collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#menu_lead_generation" aria-expanded="false">
+                                <i class="bi bi-person-plus nav-icon"></i>
+                                <span class="nav-text">Lead Generation</span>
+                                <i class="bi bi-chevron-right chevron-icon"></i>
+                            </button>
+                            <div class="collapse sub-nav-collapse " id="menu_lead_generation">
+                                <a href="../leadgen/my.html" class="sub-nav-item" title="My Gen Leads">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">My Gen Leads</span>
+                                </a>
+                            </div>
+                        </div>
+                        <div class="menu-accordion">
+                            <button class="sidebar-nav-item sidebar-collapse-trigger collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#menu_tele_calling" aria-expanded="false">
+                                <i class="bi bi-telephone-outbound nav-icon"></i>
+                                <span class="nav-text">Tele Calling</span>
+                                <i class="bi bi-chevron-right chevron-icon"></i>
+                            </button>
+                            <div class="collapse sub-nav-collapse " id="menu_tele_calling">
+                                <a href="../calling/all.html" class="sub-nav-item" title="All Calls">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">All Calls</span>
+                                </a>
+                                <a href="../calling/list/index.html" class="sub-nav-item" title="List">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">List</span>
+                                </a>
+                                <a href="../calling/index.html" class="sub-nav-item" title="Campaign">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Campaign</span>
+                                </a>
+                                <a href="../calling/lock.html" class="sub-nav-item" title="Lock Calling">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Lock Calling</span>
+                                </a>
+                                <a href="../calling/mycalling.html" class="sub-nav-item" title="My Calls">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">My Calls</span>
+                                </a>
+                                <a href="../calling/team.html" class="sub-nav-item" title="Team Calls">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Team Calls</span>
+                                </a>
+                                <a href="../calling/assigned.html" class="sub-nav-item" title="Assigned Calls">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Assigned Calls</span>
+                                </a>
+                                <a href="../calling/converted.html" class="sub-nav-item" title="Converted Calls">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Converted Calls</span>
+                                </a>
+                                <a href="../calling/todayscalling.html" class="sub-nav-item" title="Today&#x27;s Calls">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Today&#x27;s Calls</span>
+                                </a>
+                                <a href="../calling/junk.html" class="sub-nav-item" title="Junk Calls">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Junk Calls</span>
+                                </a>
+                            </div>
+                        </div>
+                        <div class="menu-accordion">
+                            <button class="sidebar-nav-item sidebar-collapse-trigger collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#menu_subs_renewal" aria-expanded="false">
+                                <i class="bi bi-arrow-repeat nav-icon"></i>
+                                <span class="nav-text">Subscriptions &amp; Renewals</span>
+                                <i class="bi bi-chevron-right chevron-icon"></i>
+                            </button>
+                            <div class="collapse sub-nav-collapse " id="menu_subs_renewal">
+                                <a href="../subscription/index.html" class="sub-nav-item" title="Subs &amp; Renewal">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Subs &amp; Renewal</span>
+                                </a>
+                            </div>
+                        </div>
+                        <div class="menu-accordion">
+                            <button class="sidebar-nav-item sidebar-collapse-trigger collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#menu_contact_management" aria-expanded="false">
+                                <i class="bi bi-person-lines-fill nav-icon"></i>
+                                <span class="nav-text">Contact Management</span>
+                                <i class="bi bi-chevron-right chevron-icon"></i>
+                            </button>
+                            <div class="collapse sub-nav-collapse " id="menu_contact_management">
+                                <a href="../contact-management/index.html" class="sub-nav-item" title="Contact Management">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Contact Management</span>
+                                </a>
+                            </div>
+                        </div>
+                        <div class="menu-accordion">
+                            <button class="sidebar-nav-item sidebar-collapse-trigger collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#menu_social_media" aria-expanded="false">
+                                <i class="bi bi-calendar3 nav-icon"></i>
+                                <span class="nav-text">Social Media</span>
+                                <i class="bi bi-chevron-right chevron-icon"></i>
+                            </button>
+                            <div class="collapse sub-nav-collapse " id="menu_social_media">
+                                <a href="../calendar/index.html" class="sub-nav-item" title="Calendar">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Calendar</span>
+                                </a>
+                                <a href="../calendar/client-event-links/clients.html" class="sub-nav-item" title="Manage Calendar">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Manage Calendar</span>
+                                </a>
+                            </div>
+                        </div>
+                        <div class="menu-accordion">
+                            <button class="sidebar-nav-item sidebar-collapse-trigger active-parent" type="button" data-bs-toggle="collapse" data-bs-target="#menu_email_marketing" aria-expanded="true">
+                                <i class="bi bi-envelope nav-icon"></i>
+                                <span class="nav-text">Email Marketing</span>
+                                <i class="bi bi-chevron-right chevron-icon"></i>
+                            </button>
+                            <div class="collapse sub-nav-collapse show" id="menu_email_marketing">
+                                <a href="../email-marketing/index.html" class="sub-nav-item active" title="Email Marketing">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Email Marketing</span>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="menu-group hub-group-accordion">
+                <button class="hub-header-trigger d-flex align-items-center justify-content-between w-100 collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#hub_collapse_workforce" aria-expanded="false">
+                    <span class="d-flex align-items-center gap-2 overflow-hidden">
+                        <i class="bi bi-people hub-icon" title="Workforce"></i>
+                        <span class="group-label m-0 p-0">Workforce</span>
+                    </span>
+                    <i class="bi bi-chevron-down hub-chevron"></i>
+                </button>
+                <div class="collapse hub-collapse-body " id="hub_collapse_workforce" data-bs-parent="#sidebarNavAccordion">
+                    <div class="pt-2 d-flex flex-column gap-1">
+                        <div class="menu-accordion">
+                            <button class="sidebar-nav-item sidebar-collapse-trigger collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#menu_employees" aria-expanded="false">
+                                <i class="bi bi-person-badge nav-icon"></i>
+                                <span class="nav-text">Employees</span>
+                                <i class="bi bi-chevron-right chevron-icon"></i>
+                            </button>
+                            <div class="collapse sub-nav-collapse " id="menu_employees">
+                                <a href="../employees/index.html" class="sub-nav-item" title="Employees">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Employees</span>
+                                </a>
+                                <a href="../employees/shifts.html" class="sub-nav-item" title="Manage Shifts">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Manage Shifts</span>
+                                </a>
+                            </div>
+                        </div>
+                        <div class="menu-accordion">
+                            <button class="sidebar-nav-item sidebar-collapse-trigger collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#menu_projects" aria-expanded="false">
+                                <i class="bi bi-kanban nav-icon"></i>
+                                <span class="nav-text">Projects</span>
+                                <i class="bi bi-chevron-right chevron-icon"></i>
+                            </button>
+                            <div class="collapse sub-nav-collapse " id="menu_projects">
+                                <a href="../projects/project-tracking.html" class="sub-nav-item" title="Projects">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Projects</span>
+                                </a>
+                            </div>
+                        </div>
+                        <div class="menu-accordion">
+                            <button class="sidebar-nav-item sidebar-collapse-trigger collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#menu_tracking" aria-expanded="false">
+                                <i class="bi bi-geo-alt nav-icon"></i>
+                                <span class="nav-text">Tracking</span>
+                                <i class="bi bi-chevron-right chevron-icon"></i>
+                            </button>
+                            <div class="collapse sub-nav-collapse " id="menu_tracking">
+                                <a href="../tracking/index.html" class="sub-nav-item" title="Tracking">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Tracking</span>
+                                </a>
+                            </div>
+                        </div>
+                        <div class="menu-accordion">
+                            <button class="sidebar-nav-item sidebar-collapse-trigger collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#menu_tasks_reminders" aria-expanded="false">
+                                <i class="bi bi-list-task nav-icon"></i>
+                                <span class="nav-text">Tasks &amp; Reminders</span>
+                                <i class="bi bi-chevron-right chevron-icon"></i>
+                            </button>
+                            <div class="collapse sub-nav-collapse " id="menu_tasks_reminders">
+                                <a href="../worklog/all-tasks.html" class="sub-nav-item" title="All Tasks">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">All Tasks</span>
+                                </a>
+                                <a href="../worklog/task.html" class="sub-nav-item" title="Task assign by me">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Task</span>
+                                </a>
+                                <a href="../worklog/signal-task.html" class="sub-nav-item" title="Signal Whatsapp Messages">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Signal Task</span>
+                                </a>
+                                <a href="../worklog/my-tasks.html" class="sub-nav-item" title="Task assign to me">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">My Tasks</span>
+                                </a>
+                            </div>
+                        </div>
+                        <div class="menu-accordion">
+                            <button class="sidebar-nav-item sidebar-collapse-trigger collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#menu_workflow" aria-expanded="false">
+                                <i class="bi bi-diagram-3 nav-icon"></i>
+                                <span class="nav-text">Workflow</span>
+                                <i class="bi bi-chevron-right chevron-icon"></i>
+                            </button>
+                            <div class="collapse sub-nav-collapse " id="menu_workflow">
+                                <a href="../critical-path/index.html" class="sub-nav-item" title="Critical Path">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Critical Path</span>
+                                </a>
+                                <a href="../workflow/templates/index.html" class="sub-nav-item" title="Workflow Templates">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Workflow Templates</span>
+                                </a>
+                                <a href="../workflow/dependencies/index.html" class="sub-nav-item" title="Dependencies">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Dependencies</span>
+                                </a>
+                            </div>
+                        </div>
+                        <div class="menu-accordion">
+                            <button class="sidebar-nav-item sidebar-collapse-trigger collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#menu_timesheet" aria-expanded="false">
+                                <i class="bi bi-clock nav-icon"></i>
+                                <span class="nav-text">Timesheet</span>
+                                <i class="bi bi-chevron-right chevron-icon"></i>
+                            </button>
+                            <div class="collapse sub-nav-collapse " id="menu_timesheet">
+                                <a href="../worklog/index.html" class="sub-nav-item" title="Timesheet">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Timesheet</span>
+                                </a>
+                                <a href="../worklog/history.html" class="sub-nav-item" title="Timesheet History">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Timesheet History</span>
+                                </a>
+                                <a href="../worklog/missing-summary.html" class="sub-nav-item" title="Missing Entries Summary">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Missing Entries Summary</span>
+                                </a>
+                            </div>
+                        </div>
+                        <div class="menu-accordion">
+                            <button class="sidebar-nav-item sidebar-collapse-trigger collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#menu_attendance" aria-expanded="false">
+                                <i class="bi bi-person-check nav-icon"></i>
+                                <span class="nav-text">Attendance</span>
+                                <i class="bi bi-chevron-right chevron-icon"></i>
+                            </button>
+                            <div class="collapse sub-nav-collapse " id="menu_attendance">
+                                <a href="../attendance/index.html" class="sub-nav-item" title="Mark Attendance">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Mark Attendance</span>
+                                </a>
+                                <a href="../attendance/history.html" class="sub-nav-item" title="Attendance History">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Attendance History</span>
+                                </a>
+                                <a href="../leave/index.html" class="sub-nav-item" title="Leave">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Leave</span>
+                                </a>
+                            </div>
+                        </div>
+                        <div class="menu-accordion">
+                            <button class="sidebar-nav-item sidebar-collapse-trigger collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#menu_payroll" aria-expanded="false">
+                                <i class="bi bi-cash-stack nav-icon"></i>
+                                <span class="nav-text">Payroll</span>
+                                <i class="bi bi-chevron-right chevron-icon"></i>
+                            </button>
+                            <div class="collapse sub-nav-collapse " id="menu_payroll">
+                                <a href="../payroll/attendance_review.html" class="sub-nav-item" title="Attendance Review">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Attendance Review</span>
+                                </a>
+                                <a href="../payroll/process.html" class="sub-nav-item" title="Process Payroll">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Process Payroll</span>
+                                </a>
+                                <a href="../payroll/exemptions.html" class="sub-nav-item" title="Exemptions">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Exemptions</span>
+                                </a>
+                            </div>
+                        </div>
+                        <div class="menu-accordion">
+                            <button class="sidebar-nav-item sidebar-collapse-trigger collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#menu_loans" aria-expanded="false">
+                                <i class="bi bi-bank nav-icon"></i>
+                                <span class="nav-text">Loan Management</span>
+                                <i class="bi bi-chevron-right chevron-icon"></i>
+                            </button>
+                            <div class="collapse sub-nav-collapse " id="menu_loans">
+                                <a href="../loans/index.html" class="sub-nav-item" title="My Financial Requests">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">My Financial Requests</span>
+                                </a>
+                                <a href="../loans/manage_index.html" class="sub-nav-item" title="Manage Financial Requests">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Manage Financial Requests</span>
+                                </a>
+                            </div>
+                        </div>
+                        <div class="menu-accordion">
+                            <button class="sidebar-nav-item sidebar-collapse-trigger collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#menu_reports" aria-expanded="false">
+                                <i class="bi bi-file-earmark-bar-graph nav-icon"></i>
+                                <span class="nav-text">Reports</span>
+                                <i class="bi bi-chevron-right chevron-icon"></i>
+                            </button>
+                            <div class="collapse sub-nav-collapse " id="menu_reports">
+                                <a href="../attendance/report.html" class="sub-nav-item" title="Attendance Report">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Attendance Report</span>
+                                </a>
+                                <a href="../payroll/report.html" class="sub-nav-item" title="Salary Report">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Salary Report</span>
+                                </a>
+                                <a href="../worklog/report.html" class="sub-nav-item" title="Timesheet Report">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Timesheet Report</span>
+                                </a>
+                                <a href="../tracking/report.html" class="sub-nav-item" title="Tracking Report">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Tracking Report</span>
+                                </a>
+                            </div>
+                        </div>
+                        <div class="menu-accordion">
+                            <button class="sidebar-nav-item sidebar-collapse-trigger collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#menu_documents" aria-expanded="false">
+                                <i class="bi bi-folder2-open nav-icon"></i>
+                                <span class="nav-text">Documents</span>
+                                <i class="bi bi-chevron-right chevron-icon"></i>
+                            </button>
+                            <div class="collapse sub-nav-collapse " id="menu_documents">
+                                <a href="../document/index.html" class="sub-nav-item" title="Manage Documents">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Manage Documents</span>
+                                </a>
+                                <a href="../document/user-access.html" class="sub-nav-item" title="My Documents">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">My Documents</span>
+                                </a>
+                            </div>
+                        </div>
+                        <div class="menu-accordion">
+                            <button class="sidebar-nav-item sidebar-collapse-trigger collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#menu_petty_cash" aria-expanded="false">
+                                <i class="bi bi-cash-stack nav-icon"></i>
+                                <span class="nav-text">Petty Cash</span>
+                                <i class="bi bi-chevron-right chevron-icon"></i>
+                            </button>
+                            <div class="collapse sub-nav-collapse " id="menu_petty_cash">
+                                <a href="../pettycash/index.html" class="sub-nav-item" title="Petty Cash">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Petty Cash</span>
+                                </a>
+                            </div>
+                        </div>
+                        <div class="menu-accordion">
+                            <button class="sidebar-nav-item sidebar-collapse-trigger collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#menu_approvals" aria-expanded="false">
+                                <i class="bi bi-check2-circle nav-icon"></i>
+                                <span class="nav-text">Approvals</span>
+                                <i class="bi bi-chevron-right chevron-icon"></i>
+                            </button>
+                            <div class="collapse sub-nav-collapse " id="menu_approvals">
+                                <a href="../pettycash/approvals.html" class="sub-nav-item" title="Petty Approval">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Petty Approval</span>
+                                </a>
+                                <a href="../worklog/approvals.html" class="sub-nav-item" title="Timesheet Approvals">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Timesheet Approvals</span>
+                                </a>
+                                <a href="../attendance/approval.html" class="sub-nav-item" title="Attendance Approval">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Attendance Approval</span>
+                                </a>
+                                <a href="../attendance/unlock.html" class="sub-nav-item" title="Unlock Attendance">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Unlock Attendance</span>
+                                </a>
+                                <a href="../leave/approvals.html" class="sub-nav-item" title="Leave Approval">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Leave Approval</span>
+                                </a>
+                                <a href="../loans/admin_index.html" class="sub-nav-item" title="Financial Request Approval">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Financial Request Approval</span>
+                                </a>
+                                <a href="../employees/approvals.html" class="sub-nav-item" title="Employee Approval">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Employee Approval</span>
+                                </a>
+                                <a href="../payroll/approvals.html" class="sub-nav-item" title="Payroll Approval">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Payroll Approval</span>
+                                </a>
+                            </div>
+                        </div>
+                        <div class="menu-accordion">
+                            <button class="sidebar-nav-item sidebar-collapse-trigger collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#menu_asset_management" aria-expanded="false">
+                                <i class="bi bi-box-seam nav-icon"></i>
+                                <span class="nav-text">Asset Management</span>
+                                <i class="bi bi-chevron-right chevron-icon"></i>
+                            </button>
+                            <div class="collapse sub-nav-collapse " id="menu_asset_management">
+                                <a href="../admin/asset-management/index.html" class="sub-nav-item" title="Asset Management">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Asset Management</span>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="menu-group hub-group-accordion">
+                <button class="hub-header-trigger d-flex align-items-center justify-content-between w-100 collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#hub_collapse_whatsapp_management" aria-expanded="false">
+                    <span class="d-flex align-items-center gap-2 overflow-hidden">
+                        <i class="bi bi-whatsapp hub-icon" title="WhatsApp Management"></i>
+                        <span class="group-label m-0 p-0">WhatsApp Management</span>
+                    </span>
+                    <i class="bi bi-chevron-down hub-chevron"></i>
+                </button>
+                <div class="collapse hub-collapse-body " id="hub_collapse_whatsapp_management" data-bs-parent="#sidebarNavAccordion">
+                    <div class="pt-2 d-flex flex-column gap-1">
+                        <a href="../whatsapp_campaigns/index.html" class="sidebar-nav-item" title="WhatsApp Campaign">
+                            <i class="bi bi-whatsapp nav-icon"></i>
+                            <span class="nav-text">WhatsApp Campaign</span>
+                        </a>
+                        <a href="../whatsapp_inbox/index.html" class="sidebar-nav-item" title="WhatsApp Inbox">
+                            <i class="bi bi-chat-left-dots nav-icon"></i>
+                            <span class="nav-text">WhatsApp Inbox</span>
+                        </a>
+                        <a href="../whatsapp_templates/index.html" class="sidebar-nav-item" title="Templates">
+                            <i class="bi bi-layout-text-window nav-icon"></i>
+                            <span class="nav-text">Templates</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+            <div class="menu-group hub-group-accordion">
+                <button class="hub-header-trigger d-flex align-items-center justify-content-between w-100 collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#hub_collapse_software_setup" aria-expanded="false">
+                    <span class="d-flex align-items-center gap-2 overflow-hidden">
+                        <i class="bi bi-gear-fill hub-icon" title="Software Setup"></i>
+                        <span class="group-label m-0 p-0">Software Setup</span>
+                    </span>
+                    <i class="bi bi-chevron-down hub-chevron"></i>
+                </button>
+                <div class="collapse hub-collapse-body " id="hub_collapse_software_setup" data-bs-parent="#sidebarNavAccordion">
+                    <div class="pt-2 d-flex flex-column gap-1">
+                        <div class="menu-accordion">
+                            <button class="sidebar-nav-item sidebar-collapse-trigger collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#menu_org_setup" aria-expanded="false">
+                                <i class="bi bi-building nav-icon"></i>
+                                <span class="nav-text">Organization Setup</span>
+                                <i class="bi bi-chevron-right chevron-icon"></i>
+                            </button>
+                            <div class="collapse sub-nav-collapse " id="menu_org_setup">
+                                <a href="../master/branches.html" class="sub-nav-item" title="Branches">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Branches</span>
+                                </a>
+                                <a href="../business.html" class="sub-nav-item" title="Business Type">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Business Type</span>
+                                </a>
+                                <a href="../countries.html" class="sub-nav-item" title="Countries">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Countries</span>
+                                </a>
+                                <a href="../state.html" class="sub-nav-item" title="State">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">State</span>
+                                </a>
+                                <a href="../city.html" class="sub-nav-item" title="City">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">City</span>
+                                </a>
+                                <a href="../places/index.html" class="sub-nav-item" title="Places">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Places</span>
+                                </a>
+                                <a href="../software-setup/map-settings/index.html" class="sub-nav-item" title="Map API Setting">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Map API Setting</span>
+                                </a>
+                                <a href="../software-setup/ai-settings/index.html" class="sub-nav-item" title="AI API Settings">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">AI API Settings</span>
+                                </a>
+                            </div>
+                        </div>
+                        <div class="menu-accordion">
+                            <button class="sidebar-nav-item sidebar-collapse-trigger collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#menu_user_access" aria-expanded="false">
+                                <i class="bi bi-shield-lock nav-icon"></i>
+                                <span class="nav-text">User &amp; Access</span>
+                                <i class="bi bi-chevron-right chevron-icon"></i>
+                            </button>
+                            <div class="collapse sub-nav-collapse " id="menu_user_access">
+                                <a href="../user.html" class="sub-nav-item" title="User Management">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">User Management</span>
+                                </a>
+                                <a href="../role-master/index.html" class="sub-nav-item" title="Role Master">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Role Master</span>
+                                </a>
+                            </div>
+                        </div>
+                        <div class="menu-accordion">
+                            <button class="sidebar-nav-item sidebar-collapse-trigger collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#menu_employee_setup" aria-expanded="false">
+                                <i class="bi bi-person-lines-fill nav-icon"></i>
+                                <span class="nav-text">Employee Setup</span>
+                                <i class="bi bi-chevron-right chevron-icon"></i>
+                            </button>
+                            <div class="collapse sub-nav-collapse " id="menu_employee_setup">
+                                <a href="../master/departments.html" class="sub-nav-item" title="Departments">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Departments</span>
+                                </a>
+                                <a href="../master/designations.html" class="sub-nav-item" title="Designations">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Designations</span>
+                                </a>
+                                <a href="../master/employment-types.html" class="sub-nav-item" title="Employment Types">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Employment Types</span>
+                                </a>
+                                <a href="../entry-type/index.html" class="sub-nav-item" title="Entry Types">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Entry Types</span>
+                                </a>
+                            </div>
+                        </div>
+                        <div class="menu-accordion">
+                            <button class="sidebar-nav-item sidebar-collapse-trigger collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#menu_attendance_setup" aria-expanded="false">
+                                <i class="bi bi-calendar-check nav-icon"></i>
+                                <span class="nav-text">Attendance Setup</span>
+                                <i class="bi bi-chevron-right chevron-icon"></i>
+                            </button>
+                            <div class="collapse sub-nav-collapse " id="menu_attendance_setup">
+                                <a href="../master/shifts.html" class="sub-nav-item" title="Shifts">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Shifts</span>
+                                </a>
+                                <a href="../holiday/index.html" class="sub-nav-item" title="Holidays">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Holidays</span>
+                                </a>
+                                <a href="../master/late_reasons.html" class="sub-nav-item" title="Late Reasons">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Late Reasons</span>
+                                </a>
+                                <a href="../calendar/missed-reasons.html" class="sub-nav-item" title="Missed Reason">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Missed Reason</span>
+                                </a>
+                                <a href="../software-setup/leave-type/index.html" class="sub-nav-item" title="Leave Types">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Leave Types</span>
+                                </a>
+                            </div>
+                        </div>
+                        <div class="menu-accordion">
+                            <button class="sidebar-nav-item sidebar-collapse-trigger collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#menu_sales_setup" aria-expanded="false">
+                                <i class="bi bi-cart nav-icon"></i>
+                                <span class="nav-text">Sales Setup</span>
+                                <i class="bi bi-chevron-right chevron-icon"></i>
+                            </button>
+                            <div class="collapse sub-nav-collapse " id="menu_sales_setup">
+                                <a href="../calling/callingtype.html" class="sub-nav-item" title="Calling Types">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Calling Types</span>
+                                </a>
+                                <a href="../customer/index.html" class="sub-nav-item" title="Customer">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Customer</span>
+                                </a>
+                                <a href="../source.html" class="sub-nav-item" title="Lead Source">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Lead Source</span>
+                                </a>
+                                <a href="../product.html" class="sub-nav-item" title="Product">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Product</span>
+                                </a>
+                                <a href="../status.html" class="sub-nav-item" title="Sales Status">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Sales Status</span>
+                                </a>
+                                <a href="../quotation/setup.html" class="sub-nav-item" title="Quotation Setup">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Quotation Setup</span>
+                                </a>
+                                <a href="../software-setup/indiamart-settings/index.html" class="sub-nav-item" title="IndiaMART Setup">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">IndiaMART Setup</span>
+                                </a>
+                            </div>
+                        </div>
+                        <div class="menu-accordion">
+                            <button class="sidebar-nav-item sidebar-collapse-trigger collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#menu_project_setup" aria-expanded="false">
+                                <i class="bi bi-kanban nav-icon"></i>
+                                <span class="nav-text">Project Setup</span>
+                                <i class="bi bi-chevron-right chevron-icon"></i>
+                            </button>
+                            <div class="collapse sub-nav-collapse " id="menu_project_setup">
+                                <a href="../customer-project/index.html" class="sub-nav-item" title="Open Project">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Open Project</span>
+                                </a>
+                                <a href="../project/index.html" class="sub-nav-item" title="Project Services">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Project Services</span>
+                                </a>
+                            </div>
+                        </div>
+                        <div class="menu-accordion">
+                            <button class="sidebar-nav-item sidebar-collapse-trigger collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#menu_task_workflow_setup" aria-expanded="false">
+                                <i class="bi bi-diagram-3 nav-icon"></i>
+                                <span class="nav-text">Task &amp; Workflow Setup</span>
+                                <i class="bi bi-chevron-right chevron-icon"></i>
+                            </button>
+                            <div class="collapse sub-nav-collapse " id="menu_task_workflow_setup">
+                                <a href="../checklist/index.html" class="sub-nav-item" title="Checklist">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Checklist</span>
+                                </a>
+                                <a href="../calendar/status-checklist.html" class="sub-nav-item" title="Status-Checklist">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Status-Checklist</span>
+                                </a>
+                                <a href="../task-status/index.html" class="sub-nav-item" title="Task Status">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Task Status</span>
+                                </a>
+                                <a href="../calendar/common-events.html" class="sub-nav-item" title="Common Events">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Common Events</span>
+                                </a>
+                                <a href="../module/index.html" class="sub-nav-item" title="Module">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Module</span>
+                                </a>
+                                <a href="../setup/ai_scheduler.html" class="sub-nav-item" title="AI Scheduler Setup">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">AI Scheduler Setup</span>
+                                </a>
+                            </div>
+                        </div>
+                        <div class="menu-accordion">
+                            <button class="sidebar-nav-item sidebar-collapse-trigger collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#menu_calendar_setup" aria-expanded="false">
+                                <i class="bi bi-calendar3 nav-icon"></i>
+                                <span class="nav-text">Calendar Setup</span>
+                                <i class="bi bi-chevron-right chevron-icon"></i>
+                            </button>
+                            <div class="collapse sub-nav-collapse " id="menu_calendar_setup">
+                                <a href="../calendar/clients.html" class="sub-nav-item" title="Calendar Clients">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Calendar Clients</span>
+                                </a>
+                                <a href="../calendar/events.html" class="sub-nav-item" title="Calendar Events">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Calendar Events</span>
+                                </a>
+                                <a href="../calendar/social.html" class="sub-nav-item" title="Calendar Social Handles">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Calendar Social Handles</span>
+                                </a>
+                                <a href="../calendar/status.html" class="sub-nav-item" title="Calendar Status">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Calendar Status</span>
+                                </a>
+                            </div>
+                        </div>
+                        <div class="menu-accordion">
+                            <button class="sidebar-nav-item sidebar-collapse-trigger collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#menu_payroll_setup" aria-expanded="false">
+                                <i class="bi bi-cash-stack nav-icon"></i>
+                                <span class="nav-text">Payroll Setup</span>
+                                <i class="bi bi-chevron-right chevron-icon"></i>
+                            </button>
+                            <div class="collapse sub-nav-collapse " id="menu_payroll_setup">
+                                <a href="../payroll/settings.html" class="sub-nav-item" title="Payroll Settings">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Payroll Settings</span>
+                                </a>
+                                <a href="../payroll/components.html" class="sub-nav-item" title="Salary Components">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Salary Components</span>
+                                </a>
+                                <a href="../payroll/structures.html" class="sub-nav-item" title="Salary Structures">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Salary Structures</span>
+                                </a>
+                                <a href="../payroll/statutory.html" class="sub-nav-item" title="Statutory Rules">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Statutory Rules</span>
+                                </a>
+                            </div>
+                        </div>
+                        <div class="menu-accordion">
+                            <button class="sidebar-nav-item sidebar-collapse-trigger collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#menu_asset_setup" aria-expanded="false">
+                                <i class="bi bi-box nav-icon"></i>
+                                <span class="nav-text">Asset Setup</span>
+                                <i class="bi bi-chevron-right chevron-icon"></i>
+                            </button>
+                            <div class="collapse sub-nav-collapse " id="menu_asset_setup">
+                                <a href="../software-setup/asset-category/index.html" class="sub-nav-item" title="Asset Categories">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Asset Categories</span>
+                                </a>
+                                <a href="../software-setup/asset-status/index.html" class="sub-nav-item" title="Asset Status">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Asset Status</span>
+                                </a>
+                                <a href="../software-setup/asset-type/index.html" class="sub-nav-item" title="Asset Types">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Asset Types</span>
+                                </a>
+                                <a href="../software-setup/assets/index.html" class="sub-nav-item" title="Open Assets">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Open Assets</span>
+                                </a>
+                            </div>
+                        </div>
+                        <div class="menu-accordion">
+                            <button class="sidebar-nav-item sidebar-collapse-trigger collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#menu_finance_setup" aria-expanded="false">
+                                <i class="bi bi-bank nav-icon"></i>
+                                <span class="nav-text">Finance Setup</span>
+                                <i class="bi bi-chevron-right chevron-icon"></i>
+                            </button>
+                            <div class="collapse sub-nav-collapse " id="menu_finance_setup">
+                                <a href="../expenses.html" class="sub-nav-item" title="Expenses">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Expenses</span>
+                                </a>
+                                <a href="../opening-balance.html" class="sub-nav-item" title="Opening Balance">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Opening Balance</span>
+                                </a>
+                                <a href="../software-setup/supplier/index.html" class="sub-nav-item" title="Suppliers">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Suppliers</span>
+                                </a>
+                            </div>
+                        </div>
+                        <div class="menu-accordion">
+                            <button class="sidebar-nav-item sidebar-collapse-trigger collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#menu_communication_setup" aria-expanded="false">
+                                <i class="bi bi-chat-dots nav-icon"></i>
+                                <span class="nav-text">Communication Setup</span>
+                                <i class="bi bi-chevron-right chevron-icon"></i>
+                            </button>
+                            <div class="collapse sub-nav-collapse " id="menu_communication_setup">
+                                <a href="../calendar/client-social.html" class="sub-nav-item" title="Client Social Handles">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Client Social Handles</span>
+                                </a>
+                                <a href="../setup/whatsapp-template.html" class="sub-nav-item" title="Whatsapp Template">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Whatsapp Template</span>
+                                </a>
+                                <a href="../software-setup/msg91-settings/index.html" class="sub-nav-item" title="WhatsApp MSG91 Settings">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">WhatsApp MSG91 Settings</span>
+                                </a>
+                                <a href="../software-setup/notifications/index.html" class="sub-nav-item" title="Notifications">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Notifications</span>
+                                </a>
+                                <a href="../software-setup/email-alerts/index.html" class="sub-nav-item" title="Email Alerts">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Email Alerts</span>
+                                </a>
+                            </div>
+                        </div>
+                        <div class="menu-accordion">
+                            <button class="sidebar-nav-item sidebar-collapse-trigger collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#menu_subscription_setup" aria-expanded="false">
+                                <i class="bi bi-arrow-repeat nav-icon"></i>
+                                <span class="nav-text">Subscription Setup</span>
+                                <i class="bi bi-chevron-right chevron-icon"></i>
+                            </button>
+                            <div class="collapse sub-nav-collapse " id="menu_subscription_setup">
+                                <a href="../subscription-status.html" class="sub-nav-item" title="Subscription Status">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Subscription Status</span>
+                                </a>
+                            </div>
+                        </div>
+                        <div class="menu-accordion">
+                            <button class="sidebar-nav-item sidebar-collapse-trigger collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#menu_log_setup" aria-expanded="false">
+                                <i class="bi bi-journal-text nav-icon"></i>
+                                <span class="nav-text">Log</span>
+                                <i class="bi bi-chevron-right chevron-icon"></i>
+                            </button>
+                            <div class="collapse sub-nav-collapse " id="menu_log_setup">
+                                <a href="../software-setup/email-alerts/logs.html" class="sub-nav-item" title="Email Delivery Log">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Email Delivery Log</span>
+                                </a>
+                                <a href="../setup/posting_log/index.html" class="sub-nav-item" title="Posting Log">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">Posting Log</span>
+                                </a>
+                                <a href="../worklog/ai-task-logs.html" class="sub-nav-item" title="AI Task Log">
+                                    <span class="sub-nav-dot"></span>
+                                    <span class="sub-nav-text">AI Task Log</span>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </nav>
+        <div class="sidebar-footer-user">
+            <div class="dropend w-100 position-relative">
+                <button class="user-profile-button" type="button" id="sidebarUserDropdown" data-bs-toggle="dropdown" data-bs-offset="10, 0" aria-expanded="false">
+                    <div class="user-avatar-wrap"><div class="user-avatar-initial">W</div></div>
+                    <div class="user-info-meta">
+                        <span class="user-display-name">Workorio Design</span>
+                        <span class="user-display-email">ui@workorio.com</span>
+                    </div>
+                    <div class="user-more-icon"><i class="bi bi-chevron-expand"></i></div>
+                </button>
+                <div class="dropdown-menu modern-user-dropdown" aria-labelledby="sidebarUserDropdown">
+                    <a class="dropdown-item py-2" href="../profile/index.html"><i class="bi bi-person me-2 text-secondary"></i> Account</a>
+                    <a class="dropdown-item py-2" href="../profile/change-password.html"><i class="bi bi-shield-lock me-2 text-secondary"></i> Security</a>
+                    <a class="dropdown-item py-2" href="../role-master/index.html"><i class="bi bi-sliders me-2 text-secondary"></i> Settings</a>
+                    <div class="dropdown-divider my-2"></div>
+                    <a class="dropdown-item text-danger py-2 d-flex align-items-center" href="../auth/login.html"><i class="bi bi-box-arrow-right me-2"></i> Log out</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</aside>
+    </div>
+    <div class="content flex-grow-1">
+        <div class="app-shell-card">
+            <header class="app-header d-none d-md-flex align-items-center justify-content-between">
+    <div class="d-flex align-items-center gap-3">
+        <button id="toggleSidebar" class="header-toggle-btn" type="button" aria-label="Toggle sidebar" title="Toggle Sidebar">
+            <i class="bi bi-layout-sidebar"></i>
+        </button>
+        <div class="header-breadcrumb-area">
+            <span class="header-page-title">Email Marketing</span>
+        </div>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+        <a href="../index.html" class="header-search-box d-none d-lg-flex align-items-center text-decoration-none">
+            <i class="bi bi-search search-icon"></i>
+            <span class="search-placeholder-text">Browse all design pages...</span>
+            <kbd class="search-kbd">UI</kbd>
+        </a>
+        <a href="../role-master/index.html" class="header-action-icon" title="Software Setup">
+            <i class="bi bi-gear"></i>
+        </a>
+        <div class="position-relative" id="notification-bell">
+            <button id="bell-btn" class="header-action-icon position-relative" aria-label="Notifications" type="button">
+                <i class="bi bi-bell"></i>
+                <span id="notification-count" class="notification-badge" style="display: none;">0</span>
+            </button>
+            <div id="notification-dropdown" style="display: none; position: absolute; top: 46px; right: 0; width: 360px; max-width: 90vw; background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 14px; box-shadow: 0 10px 30px -5px rgba(15, 23, 42, 0.15); z-index: 99999; overflow: hidden;">
+                <div style="padding: 12px 16px; border-bottom: 1px solid #F1F5F9; display: flex; justify-content: space-between; align-items: center;">
+                    <span style="font-weight: 700; font-size: 14px; color: #0F172A;">Notifications</span>
+                </div>
+                <div id="notification-list" style="padding: 16px; font-size: 13px; color: #64748B;">No notifications</div>
+            </div>
+        </div>
+        <div class="dropdown">
+            <button class="btn btn-create-header d-flex align-items-center gap-1" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                <i class="bi bi-plus-lg fs-7"></i>
+                <span>Create</span>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end modern-action-dropdown">
+                <li><a class="dropdown-item" href="../lead.html"><i class="bi bi-person-plus nav-dropdown-icon"></i><span>New Lead</span></a></li>
+                <li><a class="dropdown-item" href="../worklog/index.html"><i class="bi bi-check2-square nav-dropdown-icon"></i><span>New Task</span></a></li>
+                <li><a class="dropdown-item" href="../customer/index.html"><i class="bi bi-building-add nav-dropdown-icon"></i><span>New Customer</span></a></li>
+            </ul>
+        </div>
+    </div>
+</header>
+            <div class="d-md-none">
+                <div class="mobile-header-bar d-md-none">
+    <div class="mobile-menu-button">
+        <button class="mobile-toggle-btn" type="button" id="mobileMenuToggle" aria-label="Toggle navigation">
+            <span class="hamburger-line"></span><span class="hamburger-line"></span><span class="hamburger-line"></span>
+        </button>
+    </div>
+    <div class="mobile-header-logo">
+        <img src="../img/logoformenu.svg" alt="Workorio Logo">
+    </div>
+    <div class="d-flex align-items-center gap-2">
+        <a href="../auth/login.html" class="btn btn-sm text-dark p-1" title="Logout" style="width: 40px; height: 40px; display: flex; align-items: center; justify-content: center;">
+            <i class="bi bi-power" style="font-size: 1.25rem;"></i>
+        </a>
+    </div>
+</div>
+<div class="mobile-sidebar-overlay" id="mobileSidebarOverlay"></div>
+<div class="mobile-sidebar" id="mobileSidebar">
+    <div class="mobile-sidebar-header">
+        <div class="d-flex justify-content-between align-items-center">
+            <img src="../img/logoblack.png" alt="Workorio Logo" class="img-fluid" style="max-height: 30px;">
+            <button class="btn-close-mobile" id="closeMobileSidebar"><i class="bi bi-x-lg"></i></button>
+        </div>
+    </div>
+    <div class="mobile-sidebar-content">
+        <a href="../dashboard.html" class="mobile-menu-item"><i class="bi bi-speedometer2 me-3"></i><span>Dashboard</span></a>
+        <a href="../index.html" class="mobile-menu-item"><i class="bi bi-collection me-3"></i><span>All Design Pages</span></a>
+        <div class="mobile-menu-section">
+            <a class="mobile-menu-toggle" data-bs-toggle="collapse" href="#mobileHub_sales_hub" role="button" aria-expanded="false">
+                <i class="bi bi-shop me-3"></i><span>SalesHub</span><i class="bi bi-chevron-down ms-auto"></i>
+            </a>
+            <div class="collapse" id="mobileHub_sales_hub"><div class="mobile-menu-section" style="padding-left: 1rem;">
+                    <a class="mobile-menu-toggle" data-bs-toggle="collapse" href="#mobileSec_crm" role="button" aria-expanded="false">
+                        <i class="bi bi-person-lines-fill me-3"></i><span>LMS</span><i class="bi bi-chevron-down ms-auto"></i>
+                    </a>
+                    <div class="collapse" id="mobileSec_crm"><a href="../alldata.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-collection me-2"></i><span>All Data</span></a><a href="../myleads.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-person me-2"></i><span>My Leads</span></a><a href="../teamleads.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-people me-2"></i><span>Team Leads</span></a><a href="../assignedleads.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-person-check me-2"></i><span>Assigned Leads</span></a><a href="../followup.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-bell me-2"></i><span>Follow Up</span></a><a href="../quotation/index.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-file-text me-2"></i><span>Quotation</span></a><a href="../payment-followup.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-cash-coin me-2"></i><span>Payment Followup</span></a><a href="../formbuilder/index.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-ui-checks-grid me-2"></i><span>Lead Form</span></a><a href="../indiamart/index.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-bag me-2"></i><span>External Leads</span></a><a href="../indiamart/junk.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-trash me-2"></i><span>External Junk Leads</span></a></div>
+                </div><div class="mobile-menu-section" style="padding-left: 1rem;">
+                    <a class="mobile-menu-toggle" data-bs-toggle="collapse" href="#mobileSec_lead_generation" role="button" aria-expanded="false">
+                        <i class="bi bi-person-plus me-3"></i><span>Lead Generation</span><i class="bi bi-chevron-down ms-auto"></i>
+                    </a>
+                    <div class="collapse" id="mobileSec_lead_generation"><a href="../leadgen/my.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-person-workspace me-2"></i><span>My Gen Leads</span></a></div>
+                </div><div class="mobile-menu-section" style="padding-left: 1rem;">
+                    <a class="mobile-menu-toggle" data-bs-toggle="collapse" href="#mobileSec_tele_calling" role="button" aria-expanded="false">
+                        <i class="bi bi-telephone-outbound me-3"></i><span>Tele Calling</span><i class="bi bi-chevron-down ms-auto"></i>
+                    </a>
+                    <div class="collapse" id="mobileSec_tele_calling"><a href="../calling/all.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-collection me-2"></i><span>All Calls</span></a><a href="../calling/list/index.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-list-task me-2"></i><span>List</span></a><a href="../calling/index.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-megaphone me-2"></i><span>Campaign</span></a><a href="../calling/lock.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-lock me-2"></i><span>Lock Calling</span></a><a href="../calling/mycalling.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-person me-2"></i><span>My Calls</span></a><a href="../calling/team.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-people me-2"></i><span>Team Calls</span></a><a href="../calling/assigned.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-person-check me-2"></i><span>Assigned Calls</span></a><a href="../calling/converted.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-stars me-2"></i><span>Converted Calls</span></a><a href="../calling/todayscalling.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-calendar-date me-2"></i><span>Today&#x27;s Calls</span></a><a href="../calling/junk.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-trash me-2"></i><span>Junk Calls</span></a></div>
+                </div><div class="mobile-menu-section" style="padding-left: 1rem;">
+                    <a class="mobile-menu-toggle" data-bs-toggle="collapse" href="#mobileSec_subs_renewal" role="button" aria-expanded="false">
+                        <i class="bi bi-arrow-repeat me-3"></i><span>Subscriptions &amp; Renewals</span><i class="bi bi-chevron-down ms-auto"></i>
+                    </a>
+                    <div class="collapse" id="mobileSec_subs_renewal"><a href="../subscription/index.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-arrow-repeat me-2"></i><span>Subs &amp; Renewal</span></a></div>
+                </div><div class="mobile-menu-section" style="padding-left: 1rem;">
+                    <a class="mobile-menu-toggle" data-bs-toggle="collapse" href="#mobileSec_contact_management" role="button" aria-expanded="false">
+                        <i class="bi bi-person-lines-fill me-3"></i><span>Contact Management</span><i class="bi bi-chevron-down ms-auto"></i>
+                    </a>
+                    <div class="collapse" id="mobileSec_contact_management"><a href="../contact-management/index.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-person-lines-fill me-2"></i><span>Contact Management</span></a></div>
+                </div><div class="mobile-menu-section" style="padding-left: 1rem;">
+                    <a class="mobile-menu-toggle" data-bs-toggle="collapse" href="#mobileSec_social_media" role="button" aria-expanded="false">
+                        <i class="bi bi-calendar3 me-3"></i><span>Social Media</span><i class="bi bi-chevron-down ms-auto"></i>
+                    </a>
+                    <div class="collapse" id="mobileSec_social_media"><a href="../calendar/index.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-calendar3 me-2"></i><span>Calendar</span></a><a href="../calendar/client-event-links/clients.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-diagram-2 me-2"></i><span>Manage Calendar</span></a></div>
+                </div><div class="mobile-menu-section" style="padding-left: 1rem;">
+                    <a class="mobile-menu-toggle" data-bs-toggle="collapse" href="#mobileSec_email_marketing" role="button" aria-expanded="false">
+                        <i class="bi bi-envelope me-3"></i><span>Email Marketing</span><i class="bi bi-chevron-down ms-auto"></i>
+                    </a>
+                    <div class="collapse" id="mobileSec_email_marketing"><a href="../email-marketing/index.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-envelope me-2"></i><span>Email Marketing</span></a></div>
+                </div></div>
+        </div><div class="mobile-menu-section">
+            <a class="mobile-menu-toggle" data-bs-toggle="collapse" href="#mobileHub_workforce" role="button" aria-expanded="false">
+                <i class="bi bi-people me-3"></i><span>Workforce</span><i class="bi bi-chevron-down ms-auto"></i>
+            </a>
+            <div class="collapse" id="mobileHub_workforce"><div class="mobile-menu-section" style="padding-left: 1rem;">
+                    <a class="mobile-menu-toggle" data-bs-toggle="collapse" href="#mobileSec_employees" role="button" aria-expanded="false">
+                        <i class="bi bi-person-badge me-3"></i><span>Employees</span><i class="bi bi-chevron-down ms-auto"></i>
+                    </a>
+                    <div class="collapse" id="mobileSec_employees"><a href="../employees/index.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-people me-2"></i><span>Employees</span></a><a href="../employees/shifts.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-calendar3 me-2"></i><span>Manage Shifts</span></a></div>
+                </div><div class="mobile-menu-section" style="padding-left: 1rem;">
+                    <a class="mobile-menu-toggle" data-bs-toggle="collapse" href="#mobileSec_projects" role="button" aria-expanded="false">
+                        <i class="bi bi-kanban me-3"></i><span>Projects</span><i class="bi bi-chevron-down ms-auto"></i>
+                    </a>
+                    <div class="collapse" id="mobileSec_projects"><a href="../projects/project-tracking.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-kanban me-2"></i><span>Projects</span></a></div>
+                </div><div class="mobile-menu-section" style="padding-left: 1rem;">
+                    <a class="mobile-menu-toggle" data-bs-toggle="collapse" href="#mobileSec_tracking" role="button" aria-expanded="false">
+                        <i class="bi bi-geo-alt me-3"></i><span>Tracking</span><i class="bi bi-chevron-down ms-auto"></i>
+                    </a>
+                    <div class="collapse" id="mobileSec_tracking"><a href="../tracking/index.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-geo-alt me-2"></i><span>Tracking</span></a></div>
+                </div><div class="mobile-menu-section" style="padding-left: 1rem;">
+                    <a class="mobile-menu-toggle" data-bs-toggle="collapse" href="#mobileSec_tasks_reminders" role="button" aria-expanded="false">
+                        <i class="bi bi-list-task me-3"></i><span>Tasks &amp; Reminders</span><i class="bi bi-chevron-down ms-auto"></i>
+                    </a>
+                    <div class="collapse" id="mobileSec_tasks_reminders"><a href="../worklog/all-tasks.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-card-list me-2"></i><span>All Tasks</span></a><a href="../worklog/task.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-list-task me-2"></i><span>Task</span></a><a href="../worklog/signal-task.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-chat-dots me-2"></i><span>Signal Task</span></a><a href="../worklog/my-tasks.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-person-check me-2"></i><span>My Tasks</span></a></div>
+                </div><div class="mobile-menu-section" style="padding-left: 1rem;">
+                    <a class="mobile-menu-toggle" data-bs-toggle="collapse" href="#mobileSec_workflow" role="button" aria-expanded="false">
+                        <i class="bi bi-diagram-3 me-3"></i><span>Workflow</span><i class="bi bi-chevron-down ms-auto"></i>
+                    </a>
+                    <div class="collapse" id="mobileSec_workflow"><a href="../critical-path/index.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-diagram-2 me-2"></i><span>Critical Path</span></a><a href="../workflow/templates/index.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-journal-text me-2"></i><span>Workflow Templates</span></a><a href="../workflow/dependencies/index.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-diagram-3-fill me-2"></i><span>Dependencies</span></a></div>
+                </div><div class="mobile-menu-section" style="padding-left: 1rem;">
+                    <a class="mobile-menu-toggle" data-bs-toggle="collapse" href="#mobileSec_timesheet" role="button" aria-expanded="false">
+                        <i class="bi bi-clock me-3"></i><span>Timesheet</span><i class="bi bi-chevron-down ms-auto"></i>
+                    </a>
+                    <div class="collapse" id="mobileSec_timesheet"><a href="../worklog/index.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-clipboard-check me-2"></i><span>Timesheet</span></a><a href="../worklog/history.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-clock-history me-2"></i><span>Timesheet History</span></a><a href="../worklog/missing-summary.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-exclamation-triangle me-2"></i><span>Missing Entries Summary</span></a></div>
+                </div><div class="mobile-menu-section" style="padding-left: 1rem;">
+                    <a class="mobile-menu-toggle" data-bs-toggle="collapse" href="#mobileSec_attendance" role="button" aria-expanded="false">
+                        <i class="bi bi-person-check me-3"></i><span>Attendance</span><i class="bi bi-chevron-down ms-auto"></i>
+                    </a>
+                    <div class="collapse" id="mobileSec_attendance"><a href="../attendance/index.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-person-check me-2"></i><span>Mark Attendance</span></a><a href="../attendance/history.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-journal-text me-2"></i><span>Attendance History</span></a><a href="../leave/index.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-calendar-minus me-2"></i><span>Leave</span></a></div>
+                </div><div class="mobile-menu-section" style="padding-left: 1rem;">
+                    <a class="mobile-menu-toggle" data-bs-toggle="collapse" href="#mobileSec_payroll" role="button" aria-expanded="false">
+                        <i class="bi bi-cash-stack me-3"></i><span>Payroll</span><i class="bi bi-chevron-down ms-auto"></i>
+                    </a>
+                    <div class="collapse" id="mobileSec_payroll"><a href="../payroll/attendance_review.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-calendar-check me-2"></i><span>Attendance Review</span></a><a href="../payroll/process.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-calculator me-2"></i><span>Process Payroll</span></a><a href="../payroll/exemptions.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-shield-check me-2"></i><span>Exemptions</span></a></div>
+                </div><div class="mobile-menu-section" style="padding-left: 1rem;">
+                    <a class="mobile-menu-toggle" data-bs-toggle="collapse" href="#mobileSec_loans" role="button" aria-expanded="false">
+                        <i class="bi bi-bank me-3"></i><span>Loan Management</span><i class="bi bi-chevron-down ms-auto"></i>
+                    </a>
+                    <div class="collapse" id="mobileSec_loans"><a href="../loans/index.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-wallet2 me-2"></i><span>My Financial Requests</span></a><a href="../loans/manage_index.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-cash-coin me-2"></i><span>Manage Financial Requests</span></a></div>
+                </div><div class="mobile-menu-section" style="padding-left: 1rem;">
+                    <a class="mobile-menu-toggle" data-bs-toggle="collapse" href="#mobileSec_reports" role="button" aria-expanded="false">
+                        <i class="bi bi-file-earmark-bar-graph me-3"></i><span>Reports</span><i class="bi bi-chevron-down ms-auto"></i>
+                    </a>
+                    <div class="collapse" id="mobileSec_reports"><a href="../attendance/report.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-file-earmark-text me-2"></i><span>Attendance Report</span></a><a href="../payroll/report.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-cash-stack me-2"></i><span>Salary Report</span></a><a href="../worklog/report.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-journals me-2"></i><span>Timesheet Report</span></a><a href="../tracking/report.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-geo-alt me-2"></i><span>Tracking Report</span></a></div>
+                </div><div class="mobile-menu-section" style="padding-left: 1rem;">
+                    <a class="mobile-menu-toggle" data-bs-toggle="collapse" href="#mobileSec_documents" role="button" aria-expanded="false">
+                        <i class="bi bi-folder2-open me-3"></i><span>Documents</span><i class="bi bi-chevron-down ms-auto"></i>
+                    </a>
+                    <div class="collapse" id="mobileSec_documents"><a href="../document/index.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-folder me-2"></i><span>Manage Documents</span></a><a href="../document/user-access.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-person-check me-2"></i><span>My Documents</span></a></div>
+                </div><div class="mobile-menu-section" style="padding-left: 1rem;">
+                    <a class="mobile-menu-toggle" data-bs-toggle="collapse" href="#mobileSec_petty_cash" role="button" aria-expanded="false">
+                        <i class="bi bi-cash-stack me-3"></i><span>Petty Cash</span><i class="bi bi-chevron-down ms-auto"></i>
+                    </a>
+                    <div class="collapse" id="mobileSec_petty_cash"><a href="../pettycash/index.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-cash-stack me-2"></i><span>Petty Cash</span></a></div>
+                </div><div class="mobile-menu-section" style="padding-left: 1rem;">
+                    <a class="mobile-menu-toggle" data-bs-toggle="collapse" href="#mobileSec_approvals" role="button" aria-expanded="false">
+                        <i class="bi bi-check2-circle me-3"></i><span>Approvals</span><i class="bi bi-chevron-down ms-auto"></i>
+                    </a>
+                    <div class="collapse" id="mobileSec_approvals"><a href="../pettycash/approvals.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-cash me-2"></i><span>Petty Approval</span></a><a href="../worklog/approvals.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-check2-square me-2"></i><span>Timesheet Approvals</span></a><a href="../attendance/approval.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-person-check me-2"></i><span>Attendance Approval</span></a><a href="../attendance/unlock.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-unlock me-2"></i><span>Unlock Attendance</span></a><a href="../leave/approvals.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-calendar-check me-2"></i><span>Leave Approval</span></a><a href="../loans/admin_index.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-bank me-2"></i><span>Financial Request Approval</span></a><a href="../employees/approvals.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-person-check-fill me-2"></i><span>Employee Approval</span></a><a href="../payroll/approvals.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-cash-stack me-2"></i><span>Payroll Approval</span></a></div>
+                </div><div class="mobile-menu-section" style="padding-left: 1rem;">
+                    <a class="mobile-menu-toggle" data-bs-toggle="collapse" href="#mobileSec_asset_management" role="button" aria-expanded="false">
+                        <i class="bi bi-box-seam me-3"></i><span>Asset Management</span><i class="bi bi-chevron-down ms-auto"></i>
+                    </a>
+                    <div class="collapse" id="mobileSec_asset_management"><a href="../admin/asset-management/index.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-box-seam me-2"></i><span>Asset Management</span></a></div>
+                </div></div>
+        </div><div class="mobile-menu-section">
+            <a class="mobile-menu-toggle" data-bs-toggle="collapse" href="#mobileHub_whatsapp_management" role="button" aria-expanded="false">
+                <i class="bi bi-whatsapp me-3"></i><span>WhatsApp Management</span><i class="bi bi-chevron-down ms-auto"></i>
+            </a>
+            <div class="collapse" id="mobileHub_whatsapp_management"><a href="../whatsapp_campaigns/index.html" class="mobile-menu-subitem"><i class="bi bi-whatsapp me-3"></i><span>WhatsApp Campaign</span></a><a href="../whatsapp_inbox/index.html" class="mobile-menu-subitem"><i class="bi bi-chat-left-dots me-3"></i><span>WhatsApp Inbox</span></a><a href="../whatsapp_templates/index.html" class="mobile-menu-subitem"><i class="bi bi-layout-text-window me-3"></i><span>Templates</span></a></div>
+        </div><div class="mobile-menu-section">
+            <a class="mobile-menu-toggle" data-bs-toggle="collapse" href="#mobileHub_software_setup" role="button" aria-expanded="false">
+                <i class="bi bi-gear-fill me-3"></i><span>Software Setup</span><i class="bi bi-chevron-down ms-auto"></i>
+            </a>
+            <div class="collapse" id="mobileHub_software_setup"><div class="mobile-menu-section" style="padding-left: 1rem;">
+                    <a class="mobile-menu-toggle" data-bs-toggle="collapse" href="#mobileSec_org_setup" role="button" aria-expanded="false">
+                        <i class="bi bi-building me-3"></i><span>Organization Setup</span><i class="bi bi-chevron-down ms-auto"></i>
+                    </a>
+                    <div class="collapse" id="mobileSec_org_setup"><a href="../master/branches.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-diagram-3 me-2"></i><span>Branches</span></a><a href="../business.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-briefcase me-2"></i><span>Business Type</span></a><a href="../countries.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-flag me-2"></i><span>Countries</span></a><a href="../state.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-globe me-2"></i><span>State</span></a><a href="../city.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-geo-alt me-2"></i><span>City</span></a><a href="../places/index.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-map me-2"></i><span>Places</span></a><a href="../software-setup/map-settings/index.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-geo-alt-fill me-2"></i><span>Map API Setting</span></a><a href="../software-setup/ai-settings/index.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-cpu me-2"></i><span>AI API Settings</span></a></div>
+                </div><div class="mobile-menu-section" style="padding-left: 1rem;">
+                    <a class="mobile-menu-toggle" data-bs-toggle="collapse" href="#mobileSec_user_access" role="button" aria-expanded="false">
+                        <i class="bi bi-shield-lock me-3"></i><span>User &amp; Access</span><i class="bi bi-chevron-down ms-auto"></i>
+                    </a>
+                    <div class="collapse" id="mobileSec_user_access"><a href="../user.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-people me-2"></i><span>User Management</span></a><a href="../role-master/index.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-shield-lock me-2"></i><span>Role Master</span></a></div>
+                </div><div class="mobile-menu-section" style="padding-left: 1rem;">
+                    <a class="mobile-menu-toggle" data-bs-toggle="collapse" href="#mobileSec_employee_setup" role="button" aria-expanded="false">
+                        <i class="bi bi-person-lines-fill me-3"></i><span>Employee Setup</span><i class="bi bi-chevron-down ms-auto"></i>
+                    </a>
+                    <div class="collapse" id="mobileSec_employee_setup"><a href="../master/departments.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-diagram-2 me-2"></i><span>Departments</span></a><a href="../master/designations.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-badge-ad me-2"></i><span>Designations</span></a><a href="../master/employment-types.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-briefcase me-2"></i><span>Employment Types</span></a><a href="../entry-type/index.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-list-check me-2"></i><span>Entry Types</span></a></div>
+                </div><div class="mobile-menu-section" style="padding-left: 1rem;">
+                    <a class="mobile-menu-toggle" data-bs-toggle="collapse" href="#mobileSec_attendance_setup" role="button" aria-expanded="false">
+                        <i class="bi bi-calendar-check me-3"></i><span>Attendance Setup</span><i class="bi bi-chevron-down ms-auto"></i>
+                    </a>
+                    <div class="collapse" id="mobileSec_attendance_setup"><a href="../master/shifts.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-clock me-2"></i><span>Shifts</span></a><a href="../holiday/index.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-calendar2-event me-2"></i><span>Holidays</span></a><a href="../master/late_reasons.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-clock-history me-2"></i><span>Late Reasons</span></a><a href="../calendar/missed-reasons.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-calendar-x me-2"></i><span>Missed Reason</span></a><a href="../software-setup/leave-type/index.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-airplane me-2"></i><span>Leave Types</span></a></div>
+                </div><div class="mobile-menu-section" style="padding-left: 1rem;">
+                    <a class="mobile-menu-toggle" data-bs-toggle="collapse" href="#mobileSec_sales_setup" role="button" aria-expanded="false">
+                        <i class="bi bi-cart me-3"></i><span>Sales Setup</span><i class="bi bi-chevron-down ms-auto"></i>
+                    </a>
+                    <div class="collapse" id="mobileSec_sales_setup"><a href="../calling/callingtype.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-list-ul me-2"></i><span>Calling Types</span></a><a href="../customer/index.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-person-badge me-2"></i><span>Customer</span></a><a href="../source.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-diagram-3 me-2"></i><span>Lead Source</span></a><a href="../product.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-box2 me-2"></i><span>Product</span></a><a href="../status.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-check2-circle me-2"></i><span>Sales Status</span></a><a href="../quotation/setup.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-file-earmark-text me-2"></i><span>Quotation Setup</span></a><a href="../software-setup/indiamart-settings/index.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-broadcast me-2"></i><span>IndiaMART Setup</span></a></div>
+                </div><div class="mobile-menu-section" style="padding-left: 1rem;">
+                    <a class="mobile-menu-toggle" data-bs-toggle="collapse" href="#mobileSec_project_setup" role="button" aria-expanded="false">
+                        <i class="bi bi-kanban me-3"></i><span>Project Setup</span><i class="bi bi-chevron-down ms-auto"></i>
+                    </a>
+                    <div class="collapse" id="mobileSec_project_setup"><a href="../customer-project/index.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-collection me-2"></i><span>Open Project</span></a><a href="../project/index.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-kanban me-2"></i><span>Project Services</span></a></div>
+                </div><div class="mobile-menu-section" style="padding-left: 1rem;">
+                    <a class="mobile-menu-toggle" data-bs-toggle="collapse" href="#mobileSec_task_workflow_setup" role="button" aria-expanded="false">
+                        <i class="bi bi-diagram-3 me-3"></i><span>Task &amp; Workflow Setup</span><i class="bi bi-chevron-down ms-auto"></i>
+                    </a>
+                    <div class="collapse" id="mobileSec_task_workflow_setup"><a href="../checklist/index.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-list-check me-2"></i><span>Checklist</span></a><a href="../calendar/status-checklist.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-link-45deg me-2"></i><span>Status-Checklist</span></a><a href="../task-status/index.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-tag me-2"></i><span>Task Status</span></a><a href="../calendar/common-events.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-collection me-2"></i><span>Common Events</span></a><a href="../module/index.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-puzzle me-2"></i><span>Module</span></a><a href="../setup/ai_scheduler.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-robot me-2"></i><span>AI Scheduler Setup</span></a></div>
+                </div><div class="mobile-menu-section" style="padding-left: 1rem;">
+                    <a class="mobile-menu-toggle" data-bs-toggle="collapse" href="#mobileSec_calendar_setup" role="button" aria-expanded="false">
+                        <i class="bi bi-calendar3 me-3"></i><span>Calendar Setup</span><i class="bi bi-chevron-down ms-auto"></i>
+                    </a>
+                    <div class="collapse" id="mobileSec_calendar_setup"><a href="../calendar/clients.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-people me-2"></i><span>Calendar Clients</span></a><a href="../calendar/events.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-calendar-plus me-2"></i><span>Calendar Events</span></a><a href="../calendar/social.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-share me-2"></i><span>Calendar Social Handles</span></a><a href="../calendar/status.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-tag me-2"></i><span>Calendar Status</span></a></div>
+                </div><div class="mobile-menu-section" style="padding-left: 1rem;">
+                    <a class="mobile-menu-toggle" data-bs-toggle="collapse" href="#mobileSec_payroll_setup" role="button" aria-expanded="false">
+                        <i class="bi bi-cash-stack me-3"></i><span>Payroll Setup</span><i class="bi bi-chevron-down ms-auto"></i>
+                    </a>
+                    <div class="collapse" id="mobileSec_payroll_setup"><a href="../payroll/settings.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-gear me-2"></i><span>Payroll Settings</span></a><a href="../payroll/components.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-cash-stack me-2"></i><span>Salary Components</span></a><a href="../payroll/structures.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-diagram-3 me-2"></i><span>Salary Structures</span></a><a href="../payroll/statutory.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-shield-check me-2"></i><span>Statutory Rules</span></a></div>
+                </div><div class="mobile-menu-section" style="padding-left: 1rem;">
+                    <a class="mobile-menu-toggle" data-bs-toggle="collapse" href="#mobileSec_asset_setup" role="button" aria-expanded="false">
+                        <i class="bi bi-box me-3"></i><span>Asset Setup</span><i class="bi bi-chevron-down ms-auto"></i>
+                    </a>
+                    <div class="collapse" id="mobileSec_asset_setup"><a href="../software-setup/asset-category/index.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-tags me-2"></i><span>Asset Categories</span></a><a href="../software-setup/asset-status/index.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-check2-circle me-2"></i><span>Asset Status</span></a><a href="../software-setup/asset-type/index.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-box me-2"></i><span>Asset Types</span></a><a href="../software-setup/assets/index.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-box-seam me-2"></i><span>Open Assets</span></a></div>
+                </div><div class="mobile-menu-section" style="padding-left: 1rem;">
+                    <a class="mobile-menu-toggle" data-bs-toggle="collapse" href="#mobileSec_finance_setup" role="button" aria-expanded="false">
+                        <i class="bi bi-bank me-3"></i><span>Finance Setup</span><i class="bi bi-chevron-down ms-auto"></i>
+                    </a>
+                    <div class="collapse" id="mobileSec_finance_setup"><a href="../expenses.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-cash-coin me-2"></i><span>Expenses</span></a><a href="../opening-balance.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-wallet2 me-2"></i><span>Opening Balance</span></a><a href="../software-setup/supplier/index.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-truck me-2"></i><span>Suppliers</span></a></div>
+                </div><div class="mobile-menu-section" style="padding-left: 1rem;">
+                    <a class="mobile-menu-toggle" data-bs-toggle="collapse" href="#mobileSec_communication_setup" role="button" aria-expanded="false">
+                        <i class="bi bi-chat-dots me-3"></i><span>Communication Setup</span><i class="bi bi-chevron-down ms-auto"></i>
+                    </a>
+                    <div class="collapse" id="mobileSec_communication_setup"><a href="../calendar/client-social.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-link-45deg me-2"></i><span>Client Social Handles</span></a><a href="../setup/whatsapp-template.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-whatsapp me-2"></i><span>Whatsapp Template</span></a><a href="../software-setup/msg91-settings/index.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-gear-wide-connected me-2"></i><span>WhatsApp MSG91 Settings</span></a><a href="../software-setup/notifications/index.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-bell-fill me-2"></i><span>Notifications</span></a><a href="../software-setup/email-alerts/index.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-envelope-check me-2"></i><span>Email Alerts</span></a></div>
+                </div><div class="mobile-menu-section" style="padding-left: 1rem;">
+                    <a class="mobile-menu-toggle" data-bs-toggle="collapse" href="#mobileSec_subscription_setup" role="button" aria-expanded="false">
+                        <i class="bi bi-arrow-repeat me-3"></i><span>Subscription Setup</span><i class="bi bi-chevron-down ms-auto"></i>
+                    </a>
+                    <div class="collapse" id="mobileSec_subscription_setup"><a href="../subscription-status.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-tag me-2"></i><span>Subscription Status</span></a></div>
+                </div><div class="mobile-menu-section" style="padding-left: 1rem;">
+                    <a class="mobile-menu-toggle" data-bs-toggle="collapse" href="#mobileSec_log_setup" role="button" aria-expanded="false">
+                        <i class="bi bi-journal-text me-3"></i><span>Log</span><i class="bi bi-chevron-down ms-auto"></i>
+                    </a>
+                    <div class="collapse" id="mobileSec_log_setup"><a href="../software-setup/email-alerts/logs.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-envelope-paper-heart me-2"></i><span>Email Delivery Log</span></a><a href="../setup/posting_log/index.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-file-earmark-bar-graph me-2"></i><span>Posting Log</span></a><a href="../worklog/ai-task-logs.html" class="mobile-menu-subitem" style="padding-left: 2.5rem;"><i class="bi bi-robot me-2"></i><span>AI Task Log</span></a></div>
+                </div></div>
+        </div>
+    </div>
+</div>
+            </div>
+            <div class="main p-3">
+                <div class="alert-container" id="alertBox"></div>
+                
+<div class="container-fluid px-2">
+    <div class="card">
+        <div class="card-body">
+            <h5>Email Marketing Module</h5>
+            <p>Welcome to the Email Marketing module.</p>
+        </div>
+    </div>
+</div>
+
+            </div>
+        </div>
+    </div>
+</div>
+<script src="../js/layout.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="../js/notifications.js"></script>
+<script src="../js/nexora-select.js"></script>
+<script src="../js/nexora-date.js"></script>
+
+</body>
+</html>

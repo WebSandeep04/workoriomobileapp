@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Team Calling - Workorio</title>
+    <link rel="icon" type="image/png" href="../img/w.png">
+    <link rel="shortcut icon" type="image/png" href="../img/w.png">
+    <link rel="apple-touch-icon" href="../img/w.png">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Montserrat:wght@400;500;600;700&family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/layout.css">
+    <link rel="stylesheet" href="../css/modern-ui.css">
+    <link rel="stylesheet" href="../css/nexora-select.css">
+    <link rel="stylesheet" href="../css/nexora-date.css">
+
+<style>
+    .calling-page {
+        padding: 0.5rem;
+        background: #f7f8fc;
+    }
+
+    /* Hero Metrics */
+    .hero-metrics {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 0.75rem;
+        margin-bottom: 1rem;
+    }
+
+    .hero-metric-card {
+        background: #fff;
+        border-radius: 10px;
+        border: 1px solid #eceef3;
+        padding: 0.75rem 1rem;
+        width: 100%;
+        box-shadow: 0px 4px 4px 0px #0000000A;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        transition: all 0.3s ease;
+    }
+
+    .hero-metric-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0px 8px 8px 0px #0000000A;
+    }
+
+    .hero-metric-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+    .hero-metric-icon img {
+        width: 24px;
+        height: 24px;
+        object-fit: contain;
+    }
+
+    .icon-sky { background: linear-gradient(135deg, #3b82f6, #60a5fa); }
+    .icon-amber { background: linear-gradient(135deg, #f59e0b, #fbbf24); }
+    .icon-emerald { background: linear-gradient(135deg, #34d399, #10b981); }
+
+    .hero-metric-content {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        flex-grow: 1;
+        min-width: 0;
+    }
+
+    .metric-label {
+        display: block;
+        font-size: 0.65rem;
+        color: #000;
+        letter-spacing: 0.05em;
+        margin-bottom: 0.2rem;
+        font-weight: 600;
+        font-family: Montserrat;
+    }
+
+    .metric-value {
+        font-size: 1.2rem;
+        font-weight: 700;
+        line-height: 1.2;
+        display: block;
+        color: #101828;
+        font-family: Montserrat;
+    }
+
+    /* Filter Box */
+    .filterBox {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+        gap: 0.5rem;
+        background: #434AFA;
+        padding: 0.75rem;
+        border-radius: 5px;
+        color: #fff;
+        border: 1px solid #434AFA;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+        margin-bottom: 1rem;
+        justify-items: stretch;
+        font-family: Montserrat, sans-serif;
+    }
+
+    .form-label-modern {
+        color: #fff;
+        font-size: 10px;
+        font-weight: 600;
+        margin-bottom: 0.25rem;
+        display: flex;
+        align-items: center;
+        gap: 0.25rem;
+        letter-spacing: 0.05em;
+        font-family: Montserrat, sans-serif;
+    }
+
+    .form-control-modern {
+        border: 1px solid rgba(255, 255, 255, 0.4);
+        border-radius: 6px;
+        padding: 0.35rem 0.5rem;
+        background: #fff;
+        color: #000;
+        font-size: 10px;
+        font-family: Montserrat, sans-serif;
+        width: 100%;
+    }
+
+    .filter-reset-btn {
+        border: 2px solid rgba(255, 255, 255, 0.4);
+        border-radius: 6px;
+        background: rgba(255, 255, 255, 0.18);
+        color: white;
+        padding: 0.35rem 0.5rem;
+        font-weight: 600;
+        font-size: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.35rem;
+        transition: all 0.3s ease;
+    }
+    .filter-reset-btn:hover { background: rgba(255, 255, 255, 0.28); }
+
+    /* Search Section */
+    .table-search-field {
+        width: 100%;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        background: #f4f5f7;
+        border: 1px solid #e5e7eb;
+        border-radius: 2px;
+        padding: 0.35rem 0.9rem;
+        margin-bottom: 1rem;
+    }
+    .table-search-field i { color: #9ca3af; font-size: 0.85rem; }
+    .table-search-field input { border: none; background: transparent; font-size: 0.85rem; width: 100%; outline: none; font-family: Montserrat; }
+
+    /* Table System */
+    .data-table-card { border-radius: 5px; border: 1px solid #f2f4f7; background: #fff; box-shadow: 0px 30px 60px rgba(15, 23, 42, 0.08); overflow: hidden; margin-bottom: 1rem; }
+    .table-scroll { width: 100%; overflow-x: auto; padding: 0.5rem 0.75rem 1rem; }
+    .custom-table { border-collapse: separate; border-spacing: 0; width: 100%; font-family: Montserrat; }
+    .custom-table thead th { background: #fff; color: #000; font-size: 0.65rem; letter-spacing: 0.08em; font-weight: 700; padding: 0.6rem 0.75rem; border-bottom: 1px solid #f1f3f5; position: sticky; top: 0; z-index: 5; white-space: nowrap; box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3) !important; }
+    .custom-table tbody td { font-size: 0.85rem; padding: 0.65rem 0.75rem; color: #1f2937; border-bottom: 1px solid #f4f4f6; white-space: nowrap; }
+    .custom-table tbody tr:hover { background: #f8f9ff; transform: translateY(-1px); }
+    
+    .remark-link { color: #434AFA; text-decoration: none; font-weight: 500; }
+    .remark-link:hover { text-decoration: underline; }
+
+    .assign-select {
+        font-size: 11px;
+        padding: 4px 6px;
+        border-radius: 4px;
+        border: 1px solid #d0d5dd;
+        font-family: Montserrat;
+        width: 140px;
+    }
+
+    .pagination .page-link { color: #434afa; border: 2px solid #e0e0e0; border-radius: 6px; padding: 0.25rem 0.5rem; margin: 0 2px; font-size: 10px; font-family: Montserrat; }
+    .pagination .page-item.active .page-link { background: #434afa; border-color: #434afa; color: white; box-shadow: 0 2px 8px rgba(67, 74, 250, 0.3); }
+
+    .table-range-meta { font-size: 0.75rem; color: #6b7280; margin: 0.35rem 0 0.75rem; font-family: Montserrat; }
+</style>
+
+  <link rel="stylesheet" href="../css/mobile-app.css">
+</head>
+<body>
+
+<div class="app-shell">
+  <header class="app-topbar">
+    <div class="app-topbar-left">
+      <button type="button" class="app-hamburger-btn" id="appHamburgerBtn" aria-label="Open menu">
+        <i class="bi bi-list"></i>
+      </button>
+      <a href="../dashboard.html" class="d-flex align-items-center gap-2 text-decoration-none">
+        <div class="app-brand-box">
+          <img src="../img/w.png" alt="W">
+        </div>
+        <div>
+          <div class="app-brand-title">Workorio</div>
+          <div class="app-brand-sub">CRM &amp; Workspace</div>
+        </div>
+      </a>
+    </div>
+    <div class="app-topbar-right">
+      <button type="button" class="app-att-pill" id="appAttPill">
+        <span class="app-att-dot"></span>
+        <span class="app-att-text">In 09:32 AM</span>
+      </button>
+      <a href="../software-setup/notifications/index.html" class="app-bell-btn" aria-label="Notifications">
+        <i class="bi bi-bell"></i>
+        <span class="app-bell-dot"></span>
+      </a>
+    </div>
+  </header>
+  <main class="app-content">
+
+<div class="main p-3">
+                <div class="alert-container" id="alertBox"></div>
+                
+<div class="container-fluid px-2 calling-page">
+    <!-- Hero Metrics -->
+    <div class="hero-metrics">
+        <div class="hero-metric-card">
+            <div class="hero-metric-icon icon-sky">
+                <img src="../img/icons/call.png" alt="Total Assigned">
+            </div>
+            <div class="hero-metric-content">
+                <span class="metric-label">Team Leads Assigned</span>
+                <span class="metric-value" id="totalAssigned">0</span>
+            </div>
+        </div>
+        <div class="hero-metric-card">
+            <div class="hero-metric-icon icon-amber">
+                <img src="../img/icons/underprocess.png" alt="Active Filters">
+            </div>
+            <div class="hero-metric-content">
+                <span class="metric-label">Active Filters</span>
+                <span class="metric-value" id="activeFilters">0</span>
+            </div>
+        </div>
+        <div class="hero-metric-card">
+            <div class="hero-metric-icon icon-emerald">
+                <img src="../img/icons/tick.png" alt="Latest Update">
+            </div>
+            <div class="hero-metric-content">
+                <span class="metric-label">Last fetched</span>
+                <span class="metric-value" id="lastUpdated">--</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="filterBox">
+        <div>
+            <label for="filter_state" class="form-label-modern"><i class="bi bi-geo-alt"></i> State</label>
+            <select id="filter_state" class="form-control-modern">
+                <option value="">All States</option>
+            </select>
+        </div>
+        <div>
+            <label for="filter_city" class="form-label-modern"><i class="bi bi-buildings"></i> City</label>
+            <select id="filter_city" class="form-control-modern">
+                <option value="">All Cities</option>
+            </select>
+        </div>
+        <div>
+            <label for="filter_calling_type" class="form-label-modern"><i class="bi bi-telephone"></i> Calling Type</label>
+            <select id="filter_calling_type" class="form-control-modern">
+                <option value="">All Types</option>
+            </select>
+        </div>
+        <div>
+            <label class="form-label-modern" style="visibility: hidden;">Reset</label>
+            <button id="resetFilters" class="filter-reset-btn w-100">
+                <i class="bi bi-arrow-counterclockwise"></i> Reset
+            </button>
+        </div>
+    </div>
+
+    <div class="table-search-field">
+        <i class="bi bi-search"></i>
+        <input type="text" id="filter_name" placeholder="Search by name, agent, or campaign..." />
+    </div>
+
+    <div class="data-table-card">
+        <div class="table-scroll">
+            <table class="table custom-table" id="callingTable">
+                <thead>
+                    <tr>
+                        <th>Campaign Name</th>
+                        <th>Lead Name</th>
+                        <th>Company</th>
+                        <th>Contact Person</th>
+                        <th>Agent Name</th>
+                        <th>Legal Status</th>
+                        <th>GST No</th>
+                        <th>Turnover</th>
+                        <th>State</th>
+                        <th>City</th>
+                        <th>Contact Number</th>
+                        <th style="width: 150px;">Assign To</th>
+                        <th style="width: 160px;">Interaction Remarks</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr><td colspan="9" class="text-center p-4 text-muted">Awaiting data stream...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mt-2 px-1">
+        <div class="table-range-meta" id="rangeInfo">Showing 0-0 from 0 data</div>
+        <ul class="pagination mb-0" id="paginationLinks"></ul>
+    </div>
+</div>
+
+<!-- Calling Details and Remarks Modal -->
+<div class="modal fade" id="callingDetailsModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content" style="border-radius: 12px; overflow: hidden; border: none;">
+            <div class="modal-header" style="background: #434AFA; padding: 1rem 1.5rem;">
+                <h5 class="modal-title text-white fw-bold" style="font-family: Montserrat; font-size: 1.1rem;">
+                    <i class="bi bi-person-badge-fill me-2"></i> Lead Profile & History
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            
+            <div class="modal-body" style="background: #f8f9fa; padding: 1.5rem;">
+                <!-- Lead Summary Card -->
+                <div class="card mb-4" style="border: none; border-radius: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
+                    <div class="card-header bg-white border-0 py-3">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <h6 class="mb-0 fw-bold text-dark" style="font-family: Montserrat;">LEAD SUMMARY</h6>
+                            <span class="badge status-pill" id="cdModalStatus" style="background: #e0e7ff; color: #434AFA; padding: 6px 12px; border-radius: 20px; font-size: 0.75rem;">-</span>
+                        </div>
+                    </div>
+                    <div class="card-body pt-0">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <h5 class="fw-bold mb-1" id="cdModalName" style="color: #101828; font-family: Montserrat;">-</h5>
+                                <div class="text-muted small mb-3" style="font-family: Montserrat;">
+                                    <i class="bi bi-megaphone me-1"></i> Campaign: <span id="cdModalCampaign" class="fw-bold">-</span>
+                                </div>
+                                <div class="d-flex flex-column gap-2 small">
+                                    <div class="d-flex align-items-center gap-2">
+                                        <div style="width: 24px; color: #434AFA;"><i class="bi bi-telephone-fill"></i></div>
+                                        <span id="cdModalPhone">-</span>
+                                    </div>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <div style="width: 24px; color: #434AFA;"><i class="bi bi-envelope-fill"></i></div>
+                                        <span id="cdModalEmail">-</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6 border-start ps-4">
+                                <div class="d-flex flex-column gap-3 small">
+                                    <div class="d-flex align-items-start gap-2">
+                                        <div style="width: 24px; color: #434AFA;"><i class="bi bi-geo-alt-fill"></i></div>
+                                        <div>
+                                            <div id="cdModalCityState" class="fw-semibold">-</div>
+                                            <div id="cdModalAddress" class="text-muted" style="font-size: 0.7rem;">-</div>
+                                        </div>
+                                    </div>
+                                    <div class="d-flex align-items-center gap-2 mt-auto">
+                                        <div style="width: 24px; color: #434AFA;"><i class="bi bi-calendar-check-fill"></i></div>
+                                        <div>Created On: <span class="fw-semibold" id="cdModalCreated">-</span></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Remarks History Timeline -->
+                <div class="card" style="border: none; border-radius: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
+                    <div class="card-header bg-white border-0 py-3">
+                        <h6 class="mb-0 fw-bold text-dark" style="font-family: Montserrat;">INTERACTION HISTORY</h6>
+                    </div>
+                    <div class="card-body pt-0">
+                        <div id="cdRemarksList" class="remarks-timeline" style="max-height: 350px; overflow-y: auto; padding-right: 10px;">
+                            <!-- Remarks injected here -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.remarks-timeline {
+    position: relative;
+    padding-left: 20px;
+}
+.remark-item {
+    position: relative;
+    padding-bottom: 1.5rem;
+    border-left: 2px solid #e5e7eb;
+    padding-left: 25px;
+}
+.remark-item:last-child {
+    border-left: 2px solid transparent;
+    padding-bottom: 0;
+}
+.remark-item::before {
+    content: '';
+    position: absolute;
+    left: -7px;
+    top: 0;
+    width: 12px;
+    height: 12px;
+    background: #434AFA;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    box-shadow: 0 0 0 1px #434AFA;
+}
+.remark-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+}
+.remark-date {
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: #434AFA;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+.remark-user {
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: #64748b;
+    background: #f1f5f9;
+    padding: 2px 8px;
+    border-radius: 4px;
+}
+.remark-content {
+    background: #fff;
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    color: #334155;
+    border: 1px solid #f1f5f9;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.02);
+}
+</style>
+
+<script>
+window.showCallingDetails = function(id) {
+    const list = $('#cdRemarksList');
+    list.html('<div class="text-center py-4 text-muted"><div class="spinner-border spinner-border-sm me-2 text-primary"></div> Fetching lead dossier...</div>');
+    $('#callingDetailsModal').modal('show');
+
+    $.get('#'.replace(':id', id))
+    .done(function(resp) {
+        const lead = resp.lead;
+        $('#cdModalName').text(lead.name || '-');
+        $('#cdModalCampaign').text(lead.campaign_name || 'Individual Upload');
+        $('#cdModalStatus').text(lead.status_name || 'Fresh');
+        $('#cdModalPhone').text(lead.phone || '-');
+        $('#cdModalEmail').text(lead.email || '-');
+        $('#cdModalCityState').text(`${lead.city || '-'}, ${lead.state || '-'}`);
+        $('#cdModalAddress').text(lead.address || '-');
+        $('#cdModalCreated').text(lead.created_at ? new Date(lead.created_at).toLocaleDateString() : '-');
+
+        let html = '';
+        if (resp.remarks && resp.remarks.length) {
+            resp.remarks.forEach(r => {
+                html += `
+                    <div class="remark-item">
+                        <div class="remark-header">
+                            <span class="remark-date">${r.date}</span>
+                            <span class="remark-user"><i class="bi bi-person me-1"></i> ${r.user}</span>
+                        </div>
+                        <div class="remark-content">${r.remark}</div>
+                    </div>
+                `;
+            });
+        } else {
+            html = '<div class="text-center py-5 text-muted small"><i class="bi bi-chat-square-dots d-block fs-3 mb-2 opacity-50"></i> No interaction history recorded yet.</div>';
+        }
+        list.html(html);
+    })
+    .fail(function() {
+        list.html('<div class="text-center py-4 text-danger small"><i class="bi bi-exclamation-triangle-fill"></i> System failure: Unable to retrieve remarks.</div>');
+    });
+};
+</script>
+
+
+
+            </div>
+        </div>
+    </div>
+</div>
+<script src="../js/layout.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="../js/notifications.js"></script>
+<script src="../js/nexora-select.js"></script>
+<script src="../js/nexora-date.js"></script>
+
+<script>
+    $(document).ready(function() {
+        const $tbody = $('#callingTable tbody');
+
+        $.ajaxSetup({ headers: { 'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content') } });
+
+        function loadFilterData() {
+            $.get('#', function(resp) {
+                var $state = $('#filter_state');
+                $state.empty().append('<option value="">All States</option>');
+                (resp.states || []).forEach(function(s){ $state.append('<option value="'+s.id+'">'+s.name+'</option>'); });
+
+                var $type = $('#filter_calling_type');
+                $type.empty().append('<option value="">All Types</option>');
+                (resp.calling_types || []).forEach(function(t){ $type.append('<option value="'+t.id+'">'+t.name+'</option>'); });
+            });
+        }
+
+        function loadTeamMembers(callback) {
+            $.get('#', function(resp) { 
+                window.teamMembers = resp || []; 
+                if(callback) callback();
+            });
+        }
+
+        function loadCitiesByState(stateId) {
+            if (!stateId) { $('#filter_city').html('<option value="">All Cities</option>'); return; }
+            $.get('#'.replace(':id', stateId), function(cities){
+                var $city = $('#filter_city');
+                $city.empty().append('<option value="">All Cities</option>');
+                (cities || []).forEach(function(c){ $city.append('<option value="'+c.id+'">'+c.name+'</option>'); });
+            });
+        }
+
+        function getTeamDropdown(id, campId, currentAgentId) {
+            let options = '<option value="">Assign To...</option>';
+            if (window.teamMembers && window.teamMembers.length > 0) {
+                window.teamMembers.forEach(m => {
+                    const selected = m.id == currentAgentId ? 'selected' : '';
+                    options += `<option value="${m.id}" ${selected}>${m.name}</option>`;
+                });
+            }
+            return `<select class="assign-select" onchange="performReassign(${id}, ${campId}, this.value)">${options}</select>`;
+        }
+
+        window.performReassign = function(callingId, campId, newUserId) {
+            if (!newUserId) return;
+            $.post('#', {
+                calling_id: callingId,
+                campaign_id: campId,
+                new_user_id: newUserId
+            }).done(function(resp) {
+                if (resp.success) {
+                    Swal.fire({ icon: 'success', title: 'Success', text: resp.message, timer: 1500, showConfirmButton: false });
+                    loadData(1);
+                }
+            });
+        }
+
+        function renderRows(rows) {
+            var html = '';
+            if (rows && rows.length) {
+                rows.forEach(function(r){
+                    let remarkText = r.latest_remark ? r.latest_remark.substring(0, 15) + (r.latest_remark.length > 15 ? '...' : '') : 'Remarks';
+                    let dropdown = getTeamDropdown(r.id, r.calling_campaign_id, r.agent_id);
+                    html += `<tr>
+                        <td>${r.campaign_name || 'Legacy'}</td>
+                        <td>${r.name || '-'}</td>
+                        <td>${r.company_name || '-'}</td>
+                        <td>${r.contact_person || '-'}</td>
+                        <td class="text-primary">${r.agent_name || 'Unassigned'}</td>
+                        <td>${r.legal_status || '-'}</td>
+                        <td>${r.gst_number || '-'}</td>
+                        <td>${r.turnover || '-'}</td>
+                        <td>${r.state || '-'}</td>
+                        <td>${r.city || '-'}</td>
+                        <td>${r.phone || '-'}</td>
+                        <td>${dropdown}</td>
+                        <td>
+                            <a href="javascript:void(0)" class="remark-link" onclick="showCallingDetails(${r.id})">
+                                <i class="bi bi-chat-left-dots-fill"></i> ${remarkText}
+                            </a>
+                        </td>
+                    </tr>`;
+                });
+            } else {
+                html = '<tr><td colspan="9" class="text-center p-5 text-muted">No subordinate leads found.</td></tr>';
+            }
+            $tbody.html(html);
+        }
+
+        function loadData(page = 1) {
+            var name = ($('#filter_name').val() || '').trim();
+            var stateId = $('#filter_state').val();
+            var cityId = $('#filter_city').val();
+            var typeId = $('#filter_calling_type').val();
+            const appliedCount = [name, stateId, cityId, typeId].filter(Boolean).length;
+            $('#activeFilters').text(appliedCount);
+
+            $.post('#?page=' + page, {
+                name: name, state_id: stateId, city_id: cityId, calling_type_id: typeId
+            }).done(function(data){
+                renderRows(data.data || []);
+                buildPagination(data);
+                $('#totalAssigned').text((data.total || 0).toLocaleString('en-IN'));
+                $('#lastUpdated').text(new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}));
+            });
+        }
+
+        function buildPagination(data) {
+            const $container = $('#paginationLinks'); $container.empty();
+            if (data.last_page <= 1) return;
+            $container.append(`<li class="page-item ${data.current_page === 1 ? 'disabled' : ''}"><a class="page-link" href="#" data-page="${data.current_page - 1}"><i class="bi bi-chevron-left"></i> Previous</a></li>`);
+            $container.append(`<li class="page-item active"><span class="page-link">${data.current_page} / ${data.last_page}</span></li>`);
+            $container.append(`<li class="page-item ${data.current_page === data.last_page ? 'disabled' : ''}"><a class="page-link" href="#" data-page="${data.current_page + 1}">Next <i class="bi bi-chevron-right"></i></a></li>`);
+            $('#rangeInfo').text(`Showing ${data.from || 0}-${data.to || 0} from ${data.total || 0} data`);
+        }
+
+        loadFilterData(); 
+        loadTeamMembers(() => {
+            loadData(1);
+        });
+
+        $('#filter_state').on('change', function(){ loadCitiesByState($(this).val()); loadData(1); });
+        $('#filter_city').on('change', () => loadData(1));
+        $('#filter_calling_type').on('change', () => loadData(1));
+        $('#filter_name').on('input', function() { loadData(1); });
+        $('#resetFilters').on('click', function() {
+            $('#filter_name').val(''); $('#filter_state').val(''); $('#filter_city').html('<option value="">All Cities</option>');
+            $('#filter_calling_type').val(''); loadData(1);
+        });
+
+        $(document).on('click', '.page-link', function(e) { e.preventDefault(); loadData($(this).data('page')); });
+    });
+</script>
+
+  </main>
+</div>
+<script>window.__APP_ROOT__ = '../';</script>
+<script src="../js/mobile-app.js"></script>
+</body>
+</html>

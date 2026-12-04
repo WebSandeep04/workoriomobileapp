@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Workorio - Workorio</title>
+    <link rel="icon" type="image/png" href="../img/w.png">
+    <link rel="shortcut icon" type="image/png" href="../img/w.png">
+    <link rel="apple-touch-icon" href="../img/w.png">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Montserrat:wght@400;500;600;700&family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/layout.css">
+    <link rel="stylesheet" href="../css/modern-ui.css">
+    <link rel="stylesheet" href="../css/nexora-select.css">
+    <link rel="stylesheet" href="../css/nexora-date.css">
+
+<style>
+    body {
+        background: #f8fafc;
+        min-height: 100vh;
+    }
+    .fb-view-wrapper {
+        padding-top: 2rem;
+        padding-bottom: 3rem;
+    }
+    .container-narrow { max-width: 1040px; }
+    
+    /* Left Card: Embed Option */
+    .embed-card {
+        border: 1px solid #e2e8f0;
+        border-radius: 6px;
+        background: #ffffff;
+        color: #334155;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+    }
+    .embed-header {
+        background: #f1f5f9;
+        border-bottom: 1px solid #e2e8f0;
+        border-top-left-radius: 6px;
+        border-top-right-radius: 6px;
+        padding: .85rem 1.25rem;
+        font-weight: 600;
+        color: #1e293b;
+    }
+    .embed-header .badge {
+        background: #e2e8f0;
+        color: #475569;
+    }
+    .embed-card .card-body {
+        padding: 1.5rem;
+    }
+    .snippet-block + .snippet-block { margin-top: 1.25rem; }
+    .snippet-block label { 
+        color: #475569; 
+        font-weight: 600; 
+        text-transform: uppercase; 
+        font-size: .75rem; 
+        letter-spacing: .05em; 
+    }
+    .snippet { position: relative; }
+    .code-area {
+        font-family: 'SFMono-Regular', Consolas, Menlo, Monaco, ui-monospace;
+        font-size: .9rem;
+        background: #f8fafc;
+        color: #334155;
+        border: 1px solid #cbd5e1;
+        border-radius: 4px;
+        min-height: 100px;
+        padding: .75rem;
+        resize: vertical;
+    }
+    .copy-snippet {
+        position: absolute;
+        bottom: 0.5rem;
+        right: 0.5rem;
+        border-radius: 4px;
+        border: 1px solid #cbd5e1;
+        background: #ffffff;
+        color: #434afa;
+        font-weight: 500;
+        font-size: .75rem;
+        padding: .25rem .6rem;
+        line-height: 1.2;
+        transition: all .2s ease;
+        top: auto; /* override previous style */
+    }
+    .copy-snippet:hover { 
+        background: #434afa; 
+        color: #fff; 
+        border-color: #434afa;
+    }
+
+    /* Right Card: Preview Form (Matches iframe ui now) */
+    .card-form {
+        border: 1px solid #e2e8f0;
+        border-radius: 3px;
+        background: #fff;
+        box-shadow: none;
+    }
+    .form-header {
+        background: #434afa;
+        color: #fff;
+        border-top-left-radius: 3px;
+        border-top-right-radius: 3px;
+        padding: 0.75rem 1rem;
+    }
+    .form-header .badge {
+        background: rgba(255,255,255,0.2);
+        font-size: .75rem;
+    }
+    .form-card-body {
+        padding: 1.5rem;
+        background: #fff;
+    }
+    .form-label {
+        font-weight: 500;
+        color: #334155;
+        font-size: 0.9rem;
+    }
+    .form-label span { font-weight: 700; color:#dc2626; }
+    .form-control {
+        border-radius: 3px;
+        border: 1px solid #cbd5e1;
+        padding: .5rem .7rem;
+        font-size: 0.9rem;
+        transition: border-color .2s ease;
+    }
+    .form-control:focus {
+        border-color: #434afa;
+        box-shadow: 0 0 0 2px rgba(67, 74, 250, 0.1);
+    }
+    .submit-btn {
+        background: #434afa;
+        border: none;
+        padding: .5rem 1.5rem;
+        border-radius: 3px;
+        font-weight: 500;
+        box-shadow: none;
+    }
+    .submit-btn:hover { background: #3238c9; }
+    .footer-note { color:#94a3b8; font-size:.85rem; }
+    @media (max-width: 991.98px) {
+        .form-card-body { padding: 1.25rem; }
+    }
+</style>
+
+  <link rel="stylesheet" href="../css/mobile-app.css">
+</head>
+<body>
+
+<div class="app-shell">
+  <header class="app-topbar">
+    <div class="app-topbar-left">
+      <button type="button" class="app-hamburger-btn" id="appHamburgerBtn" aria-label="Open menu">
+        <i class="bi bi-list"></i>
+      </button>
+      <a href="../dashboard.html" class="d-flex align-items-center gap-2 text-decoration-none">
+        <div class="app-brand-box">
+          <img src="../img/w.png" alt="W">
+        </div>
+        <div>
+          <div class="app-brand-title">Workorio</div>
+          <div class="app-brand-sub">CRM &amp; Workspace</div>
+        </div>
+      </a>
+    </div>
+    <div class="app-topbar-right">
+      <button type="button" class="app-att-pill" id="appAttPill">
+        <span class="app-att-dot"></span>
+        <span class="app-att-text">In 09:32 AM</span>
+      </button>
+      <a href="../software-setup/notifications/index.html" class="app-bell-btn" aria-label="Notifications">
+        <i class="bi bi-bell"></i>
+        <span class="app-bell-dot"></span>
+      </a>
+    </div>
+  </header>
+  <main class="app-content">
+
+<div class="main p-3">
+                <div class="alert-container" id="alertBox"></div>
+                
+<div class="fb-view-wrapper">
+    <div class="container container-narrow">
+        <div class="row g-4 align-items-stretch">
+                <div class="col-12 col-lg-5">
+                    <div class="card embed-card h-100">
+                        <div class="embed-header d-flex justify-content-between align-items-center">
+                            <div><i class="bi bi-box-arrow-up-right me-2"></i>Embed Options</div>
+                            <span class="badge rounded-pill"> fields</span>
+                        </div>
+                        <div class="card-body">
+                            <p class="mb-4 opacity-90">Copy the code below to embed this form on any website.</p>
+
+                            <div class="snippet-block">
+                                <label class="mb-2">Iframe Embed Code</label>
+                                <div class="snippet">
+                                    <textarea class="form-control code-area" id="snippet-public-" rows="3" readonly></textarea>
+                                    <button type="button" class="btn copy-snippet" data-target="snippet-public-">Copy</button>
+                                </div>
+                                <div class="form-text text-light">Place this code on your website to display the form.</div>
+                            </div>
+
+                            <div class="snippet-block mt-4">
+                                <label class="mb-2">HTML Source Code</label>
+                                <div class="snippet">
+                                    <textarea class="form-control code-area" id="snippet-html-" rows="6" readonly></textarea>
+                                    <button type="button" class="btn copy-snippet" data-target="snippet-html-">Copy</button>
+                                </div>
+                                <div class="form-text text-light">Use this raw HTML if you want to merge it with your website theme.</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12 col-lg-7">
+                    <div class="card card-form h-100">
+                        <div class="form-header d-flex justify-content-between align-items-center">
+                            <div>
+                                <div class="fw-semibold"></div>
+                                <div class="small opacity-75">Live form preview</div>
+                            </div>
+                            <span class="badge rounded-pill">Preview</span>
+                        </div>
+                        <div class="form-card-body">
+                    
+                        <div class="alert alert-success" role="alert"></div>
+                    
+                    
+                        <div class="alert alert-danger" role="alert"></div>
+                    
+                    
+                        <div class="alert alert-danger" role="alert">
+                            <ul class="mb-0">
+                                
+                                    <li></li>
+                                
+                            </ul>
+                        </div>
+                    
+                    <form class="row g-3" method="POST" action="#">
+                        
+                        
+                            
+                            <div class="col-12">
+                                <label class="form-label"> <span class="text-danger">*</span></label>
+                                
+                                    <textarea class="form-control" rows="3" name="" placeholder="Enter "  required ></textarea>
+                                
+                                    <input class="form-control" type="" name="" placeholder="Enter "  required  />
+                                
+                            </div>
+                        
+                        
+                            <div class="col-12 text-muted">No fields to show.</div>
+                        
+                        <div class="col-12 text-center">
+                            <button type="submit" class="btn btn-primary submit-btn">Submit</button>
+                        </div>
+                    </form>
+                        </div>
+                    </div>
+                </div>
+        </div>
+        <div class="mt-3 text-center footer-note">Powered by Workorio</div>
+    </div>
+</div>
+
+            </div>
+        </div>
+    </div>
+</div>
+<script src="../js/layout.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="../js/notifications.js"></script>
+<script src="../js/nexora-select.js"></script>
+<script src="../js/nexora-date.js"></script>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        document.querySelectorAll('.copy-snippet').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                const targetId = this.getAttribute('data-target');
+                const el = document.getElementById(targetId);
+                if (!el) { return; }
+                el.select();
+                el.setSelectionRange(0, 99999);
+                try {
+                    const text = el.value;
+                    navigator.clipboard.writeText(text).then(() => {
+                        this.innerText = 'Copied!';
+                        this.classList.add('btn-success');
+                        setTimeout(() => {
+                            this.innerText = 'Copy';
+                            this.classList.remove('btn-success');
+                        }, 1600);
+                    }).catch(() => {
+                        document.execCommand('copy');
+                    });
+                } catch (err) {
+                    document.execCommand('copy');
+                }
+            });
+        });
+    });
+</script>
+
+  </main>
+</div>
+<script>window.__APP_ROOT__ = '../';</script>
+<script src="../js/mobile-app.js"></script>
+</body>
+</html>

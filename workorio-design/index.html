@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Workorio Web App — Complete Design Files</title>
+    <link rel="icon" type="image/png" href="./img/w.png">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background: #F8FAFC; color: #0F172A; margin: 0; padding: 28px; }
+        .topbar { max-width: 1360px; margin: 0 auto 24px; background: #FFF; border: 1px solid #E2E8F0; border-radius: 16px; padding: 20px 24px; display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; box-shadow: 0 2px 10px rgba(15,23,42,0.04); }
+        .brand { display: flex; align-items: center; gap: 14px; }
+        .brand img { width: 42px; height: 42px; border-radius: 10px; object-fit: contain; background: #EEF2FF; padding: 6px; }
+        .brand h1 { font-size: 20px; font-weight: 700; margin: 0; }
+        .brand p { font-size: 13px; color: #64748B; margin: 2px 0 0; }
+        .quick-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+        .btn-primary-brand { background: #434AFA; color: #FFF; border: none; border-radius: 10px; padding: 9px 16px; font-weight: 600; font-size: 13px; text-decoration: none; }
+        .btn-outline-brand { background: #FFF; color: #334155; border: 1px solid #CBD5E1; border-radius: 10px; padding: 9px 14px; font-weight: 600; font-size: 13px; text-decoration: none; }
+        .search-wrap { max-width: 1360px; margin: 0 auto 20px; }
+        .search-input { width: 100%; padding: 12px 16px; border-radius: 12px; border: 1px solid #CBD5E1; font-size: 14px; outline: none; }
+        .search-input:focus { border-color: #434AFA; box-shadow: 0 0 0 3px rgba(67,74,250,0.12); }
+        .grid { max-width: 1360px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 18px; }
+        .module-card { background: #FFF; border: 1px solid #E2E8F0; border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; }
+        .module-card-header { padding: 14px 16px; background: #F1F5F9; font-weight: 700; font-size: 14px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #E2E8F0; }
+        .badge-count { background: #434AFA; color: #FFF; border-radius: 999px; font-size: 11px; padding: 2px 9px; }
+        .module-links { padding: 8px; max-height: 360px; overflow-y: auto; }
+        .page-link-item { display: flex; flex-direction: column; padding: 8px 10px; border-radius: 8px; text-decoration: none; color: #1E293B; transition: background 0.15s; }
+        .page-link-item:hover { background: #EEF2FF; color: #434AFA; }
+        .page-title { font-size: 13px; font-weight: 600; }
+        .page-path { font-size: 11px; color: #64748B; font-family: monospace; }
+    </style>
+</head>
+<body>
+    <div class="topbar">
+        <div class="brand">
+            <img src="./img/w.png" alt="Workorio">
+            <div>
+                <h1>Workorio Web App — Complete Static Design</h1>
+                <p>232 HTML design pages + CSS + JS + Images (no database or backend required)</p>
+            </div>
+        </div>
+        <div class="quick-actions">
+            <a href="./dashboard.html" class="btn-primary-brand"><i class="bi bi-grid-1x2 me-1"></i> Open Dashboard</a>
+            <a href="./auth/login.html" class="btn-outline-brand"><i class="bi bi-box-arrow-in-right me-1"></i> Login Page</a>
+            <a href="./calling/mycalling.html" class="btn-outline-brand"><i class="bi bi-telephone me-1"></i> Tele Calling</a>
+        </div>
+    </div>
+    <div class="search-wrap">
+        <input type="text" id="searchPages" class="search-input" placeholder="Search any page or module (e.g. dashboard, calling, attendance, payroll, login, whatsapp)...">
+    </div>
+    <div class="grid" id="modulesGrid">
+        <div class="module-card">
+            <div class="module-card-header">
+                <span>Admin</span>
+                <span class="badge-count">1</span>
+            </div>
+            <div class="module-links"><a href="admin/asset-management/index.html" class="page-link-item" data-search="admin workorio admin/asset-management/index.html"><span class="page-title">Workorio</span><span class="page-path">admin/asset-management/index.html</span></a></div>
+        </div><div class="module-card">
+            <div class="module-card-header">
+                <span>Alldata</span>
+                <span class="badge-count">5</span>
+            </div>
+            <div class="module-links"><a href="alldata/today-completed.html" class="page-link-item" data-search="alldata all data - today completed alldata/today-completed.html"><span class="page-title">All Data - Today Completed</span><span class="page-path">alldata/today-completed.html</span></a>
+<a href="alldata/today-followups.html" class="page-link-item" data-search="alldata workorio alldata/today-followups.html"><span class="page-title">Workorio</span><span class="page-path">alldata/today-followups.html</span></a>
+<a href="alldata/today-new.html" class="page-link-item" data-search="alldata all data - today new alldata/today-new.html"><span class="page-title">All Data - Today New</span><span class="page-path">alldata/today-new.html</span></a>
+<a href="alldata/today-pending.html" class="page-link-item" data-search="alldata all data - today pending alldata/today-pending.html"><span class="page-title">All Data - Today Pending</span><span class="page-path">alldata/today-pending.html</span></a>
+<a href="alldata/under-process.html" class="page-link-item" data-search="alldata all data - under process alldata/under-process.html"><span class="page-title">All Data - Under Process</span><span class="page-path">alldata/under-process.html</span></a></div>
+        </div><div class="module-card">
+            <div class="module-card-header">
+                <span>Asset Management</span>
+                <span class="badge-count">1</span>
+            </div>
+            <div class="module-links"><a href="asset-management/index.html" class="page-link-item" data-search="asset management workorio asset-management/index.html"><span class="page-title">Workorio</span><span class="page-path">asset-management/index.html</span></a></div>
+        </div><div class="module-card">
+            <div class="module-card-header">
+                <span>Attendance</span>
+                <span class="badge-count">8</span>
+            </div>
+            <div class="module-links"><a href="attendance/approval.html" class="page-link-item" data-search="attendance attendance approval attendance/approval.html"><span class="page-title">Attendance Approval</span><span class="page-path">attendance/approval.html</span></a>
+<a href="attendance/date-report-pdf.html" class="page-link-item" data-search="attendance date wise attendance report attendance/date-report-pdf.html"><span class="page-title">Date Wise Attendance Report</span><span class="page-path">attendance/date-report-pdf.html</span></a>
+<a href="attendance/history.html" class="page-link-item" data-search="attendance workorio attendance/history.html"><span class="page-title">Workorio</span><span class="page-path">attendance/history.html</span></a>
+<a href="attendance/index.html" class="page-link-item" data-search="attendance attendance attendance/index.html"><span class="page-title">Attendance</span><span class="page-path">attendance/index.html</span></a>
+<a href="attendance/monthly-report-pdf.html" class="page-link-item" data-search="attendance monthly attendance report attendance/monthly-report-pdf.html"><span class="page-title">Monthly Attendance Report</span><span class="page-path">attendance/monthly-report-pdf.html</span></a>
+<a href="attendance/report.html" class="page-link-item" data-search="attendance workorio attendance/report.html"><span class="page-title">Workorio</span><span class="page-path">attendance/report.html</span></a>
+<a href="attendance/unlock.html" class="page-link-item" data-search="attendance unlock attendance attendance/unlock.html"><span class="page-title">Unlock Attendance</span><span class="page-path">attendance/unlock.html</span></a>
+<a href="attendance/user-report-pdf.html" class="page-link-item" data-search="attendance user wise attendance report attendance/user-report-pdf.html"><span class="page-title">User Wise Attendance Report</span><span class="page-path">attendance/user-report-pdf.html</span></a></div>
+        </div><div class="module-card">
+            <div class="module-card-header">
+                <span>Authentication &amp; Login</span>
+                <span class="badge-count">5</span>
+            </div>
+            <div class="module-links"><a href="auth/forgot-password.html" class="page-link-item" data-search="authentication &amp; login forgot password auth/forgot-password.html"><span class="page-title">Forgot Password</span><span class="page-path">auth/forgot-password.html</span></a>
+<a href="auth/login.html" class="page-link-item" data-search="authentication &amp; login login - workorio auth/login.html"><span class="page-title">Login - Workorio</span><span class="page-path">auth/login.html</span></a>
+<a href="auth/reset-password.html" class="page-link-item" data-search="authentication &amp; login reset password auth/reset-password.html"><span class="page-title">Reset Password</span><span class="page-path">auth/reset-password.html</span></a>
+<a href="auth/superadmin-login.html" class="page-link-item" data-search="authentication &amp; login super admin login - workorio auth/superadmin-login.html"><span class="page-title">Super Admin Login - Workorio</span><span class="page-path">auth/superadmin-login.html</span></a>
+<a href="auth/verify-otp.html" class="page-link-item" data-search="authentication &amp; login verify otp auth/verify-otp.html"><span class="page-title">Verify OTP</span><span class="page-path">auth/verify-otp.html</span></a></div>
+        </div><div class="module-card">
+            <div class="module-card-header">
+                <span>Checklist</span>
+                <span class="badge-count">1</span>
+            </div>
+            <div class="module-links"><a href="checklist/index.html" class="page-link-item" data-search="checklist checklist checklist/index.html"><span class="page-title">Checklist</span><span class="page-path">checklist/index.html</span></a></div>
+        </div><div class="module-card">
+            <div class="module-card-header">
+                <span>Contact Management</span>
+                <span class="badge-count">1</span>
+            </div>
+            <div class="module-links"><a href="contact-management/index.html" class="page-link-item" data-search="contact management contact management contact-management/index.html"><span class="page-title">Contact Management</span><span class="page-path">contact-management/index.html</span></a></div>
+        </div><div class="module-card">
+            <div class="module-card-header">
+                <span>Core Pages &amp; Dashboards</span>
+                <span class="badge-count">35</span>
+            </div>
+            <div class="module-links"><a href="alldata.html" class="page-link-item" data-search="core pages &amp; dashboards sales product alldata.html"><span class="page-title">Sales Product</span><span class="page-path">alldata.html</span></a>
+<a href="assignedleads.html" class="page-link-item" data-search="core pages &amp; dashboards assigned leads (leads assigned by me) assignedleads.html"><span class="page-title">Assigned Leads (Leads Assigned by Me)</span><span class="page-path">assignedleads.html</span></a>
+<a href="business.html" class="page-link-item" data-search="core pages &amp; dashboards sales business business.html"><span class="page-title">Sales Business</span><span class="page-path">business.html</span></a>
+<a href="city.html" class="page-link-item" data-search="core pages &amp; dashboards city city.html"><span class="page-title">City</span><span class="page-path">city.html</span></a>
+<a href="countries.html" class="page-link-item" data-search="core pages &amp; dashboards countries countries.html"><span class="page-title">Countries</span><span class="page-path">countries.html</span></a>
+<a href="dashboard.html" class="page-link-item" data-search="core pages &amp; dashboards dashboard dashboard.html"><span class="page-title">Dashboard</span><span class="page-path">dashboard.html</span></a>
+<a href="delLater.html" class="page-link-item" data-search="core pages &amp; dashboards sales product dellater.html"><span class="page-title">Sales Product</span><span class="page-path">delLater.html</span></a>
+<a href="download.html" class="page-link-item" data-search="core pages &amp; dashboards workorio - app download download.html"><span class="page-title">Workorio - App Download</span><span class="page-path">download.html</span></a>
+<a href="expenses.html" class="page-link-item" data-search="core pages &amp; dashboards expenses setup expenses.html"><span class="page-title">Expenses Setup</span><span class="page-path">expenses.html</span></a>
+<a href="followup.html" class="page-link-item" data-search="core pages &amp; dashboards follow ups followup.html"><span class="page-title">Follow Ups</span><span class="page-path">followup.html</span></a>
+<a href="invoice-followup.html" class="page-link-item" data-search="core pages &amp; dashboards invoice followup invoice-followup.html"><span class="page-title">Invoice Followup</span><span class="page-path">invoice-followup.html</span></a>
+<a href="invoices.html" class="page-link-item" data-search="core pages &amp; dashboards invoices invoices.html"><span class="page-title">Invoices</span><span class="page-path">invoices.html</span></a>
+<a href="lead.html" class="page-link-item" data-search="core pages &amp; dashboards create lead lead.html"><span class="page-title">Create Lead</span><span class="page-path">lead.html</span></a>
+<a href="myleads.html" class="page-link-item" data-search="core pages &amp; dashboards my leads myleads.html"><span class="page-title">My Leads</span><span class="page-path">myleads.html</span></a>
+<a href="opening-balance.html" class="page-link-item" data-search="core pages &amp; dashboards opening balance opening-balance.html"><span class="page-title">Opening Balance</span><span class="page-path">opening-balance.html</span></a>
+<a href="payment-followup.html" class="page-link-item" data-search="core pages &amp; dashboards payment followup payment-followup.html"><span class="page-title">Payment Followup</span><span class="page-path">payment-followup.html</span></a>
+<a href="product.html" class="page-link-item" data-search="core pages &amp; dashboards sales product product.html"><span class="page-title">Sales Product</span><span class="page-path">product.html</span></a>
+<a href="prospect.html" class="page-link-item" data-search="core pages &amp; dashboards welcome prospect.html"><span class="page-title">Welcome</span><span class="page-path">prospect.html</span></a>
+<a href="remark.html" class="page-link-item" data-search="core pages &amp; dashboards sales product remark.html"><span class="page-title">Sales Product</span><span class="page-path">remark.html</span></a>
+<a href="sandeep.html" class="page-link-item" data-search="core pages &amp; dashboards form builder component view sandeep.html"><span class="page-title">Form Builder Component View</span><span class="page-path">sandeep.html</span></a>
+<a href="source.html" class="page-link-item" data-search="core pages &amp; dashboards sales source source.html"><span class="page-title">Sales Source</span><span class="page-path">source.html</span></a>
+<a href="state.html" class="page-link-item" data-search="core pages &amp; dashboards state state.html"><span class="page-title">State</span><span class="page-path">state.html</span></a>
+<a href="status.html" class="page-link-item" data-search="core pages &amp; dashboards sales status status.html"><span class="page-title">Sales Status</span><span class="page-path">status.html</span></a>
+<a href="subscription-status.html" class="page-link-item" data-search="core pages &amp; dashboards subscription status subscription-status.html"><span class="page-title">Subscription Status</span><span class="page-path">subscription-status.html</span></a>
+<a href="superadmindashboard.html" class="page-link-item" data-search="core pages &amp; dashboards sales product superadmindashboard.html"><span class="page-title">Sales Product</span><span class="page-path">superadmindashboard.html</span></a>
+<a href="team-analytics.html" class="page-link-item" data-search="core pages &amp; dashboards team analytics team-analytics.html"><span class="page-title">Team Analytics</span><span class="page-path">team-analytics.html</span></a>
+<a href="teamleads.html" class="page-link-item" data-search="core pages &amp; dashboards team leads teamleads.html"><span class="page-title">Team Leads</span><span class="page-path">teamleads.html</span></a>
+<a href="tenant.html" class="page-link-item" data-search="core pages &amp; dashboards tenant management tenant.html"><span class="page-title">Tenant Management</span><span class="page-path">tenant.html</span></a>
+<a href="todaycompletedtable.html" class="page-link-item" data-search="core pages &amp; dashboards today completed todaycompletedtable.html"><span class="page-title">Today Completed</span><span class="page-path">todaycompletedtable.html</span></a>
+<a href="todayfollowupstable.html" class="page-link-item" data-search="core pages &amp; dashboards sales product todayfollowupstable.html"><span class="page-title">Sales Product</span><span class="page-path">todayfollowupstable.html</span></a>
+<a href="todaynewtable.html" class="page-link-item" data-search="core pages &amp; dashboards today new leads todaynewtable.html"><span class="page-title">Today New Leads</span><span class="page-path">todaynewtable.html</span></a>
+<a href="todaypendingtable.html" class="page-link-item" data-search="core pages &amp; dashboards sales product todaypendingtable.html"><span class="page-title">Sales Product</span><span class="page-path">todaypendingtable.html</span></a>
+<a href="underprocess.html" class="page-link-item" data-search="core pages &amp; dashboards under process underprocess.html"><span class="page-title">Under Process</span><span class="page-path">underprocess.html</span></a>
+<a href="user.html" class="page-link-item" data-search="core pages &amp; dashboards user management user.html"><span class="page-title">User Management</span><span class="page-path">user.html</span></a>
+<a href="welcome.html" class="page-link-item" data-search="core pages &amp; dashboards welcome welcome.html"><span class="page-title">Welcome</span><span class="page-path">welcome.html</span></a></div>
+        </div><div class="module-card">
+            <div class="module-card-header">
+                <span>Critical Path</span>
+                <span class="badge-count">1</span>
+            </div>
+            <div class="module-links"><a href="critical-path/index.html" class="page-link-item" data-search="critical path critical path critical-path/index.html"><span class="page-title">Critical Path</span><span class="page-path">critical-path/index.html</span></a></div>
+        </div><div class="module-card">
+            <div class="module-card-header">
+                <span>Customer</span>
+                <span class="badge-count">1</span>
+            </div>
+            <div class="module-links"><a href="customer/index.html" class="page-link-item" data-search="customer customer management customer/index.html"><span class="page-title">Customer Management</span><span class="page-path">customer/index.html</span></a></div>
+        </div><div class="module-card">
+            <div class="module-card-header">
+                <span>Customer Analytics</span>
+                <span class="badge-count">1</span>
+            </div>
+            <div class="module-links"><a href="customer-analytics/index.html" class="page-link-item" data-search="customer analytics workorio customer-analytics/index.html"><span class="page-title">Workorio</span><span class="page-path">customer-analytics/index.html</span></a></div>
+        </div><div class="module-card">
+            <div class="module-card-header">
+                <span>Customer Project</span>
+                <span class="badge-count">1</span>
+            </div>
+            <div class="module-links"><a href="customer-project/index.html" class="page-link-item" data-search="customer project customer project services customer-project/index.html"><span class="page-title">Customer Project Services</span><span class="page-path">customer-project/index.html</span></a></div>
+        </div><div class="module-card">
+            <div class="module-card-header">
+                <span>Document</span>
+                <span class="badge-count">4</span>
+            </div>
+            <div class="module-links"><a href="document/index.html" class="page-link-item" data-search="document document management document/index.html"><span class="page-title">Document Management</span><span class="page-path">document/index.html</span></a>
+<a href="document/show.html" class="page-link-item" data-search="document workorio document/show.html"><span class="page-title">Workorio</span><span class="page-path">document/show.html</span></a>
+<a href="document/subcategory.html" class="page-link-item" data-search="document workorio document/subcategory.html"><span class="page-title">Workorio</span><span class="page-path">document/subcategory.html</span></a>
+<a href="document/user-access.html" class="page-link-item" data-search="document my document access document/user-access.html"><span class="page-title">My Document Access</span><span class="page-path">document/user-access.html</span></a></div>
+        </div><div class="module-card">
+            <div class="module-card-header">
+                <span>Email Marketing</span>
+                <span class="badge-count">1</span>
+            </div>
+            <div class="module-links"><a href="email-marketing/index.html" class="page-link-item" data-search="email marketing email marketing email-marketing/index.html"><span class="page-title">Email Marketing</span><span class="page-path">email-marketing/index.html</span></a></div>
+        </div><div class="module-card">
+            <div class="module-card-header">
+                <span>Email Templates</span>
+                <span class="badge-count">21</span>
+            </div>
+            <div class="module-links"><a href="emails/admin_followup_report.html" class="page-link-item" data-search="email templates follow-up report - emails/admin_followup_report.html"><span class="page-title">Follow-up Report -</span><span class="page-path">emails/admin_followup_report.html</span></a>
+<a href="emails/all_task_report.html" class="page-link-item" data-search="email templates all task report emails/all_task_report.html"><span class="page-title">All Task Report</span><span class="page-path">emails/all_task_report.html</span></a>
+<a href="emails/attendance_rejected.html" class="page-link-item" data-search="email templates attendance rejected emails/attendance_rejected.html"><span class="page-title">Attendance Rejected</span><span class="page-path">emails/attendance_rejected.html</span></a>
+<a href="emails/calendar_events.html" class="page-link-item" data-search="email templates pending events + monthly summary emails/calendar_events.html"><span class="page-title">Pending Events + Monthly Summary</span><span class="page-path">emails/calendar_events.html</span></a>
+<a href="emails/calling_analytic_report.html" class="page-link-item" data-search="email templates calling analytic report emails/calling_analytic_report.html"><span class="page-title">Calling Analytic Report</span><span class="page-path">emails/calling_analytic_report.html</span></a>
+<a href="emails/followup_report.html" class="page-link-item" data-search="email templates followup report emails/followup_report.html"><span class="page-title">Followup Report</span><span class="page-path">emails/followup_report.html</span></a>
+<a href="emails/indiamart-lead-notification.html" class="page-link-item" data-search="email templates indiamart lead notification emails/indiamart-lead-notification.html"><span class="page-title">Indiamart Lead Notification</span><span class="page-path">emails/indiamart-lead-notification.html</span></a>
+<a href="emails/leave_application.html" class="page-link-item" data-search="email templates leave application emails/leave_application.html"><span class="page-title">Leave Application</span><span class="page-path">emails/leave_application.html</span></a>
+<a href="emails/leave_status.html" class="page-link-item" data-search="email templates leave status emails/leave_status.html"><span class="page-title">Leave Status</span><span class="page-path">emails/leave_status.html</span></a>
+<a href="emails/morning_attendance.html" class="page-link-item" data-search="email templates today&#x27;s attendance summary emails/morning_attendance.html"><span class="page-title">Today&#x27;s Attendance Summary</span><span class="page-path">emails/morning_attendance.html</span></a>
+<a href="emails/new_lead_notification.html" class="page-link-item" data-search="email templates new lead notification emails/new_lead_notification.html"><span class="page-title">New Lead Notification</span><span class="page-path">emails/new_lead_notification.html</span></a>
+<a href="emails/night_attendance.html" class="page-link-item" data-search="email templates today&#x27;s attendance summary emails/night_attendance.html"><span class="page-title">Today&#x27;s Attendance Summary</span><span class="page-path">emails/night_attendance.html</span></a>
+<a href="emails/password-reset-otp.html" class="page-link-item" data-search="email templates password reset otp emails/password-reset-otp.html"><span class="page-title">Password Reset OTP</span><span class="page-path">emails/password-reset-otp.html</span></a>
+<a href="emails/petty_cash_summary_report.html" class="page-link-item" data-search="email templates petty cash summary report emails/petty_cash_summary_report.html"><span class="page-title">Petty Cash Summary Report</span><span class="page-path">emails/petty_cash_summary_report.html</span></a>
+<a href="emails/self_task_report.html" class="page-link-item" data-search="email templates self task report emails/self_task_report.html"><span class="page-title">Self Task Report</span><span class="page-path">emails/self_task_report.html</span></a>
+<a href="emails/signal_pending_tasks_report.html" class="page-link-item" data-search="email templates signal pending tasks report emails/signal_pending_tasks_report.html"><span class="page-title">Signal Pending Tasks Report</span><span class="page-path">emails/signal_pending_tasks_report.html</span></a>
+<a href="emails/subscription_report.html" class="page-link-item" data-search="email templates subscription report emails/subscription_report.html"><span class="page-title">Subscription Report</span><span class="page-path">emails/subscription_report.html</span></a>
+<a href="emails/test_mail.html" class="page-link-item" data-search="email templates test mail emails/test_mail.html"><span class="page-title">Test Mail</span><span class="page-path">emails/test_mail.html</span></a>
+<a href="emails/whatsapp_inbox_report.html" class="page-link-item" data-search="email templates whatsapp inbox report emails/whatsapp_inbox_report.html"><span class="page-title">Whatsapp Inbox Report</span><span class="page-path">emails/whatsapp_inbox_report.html</span></a>
+<a href="emails/worklog_report_today.html" class="page-link-item" data-search="email templates worklog report today emails/worklog_report_today.html"><span class="page-title">Worklog Report Today</span><span class="page-path">emails/worklog_report_today.html</span></a>
+<a href="emails/worklog_report_yesterday.html" class="page-link-item" data-search="email templates worklog report yesterday emails/worklog_report_yesterday.html"><span class="page-title">Worklog Report Yesterday</span><span class="page-path">emails/worklog_report_yesterday.html</span></a></div>
+        </div><div class="module-card">
+            <div class="module-card-header">
+                <span>Employees &amp; Shifts</span>
+                <span class="badge-count">4</span>
+            </div>
+            <div class="module-links"><a href="employees/approvals.html" class="page-link-item" data-search="employees &amp; shifts employee approvals employees/approvals.html"><span class="page-title">Employee Approvals</span><span class="page-path">employees/approvals.html</span></a>
+<a href="employees/index.html" class="page-link-item" data-search="employees &amp; shifts employees employees/index.html"><span class="page-title">Employees</span><span class="page-path">employees/index.html</span></a>
+<a href="employees/shift_history.html" class="page-link-item" data-search="employees &amp; shifts workorio employees/shift_history.html"><span class="page-title">Workorio</span><span class="page-path">employees/shift_history.html</span></a>
+<a href="employees/shifts.html" class="page-link-item" data-search="employees &amp; shifts manage employee shifts employees/shifts.html"><span class="page-title">Manage Employee Shifts</span><span class="page-path">employees/shifts.html</span></a></div>
+        </div><div class="module-card">
+            <div class="module-card-header">
+                <span>Entry Type</span>
+                <span class="badge-count">3</span>
+            </div>
+            <div class="module-links"><a href="entry-type/create.html" class="page-link-item" data-search="entry type workorio entry-type/create.html"><span class="page-title">Workorio</span><span class="page-path">entry-type/create.html</span></a>
+<a href="entry-type/edit.html" class="page-link-item" data-search="entry type workorio entry-type/edit.html"><span class="page-title">Workorio</span><span class="page-path">entry-type/edit.html</span></a>
+<a href="entry-type/index.html" class="page-link-item" data-search="entry type entry types management entry-type/index.html"><span class="page-title">Entry Types Management</span><span class="page-path">entry-type/index.html</span></a></div>
+        </div><div class="module-card">
+            <div class="module-card-header">
+                <span>Errors</span>
+                <span class="badge-count">1</span>
+            </div>
+            <div class="module-links"><a href="errors/419.html" class="page-link-item" data-search="errors 419 - session expired errors/419.html"><span class="page-title">419 - Session Expired</span><span class="page-path">errors/419.html</span></a></div>
+        </div><div class="module-card">
+            <div class="module-card-header">
+                <span>Formbuilder</span>
+                <span class="badge-count">5</span>
+            </div>
+            <div class="module-links"><a href="formbuilder/config.html" class="page-link-item" data-search="formbuilder form database config formbuilder/config.html"><span class="page-title">Form Database Config</span><span class="page-path">formbuilder/config.html</span></a>
+<a href="formbuilder/embed.html" class="page-link-item" data-search="formbuilder  formbuilder/embed.html"><span class="page-title"></span><span class="page-path">formbuilder/embed.html</span></a>
+<a href="formbuilder/form.html" class="page-link-item" data-search="formbuilder form builder formbuilder/form.html"><span class="page-title">Form Builder</span><span class="page-path">formbuilder/form.html</span></a>
+<a href="formbuilder/index.html" class="page-link-item" data-search="formbuilder form builder formbuilder/index.html"><span class="page-title">Form Builder</span><span class="page-path">formbuilder/index.html</span></a>
+<a href="formbuilder/show.html" class="page-link-item" data-search="formbuilder workorio formbuilder/show.html"><span class="page-title">Workorio</span><span class="page-path">formbuilder/show.html</span></a></div>
+        </div><div class="module-card">
+            <div class="module-card-header">
+                <span>Holiday</span>
+                <span class="badge-count">1</span>
+            </div>
+            <div class="module-links"><a href="holiday/index.html" class="page-link-item" data-search="holiday holiday management holiday/index.html"><span class="page-title">Holiday Management</span><span class="page-path">holiday/index.html</span></a></div>
+        </div><div class="module-card">
+            <div class="module-card-header">
+                <span>Indiamart</span>
+                <span class="badge-count">2</span>
+            </div>
+            <div class="module-links"><a href="indiamart/index.html" class="page-link-item" data-search="indiamart external leads indiamart/index.html"><span class="page-title">External Leads</span><span class="page-path">indiamart/index.html</span></a>
+<a href="indiamart/junk.html" class="page-link-item" data-search="indiamart external junk leads indiamart/junk.html"><span class="page-title">External Junk Leads</span><span class="page-path">indiamart/junk.html</span></a></div>
+        </div><div class="module-card">
+            <div class="module-card-header">
+                <span>Leadgen</span>
+                <span class="badge-count">1</span>
+            </div>
+            <div class="module-links"><a href="leadgen/my.html" class="page-link-item" data-search="leadgen my gen leads leadgen/my.html"><span class="page-title">My Gen Leads</span><span class="page-path">leadgen/my.html</span></a></div>
+        </div><div class="module-card">
+            <div class="module-card-header">
+                <span>Leave</span>
+                <span class="badge-count">2</span>
+            </div>
+            <div class="module-links"><a href="leave/approvals.html" class="page-link-item" data-search="leave leave approvals leave/approvals.html"><span class="page-title">Leave Approvals</span><span class="page-path">leave/approvals.html</span></a>
+<a href="leave/index.html" class="page-link-item" data-search="leave leave management leave/index.html"><span class="page-title">Leave Management</span><span class="page-path">leave/index.html</span></a></div>
+        </div><div class="module-card">
+            <div class="module-card-header">
+                <span>Loans</span>
+                <span class="badge-count">4</span>
+            </div>
+            <div class="module-links"><a href="loans/admin_index.html" class="page-link-item" data-search="loans financial request approval loans/admin_index.html"><span class="page-title">Financial Request Approval</span><span class="page-path">loans/admin_index.html</span></a>
+<a href="loans/index.html" class="page-link-item" data-search="loans my financial requests loans/index.html"><span class="page-title">My Financial Requests</span><span class="page-path">loans/index.html</span></a>
+<a href="loans/manage_index.html" class="page-link-item" data-search="loans manage financial requests (admin) loans/manage_index.html"><span class="page-title">Manage Financial Requests (Admin)</span><span class="page-path">loans/manage_index.html</span></a>
+<a href="loans/manage_installments.html" class="page-link-item" data-search="loans loan installments schedule loans/manage_installments.html"><span class="page-title">Loan Installments Schedule</span><span class="page-path">loans/manage_installments.html</span></a></div>
+        </div><div class="module-card">
+            <div class="module-card-header">
+                <span>Master Setup</span>
+                <span class="badge-count">8</span>
+            </div>
+            <div class="module-links"><a href="master/branches.html" class="page-link-item" data-search="master setup branches master/branches.html"><span class="page-title">Branches</span><span class="page-path">master/branches.html</span></a>
+<a href="master/countries.html" class="page-link-item" data-search="master setup countries master/countries.html"><span class="page-title">Countries</span><span class="page-path">master/countries.html</span></a>
+<a href="master/departments.html" class="page-link-item" data-search="master setup departments master/departments.html"><span class="page-title">Departments</span><span class="page-path">master/departments.html</span></a>
+<a href="master/designations.html" class="page-link-item" data-search="master setup designations master/designations.html"><span class="page-title">Designations</span><span class="page-path">master/designations.html</span></a>
+<a href="master/employment-types.html" class="page-link-item" data-search="master setup employment types master/employment-types.html"><span class="page-title">Employment Types</span><span class="page-path">master/employment-types.html</span></a>
+<a href="master/late_reasons.html" class="page-link-item" data-search="master setup late reasons master/late_reasons.html"><span class="page-title">Late Reasons</span><span class="page-path">master/late_reasons.html</span></a>
+<a href="master/leave-rules.html" class="page-link-item" data-search="master setup configure leave rules master/leave-rules.html"><span class="page-title">Configure Leave Rules</span><span class="page-path">master/leave-rules.html</span></a>
+<a href="master/shifts.html" class="page-link-item" data-search="master setup shifts master/shifts.html"><span class="page-title">Shifts</span><span class="page-path">master/shifts.html</span></a></div>
+        </div><div class="module-card">
+            <div class="module-card-header">
+                <span>Module</span>
+                <span class="badge-count">1</span>
+            </div>
+            <div class="module-links"><a href="module/index.html" class="page-link-item" data-search="module module management module/index.html"><span class="page-title">Module Management</span><span class="page-path">module/index.html</span></a></div>
+        </div><div class="module-card">
+            <div class="module-card-header">
+                <span>Payment Followup</span>
+                <span class="badge-count">1</span>
+            </div>
+            <div class="module-links"><a href="payment-followup/details.html" class="page-link-item" data-search="payment followup payment followup details payment-followup/details.html"><span class="page-title">Payment Followup Details</span><span class="page-path">payment-followup/details.html</span></a></div>
+        </div><div class="module-card">
+            <div class="module-card-header">
+                <span>Payroll &amp; Payslips</span>
+                <span class="badge-count">12</span>
+            </div>
+            <div class="module-links"><a href="payroll/approvals.html" class="page-link-item" data-search="payroll &amp; payslips payroll approvals payroll/approvals.html"><span class="page-title">Payroll Approvals</span><span class="page-path">payroll/approvals.html</span></a>
+<a href="payroll/attendance_review.html" class="page-link-item" data-search="payroll &amp; payslips monthly attendance review payroll/attendance_review.html"><span class="page-title">Monthly Attendance Review</span><span class="page-path">payroll/attendance_review.html</span></a>
+<a href="payroll/components.html" class="page-link-item" data-search="payroll &amp; payslips salary components payroll/components.html"><span class="page-title">Salary Components</span><span class="page-path">payroll/components.html</span></a>
+<a href="payroll/exemptions.html" class="page-link-item" data-search="payroll &amp; payslips payroll exemptions payroll/exemptions.html"><span class="page-title">Payroll Exemptions</span><span class="page-path">payroll/exemptions.html</span></a>
+<a href="payroll/pdf/payslip.html" class="page-link-item" data-search="payroll &amp; payslips payslip - payroll/pdf/payslip.html"><span class="page-title">Payslip -</span><span class="page-path">payroll/pdf/payslip.html</span></a>
+<a href="payroll/pdf/report.html" class="page-link-item" data-search="payroll &amp; payslips payroll report payroll/pdf/report.html"><span class="page-title">Payroll Report</span><span class="page-path">payroll/pdf/report.html</span></a>
+<a href="payroll/process.html" class="page-link-item" data-search="payroll &amp; payslips payroll processing payroll/process.html"><span class="page-title">Payroll Processing</span><span class="page-path">payroll/process.html</span></a>
+<a href="payroll/report.html" class="page-link-item" data-search="payroll &amp; payslips salary report payroll/report.html"><span class="page-title">Salary Report</span><span class="page-path">payroll/report.html</span></a>
+<a href="payroll/settings.html" class="page-link-item" data-search="payroll &amp; payslips payroll settings payroll/settings.html"><span class="page-title">Payroll Settings</span><span class="page-path">payroll/settings.html</span></a>
+<a href="payroll/show.html" class="page-link-item" data-search="payroll &amp; payslips payroll details payroll/show.html"><span class="page-title">Payroll Details</span><span class="page-path">payroll/show.html</span></a>
+<a href="payroll/statutory.html" class="page-link-item" data-search="payroll &amp; payslips statutory rules payroll/statutory.html"><span class="page-title">Statutory Rules</span><span class="page-path">payroll/statutory.html</span></a>
+<a href="payroll/structures.html" class="page-link-item" data-search="payroll &amp; payslips salary structures payroll/structures.html"><span class="page-title">Salary Structures</span><span class="page-path">payroll/structures.html</span></a></div>
+        </div><div class="module-card">
+            <div class="module-card-header">
+                <span>Pettycash</span>
+                <span class="badge-count">6</span>
+            </div>
+            <div class="module-links"><a href="pettycash/approvals.html" class="page-link-item" data-search="pettycash petty cash approvals pettycash/approvals.html"><span class="page-title">Petty Cash Approvals</span><span class="page-path">pettycash/approvals.html</span></a>
+<a href="pettycash/department-expenses.html" class="page-link-item" data-search="pettycash workorio pettycash/department-expenses.html"><span class="page-title">Workorio</span><span class="page-path">pettycash/department-expenses.html</span></a>
+<a href="pettycash/department-opening-balances.html" class="page-link-item" data-search="pettycash workorio pettycash/department-opening-balances.html"><span class="page-title">Workorio</span><span class="page-path">pettycash/department-opening-balances.html</span></a>
+<a href="pettycash/department-summary.html" class="page-link-item" data-search="pettycash wallet summary pettycash/department-summary.html"><span class="page-title">Wallet Summary</span><span class="page-path">pettycash/department-summary.html</span></a>
+<a href="pettycash/index.html" class="page-link-item" data-search="pettycash petty cash pettycash/index.html"><span class="page-title">Petty Cash</span><span class="page-path">pettycash/index.html</span></a>
+<a href="pettycash/pdf.html" class="page-link-item" data-search="pettycash  pettycash/pdf.html"><span class="page-title"></span><span class="page-path">pettycash/pdf.html</span></a></div>
+        </div><div class="module-card">
+            <div class="module-card-header">
+                <span>Places</span>
+                <span class="badge-count">1</span>
+            </div>
+            <div class="module-links"><a href="places/index.html" class="page-link-item" data-search="places places places/index.html"><span class="page-title">Places</span><span class="page-path">places/index.html</span></a></div>
+        </div><div class="module-card">
+            <div class="module-card-header">
+                <span>Profile</span>
+                <span class="badge-count">2</span>
+            </div>
+            <div class="module-links"><a href="profile/change-password.html" class="page-link-item" data-search="profile change password profile/change-password.html"><span class="page-title">Change Password</span><span class="page-path">profile/change-password.html</span></a>
+<a href="profile/index.html" class="page-link-item" data-search="profile my profile profile/index.html"><span class="page-title">My Profile</span><span class="page-path">profile/index.html</span></a></div>
+        </div><div class="module-card">
+            <div class="module-card-header">
+                <span>Project</span>
+                <span class="badge-count">1</span>
+            </div>
+            <div class="module-links"><a href="project/index.html" class="page-link-item" data-search="project project services management project/index.html"><span class="page-title">Project Services Management</span><span class="page-path">project/index.html</span></a></div>
+        </div><div class="module-card">
+            <div class="module-card-header">
+                <span>Projects</span>
+                <span class="badge-count">2</span>
+            </div>
+            <div class="module-links"><a href="projects/project-details.html" class="page-link-item" data-search="projects workorio projects/project-details.html"><span class="page-title">Workorio</span><span class="page-path">projects/project-details.html</span></a>
+<a href="projects/project-tracking.html" class="page-link-item" data-search="projects project tracking projects/project-tracking.html"><span class="page-title">Project Tracking</span><span class="page-path">projects/project-tracking.html</span></a></div>
+        </div><div class="module-card">
+            <div class="module-card-header">
+                <span>Quotations &amp; Templates</span>
+                <span class="badge-count">5</span>
+            </div>
+            <div class="module-links"><a href="quotation/create.html" class="page-link-item" data-search="quotations &amp; templates create quotation quotation/create.html"><span class="page-title">Create Quotation</span><span class="page-path">quotation/create.html</span></a>
+<a href="quotation/index.html" class="page-link-item" data-search="quotations &amp; templates quotations quotation/index.html"><span class="page-title">Quotations</span><span class="page-path">quotation/index.html</span></a>
+<a href="quotation/setup.html" class="page-link-item" data-search="quotations &amp; templates quotation setup quotation/setup.html"><span class="page-title">Quotation Setup</span><span class="page-path">quotation/setup.html</span></a>
+<a href="quotation/templates/triserv.html" class="page-link-item" data-search="quotations &amp; templates triserv360 | quotation quotation/templates/triserv.html"><span class="page-title">Triserv360 | Quotation</span><span class="page-path">quotation/templates/triserv.html</span></a>
+<a href="quotation/templates/uniqueac.html" class="page-link-item" data-search="quotations &amp; templates unique air conditioning | quotation quotation/templates/uniqueac.html"><span class="page-title">Unique Air Conditioning | Quotation</span><span class="page-path">quotation/templates/uniqueac.html</span></a></div>
+        </div><div class="module-card">
+            <div class="module-card-header">
+                <span>Role Master</span>
+                <span class="badge-count">1</span>
+            </div>
+            <div class="module-links"><a href="role-master/index.html" class="page-link-item" data-search="role master role master role-master/index.html"><span class="page-title">Role Master</span><span class="page-path">role-master/index.html</span></a></div>
+        </div><div class="module-card">
+            <div class="module-card-header">
+                <span>Salary Advances</span>
+                <span class="badge-count">3</span>
+            </div>
+            <div class="module-links"><a href="salary_advances/admin_index.html" class="page-link-item" data-search="salary advances advance approvals salary_advances/admin_index.html"><span class="page-title">Advance Approvals</span><span class="page-path">salary_advances/admin_index.html</span></a>
+<a href="salary_advances/index.html" class="page-link-item" data-search="salary advances my salary advances salary_advances/index.html"><span class="page-title">My Salary Advances</span><span class="page-path">salary_advances/index.html</span></a>
+<a href="salary_advances/manage_index.html" class="page-link-item" data-search="salary advances manage salary advances salary_advances/manage_index.html"><span class="page-title">Manage Salary Advances</span><span class="page-path">salary_advances/manage_index.html</span></a></div>
+        </div><div class="module-card">
+            <div class="module-card-header">
+                <span>Sales Analytics</span>
+                <span class="badge-count">1</span>
+            </div>
+            <div class="module-links"><a href="sales-analytics/index.html" class="page-link-item" data-search="sales analytics sales analytics dashboard sales-analytics/index.html"><span class="page-title">Sales Analytics Dashboard</span><span class="page-path">sales-analytics/index.html</span></a></div>
+        </div><div class="module-card">
+            <div class="module-card-header">
+                <span>Setup</span>
+                <span class="badge-count">3</span>
+            </div>
+            <div class="module-links"><a href="setup/ai_scheduler.html" class="page-link-item" data-search="setup ai scheduler setup setup/ai_scheduler.html"><span class="page-title">AI Scheduler Setup</span><span class="page-path">setup/ai_scheduler.html</span></a>
+<a href="setup/posting_log/index.html" class="page-link-item" data-search="setup posting log setup/posting_log/index.html"><span class="page-title">Posting Log</span><span class="page-path">setup/posting_log/index.html</span></a>
+<a href="setup/whatsapp-template.html" class="page-link-item" data-search="setup whatsapp template management setup/whatsapp-template.html"><span class="page-title">Whatsapp Template Management</span><span class="page-path">setup/whatsapp-template.html</span></a></div>
+        </div><div class="module-card">
+            <div class="module-card-header">
+                <span>Social Media Calendar</span>
+                <span class="badge-count">12</span>
+            </div>
+            <div class="module-links"><a href="calendar/client-event-links/clients.html" class="page-link-item" data-search="social media calendar client-event links calendar/client-event-links/clients.html"><span class="page-title">Client-Event Links</span><span class="page-path">calendar/client-event-links/clients.html</span></a>
+<a href="calendar/client-event-links/events.html" class="page-link-item" data-search="social media calendar client-event links calendar/client-event-links/events.html"><span class="page-title">Client-Event Links</span><span class="page-path">calendar/client-event-links/events.html</span></a>
+<a href="calendar/client-social.html" class="page-link-item" data-search="social media calendar client social handles calendar/client-social.html"><span class="page-title">Client Social Handles</span><span class="page-path">calendar/client-social.html</span></a>
+<a href="calendar/clients.html" class="page-link-item" data-search="social media calendar calendar clients calendar/clients.html"><span class="page-title">Calendar Clients</span><span class="page-path">calendar/clients.html</span></a>
+<a href="calendar/common-events.html" class="page-link-item" data-search="social media calendar common events calendar/common-events.html"><span class="page-title">Common Events</span><span class="page-path">calendar/common-events.html</span></a>
+<a href="calendar/event-client.html" class="page-link-item" data-search="social media calendar event client links calendar/event-client.html"><span class="page-title">Event Client Links</span><span class="page-path">calendar/event-client.html</span></a>
+<a href="calendar/events.html" class="page-link-item" data-search="social media calendar calendar events calendar/events.html"><span class="page-title">Calendar Events</span><span class="page-path">calendar/events.html</span></a>
+<a href="calendar/index.html" class="page-link-item" data-search="social media calendar calendar calendar/index.html"><span class="page-title">Calendar</span><span class="page-path">calendar/index.html</span></a>
+<a href="calendar/missed-reasons.html" class="page-link-item" data-search="social media calendar missed reasons calendar/missed-reasons.html"><span class="page-title">Missed Reasons</span><span class="page-path">calendar/missed-reasons.html</span></a>
+<a href="calendar/social.html" class="page-link-item" data-search="social media calendar calendar social handles calendar/social.html"><span class="page-title">Calendar Social Handles</span><span class="page-path">calendar/social.html</span></a>
+<a href="calendar/status-checklist.html" class="page-link-item" data-search="social media calendar status-checklist links calendar/status-checklist.html"><span class="page-title">Status-Checklist Links</span><span class="page-path">calendar/status-checklist.html</span></a>
+<a href="calendar/status.html" class="page-link-item" data-search="social media calendar calendar status calendar/status.html"><span class="page-title">Calendar Status</span><span class="page-path">calendar/status.html</span></a></div>
+        </div><div class="module-card">
+            <div class="module-card-header">
+                <span>Software Setup</span>
+                <span class="badge-count">16</span>
+            </div>
+            <div class="module-links"><a href="software-setup/ai-settings/index.html" class="page-link-item" data-search="software setup ai api settings software-setup/ai-settings/index.html"><span class="page-title">AI API Settings</span><span class="page-path">software-setup/ai-settings/index.html</span></a>
+<a href="software-setup/asset-category/fields.html" class="page-link-item" data-search="software setup manage category fields software-setup/asset-category/fields.html"><span class="page-title">Manage Category Fields</span><span class="page-path">software-setup/asset-category/fields.html</span></a>
+<a href="software-setup/asset-category/index.html" class="page-link-item" data-search="software setup asset categories software-setup/asset-category/index.html"><span class="page-title">Asset Categories</span><span class="page-path">software-setup/asset-category/index.html</span></a>
+<a href="software-setup/asset-status/index.html" class="page-link-item" data-search="software setup asset statuses software-setup/asset-status/index.html"><span class="page-title">Asset Statuses</span><span class="page-path">software-setup/asset-status/index.html</span></a>
+<a href="software-setup/asset-type/index.html" class="page-link-item" data-search="software setup asset types software-setup/asset-type/index.html"><span class="page-title">Asset Types</span><span class="page-path">software-setup/asset-type/index.html</span></a>
+<a href="software-setup/assets/index.html" class="page-link-item" data-search="software setup open assets software-setup/assets/index.html"><span class="page-title">Open Assets</span><span class="page-path">software-setup/assets/index.html</span></a>
+<a href="software-setup/email-alerts/index.html" class="page-link-item" data-search="software setup email alerts &amp; recipient mapping software-setup/email-alerts/index.html"><span class="page-title">Email Alerts &amp; Recipient Mapping</span><span class="page-path">software-setup/email-alerts/index.html</span></a>
+<a href="software-setup/email-alerts/logs-table.html" class="page-link-item" data-search="software setup logs table software-setup/email-alerts/logs-table.html"><span class="page-title">Logs Table</span><span class="page-path">software-setup/email-alerts/logs-table.html</span></a>
+<a href="software-setup/email-alerts/logs.html" class="page-link-item" data-search="software setup email delivery logs software-setup/email-alerts/logs.html"><span class="page-title">Email Delivery Logs</span><span class="page-path">software-setup/email-alerts/logs.html</span></a>
+<a href="software-setup/email-alerts/matrix-table.html" class="page-link-item" data-search="software setup matrix table software-setup/email-alerts/matrix-table.html"><span class="page-title">Matrix Table</span><span class="page-path">software-setup/email-alerts/matrix-table.html</span></a>
+<a href="software-setup/indiamart-settings/index.html" class="page-link-item" data-search="software setup indiamart push api settings software-setup/indiamart-settings/index.html"><span class="page-title">IndiaMART Push API Settings</span><span class="page-path">software-setup/indiamart-settings/index.html</span></a>
+<a href="software-setup/leave-type/index.html" class="page-link-item" data-search="software setup leave types software-setup/leave-type/index.html"><span class="page-title">Leave Types</span><span class="page-path">software-setup/leave-type/index.html</span></a>
+<a href="software-setup/map-settings/index.html" class="page-link-item" data-search="software setup map api setting software-setup/map-settings/index.html"><span class="page-title">Map API Setting</span><span class="page-path">software-setup/map-settings/index.html</span></a>
+<a href="software-setup/msg91-settings/index.html" class="page-link-item" data-search="software setup whatsapp msg91 settings software-setup/msg91-settings/index.html"><span class="page-title">WhatsApp MSG91 Settings</span><span class="page-path">software-setup/msg91-settings/index.html</span></a>
+<a href="software-setup/notifications/index.html" class="page-link-item" data-search="software setup send notifications software-setup/notifications/index.html"><span class="page-title">Send Notifications</span><span class="page-path">software-setup/notifications/index.html</span></a>
+<a href="software-setup/supplier/index.html" class="page-link-item" data-search="software setup suppliers software-setup/supplier/index.html"><span class="page-title">Suppliers</span><span class="page-path">software-setup/supplier/index.html</span></a></div>
+        </div><div class="module-card">
+            <div class="module-card-header">
+                <span>Subscription</span>
+                <span class="badge-count">3</span>
+            </div>
+            <div class="module-links"><a href="subscription/customer_subscriptions.html" class="page-link-item" data-search="subscription subscriptions subscription/customer_subscriptions.html"><span class="page-title">Subscriptions</span><span class="page-path">subscription/customer_subscriptions.html</span></a>
+<a href="subscription/history.html" class="page-link-item" data-search="subscription subscription history subscription/history.html"><span class="page-title">Subscription History</span><span class="page-path">subscription/history.html</span></a>
+<a href="subscription/index.html" class="page-link-item" data-search="subscription subscription customers subscription/index.html"><span class="page-title">Subscription Customers</span><span class="page-path">subscription/index.html</span></a></div>
+        </div><div class="module-card">
+            <div class="module-card-header">
+                <span>Superadmin</span>
+                <span class="badge-count">1</span>
+            </div>
+            <div class="module-links"><a href="superadmin/dashboard.html" class="page-link-item" data-search="superadmin super admin dashboard superadmin/dashboard.html"><span class="page-title">Super Admin Dashboard</span><span class="page-path">superadmin/dashboard.html</span></a></div>
+        </div><div class="module-card">
+            <div class="module-card-header">
+                <span>Task Status</span>
+                <span class="badge-count">1</span>
+            </div>
+            <div class="module-links"><a href="task-status/index.html" class="page-link-item" data-search="task status task status task-status/index.html"><span class="page-title">Task Status</span><span class="page-path">task-status/index.html</span></a></div>
+        </div><div class="module-card">
+            <div class="module-card-header">
+                <span>Tele Calling</span>
+                <span class="badge-count">15</span>
+            </div>
+            <div class="module-links"><a href="calling/all.html" class="page-link-item" data-search="tele calling all calls calling/all.html"><span class="page-title">All Calls</span><span class="page-path">calling/all.html</span></a>
+<a href="calling/analytics.html" class="page-link-item" data-search="tele calling calling analytics calling/analytics.html"><span class="page-title">Calling Analytics</span><span class="page-path">calling/analytics.html</span></a>
+<a href="calling/assigned.html" class="page-link-item" data-search="tele calling assigned calls (calls assigned by me) calling/assigned.html"><span class="page-title">Assigned Calls (Calls Assigned by Me)</span><span class="page-path">calling/assigned.html</span></a>
+<a href="calling/callingtype.html" class="page-link-item" data-search="tele calling calling types management calling/callingtype.html"><span class="page-title">Calling Types Management</span><span class="page-path">calling/callingtype.html</span></a>
+<a href="calling/converted.html" class="page-link-item" data-search="tele calling converted calls calling/converted.html"><span class="page-title">Converted Calls</span><span class="page-path">calling/converted.html</span></a>
+<a href="calling/index.html" class="page-link-item" data-search="tele calling campaign master calling/index.html"><span class="page-title">Campaign Master</span><span class="page-path">calling/index.html</span></a>
+<a href="calling/junk.html" class="page-link-item" data-search="tele calling junk calling calling/junk.html"><span class="page-title">Junk Calling</span><span class="page-path">calling/junk.html</span></a>
+<a href="calling/list/create.html" class="page-link-item" data-search="tele calling import new list calling/list/create.html"><span class="page-title">Import New List</span><span class="page-path">calling/list/create.html</span></a>
+<a href="calling/list/index.html" class="page-link-item" data-search="tele calling lead lists calling/list/index.html"><span class="page-title">Lead Lists</span><span class="page-path">calling/list/index.html</span></a>
+<a href="calling/lock.html" class="page-link-item" data-search="tele calling lock calling calling/lock.html"><span class="page-title">Lock calling</span><span class="page-path">calling/lock.html</span></a>
+<a href="calling/mycalling.html" class="page-link-item" data-search="tele calling my calls (calls assigned to me) calling/mycalling.html"><span class="page-title">My Calls (Calls Assigned to Me)</span><span class="page-path">calling/mycalling.html</span></a>
+<a href="calling/remarks.html" class="page-link-item" data-search="tele calling lead remarks calling/remarks.html"><span class="page-title">Lead Remarks</span><span class="page-path">calling/remarks.html</span></a>
+<a href="calling/status_table.html" class="page-link-item" data-search="tele calling workorio calling/status_table.html"><span class="page-title">Workorio</span><span class="page-path">calling/status_table.html</span></a>
+<a href="calling/team.html" class="page-link-item" data-search="tele calling team calling calling/team.html"><span class="page-title">Team Calling</span><span class="page-path">calling/team.html</span></a>
+<a href="calling/todayscalling.html" class="page-link-item" data-search="tele calling workorio calling/todayscalling.html"><span class="page-title">Workorio</span><span class="page-path">calling/todayscalling.html</span></a></div>
+        </div><div class="module-card">
+            <div class="module-card-header">
+                <span>Timesheet &amp; Tasks</span>
+                <span class="badge-count">11</span>
+            </div>
+            <div class="module-links"><a href="worklog/ai-task-logs.html" class="page-link-item" data-search="timesheet &amp; tasks ai task logs worklog/ai-task-logs.html"><span class="page-title">AI Task Logs</span><span class="page-path">worklog/ai-task-logs.html</span></a>
+<a href="worklog/all-tasks.html" class="page-link-item" data-search="timesheet &amp; tasks all tasks worklog/all-tasks.html"><span class="page-title">All Tasks</span><span class="page-path">worklog/all-tasks.html</span></a>
+<a href="worklog/approvals.html" class="page-link-item" data-search="timesheet &amp; tasks worklog approvals worklog/approvals.html"><span class="page-title">Worklog Approvals</span><span class="page-path">worklog/approvals.html</span></a>
+<a href="worklog/history.html" class="page-link-item" data-search="timesheet &amp; tasks worklog history worklog/history.html"><span class="page-title">Worklog History</span><span class="page-path">worklog/history.html</span></a>
+<a href="worklog/index.html" class="page-link-item" data-search="timesheet &amp; tasks timesheet worklog/index.html"><span class="page-title">Timesheet</span><span class="page-path">worklog/index.html</span></a>
+<a href="worklog/missing-summary.html" class="page-link-item" data-search="timesheet &amp; tasks missing worklog summary worklog/missing-summary.html"><span class="page-title">Missing Worklog Summary</span><span class="page-path">worklog/missing-summary.html</span></a>
+<a href="worklog/my-tasks.html" class="page-link-item" data-search="timesheet &amp; tasks my tasks worklog/my-tasks.html"><span class="page-title">My Tasks</span><span class="page-path">worklog/my-tasks.html</span></a>
+<a href="worklog/report.html" class="page-link-item" data-search="timesheet &amp; tasks workorio worklog/report.html"><span class="page-title">Workorio</span><span class="page-path">worklog/report.html</span></a>
+<a href="worklog/signal-task.html" class="page-link-item" data-search="timesheet &amp; tasks signal tasks worklog/signal-task.html"><span class="page-title">Signal Tasks</span><span class="page-path">worklog/signal-task.html</span></a>
+<a href="worklog/task.html" class="page-link-item" data-search="timesheet &amp; tasks my created tasks worklog/task.html"><span class="page-title">My Created Tasks</span><span class="page-path">worklog/task.html</span></a>
+<a href="worklog/user-report.html" class="page-link-item" data-search="timesheet &amp; tasks workorio worklog/user-report.html"><span class="page-title">Workorio</span><span class="page-path">worklog/user-report.html</span></a></div>
+        </div><div class="module-card">
+            <div class="module-card-header">
+                <span>Tracking</span>
+                <span class="badge-count">2</span>
+            </div>
+            <div class="module-links"><a href="tracking/index.html" class="page-link-item" data-search="tracking employee live tracking tracking/index.html"><span class="page-title">Employee Live Tracking</span><span class="page-path">tracking/index.html</span></a>
+<a href="tracking/report.html" class="page-link-item" data-search="tracking workorio tracking/report.html"><span class="page-title">Workorio</span><span class="page-path">tracking/report.html</span></a></div>
+        </div><div class="module-card">
+            <div class="module-card-header">
+                <span>UI Components</span>
+                <span class="badge-count">2</span>
+            </div>
+            <div class="module-links"><a href="components/filter-panel.html" class="page-link-item" data-search="ui components filter panel components/filter-panel.html"><span class="page-title">Filter Panel</span><span class="page-path">components/filter-panel.html</span></a>
+<a href="components/form-builder.html" class="page-link-item" data-search="ui components form builder components/form-builder.html"><span class="page-title">Form Builder</span><span class="page-path">components/form-builder.html</span></a></div>
+        </div><div class="module-card">
+            <div class="module-card-header">
+                <span>UI Modals &amp; Partials</span>
+                <span class="badge-count">4</span>
+            </div>
+            <div class="module-links"><a href="partials/add-lead-modal.html" class="page-link-item" data-search="ui modals &amp; partials add lead modal partials/add-lead-modal.html"><span class="page-title">Add Lead Modal</span><span class="page-path">partials/add-lead-modal.html</span></a>
+<a href="partials/calling-details-modal.html" class="page-link-item" data-search="ui modals &amp; partials calling details modal partials/calling-details-modal.html"><span class="page-title">Calling Details Modal</span><span class="page-path">partials/calling-details-modal.html</span></a>
+<a href="partials/filtertable.html" class="page-link-item" data-search="ui modals &amp; partials filtertable partials/filtertable.html"><span class="page-title">Filtertable</span><span class="page-path">partials/filtertable.html</span></a>
+<a href="partials/remarks-modal.html" class="page-link-item" data-search="ui modals &amp; partials remarks modal partials/remarks-modal.html"><span class="page-title">Remarks Modal</span><span class="page-path">partials/remarks-modal.html</span></a></div>
+        </div><div class="module-card">
+            <div class="module-card-header">
+                <span>WhatsApp Campaigns</span>
+                <span class="badge-count">3</span>
+            </div>
+            <div class="module-links"><a href="whatsapp_campaigns/index.html" class="page-link-item" data-search="whatsapp campaigns whatsapp campaigns whatsapp_campaigns/index.html"><span class="page-title">WhatsApp Campaigns</span><span class="page-path">whatsapp_campaigns/index.html</span></a>
+<a href="whatsapp_campaigns/report.html" class="page-link-item" data-search="whatsapp campaigns workorio whatsapp_campaigns/report.html"><span class="page-title">Workorio</span><span class="page-path">whatsapp_campaigns/report.html</span></a>
+<a href="whatsapp_campaigns/show.html" class="page-link-item" data-search="whatsapp campaigns campaign details whatsapp_campaigns/show.html"><span class="page-title">Campaign Details</span><span class="page-path">whatsapp_campaigns/show.html</span></a></div>
+        </div><div class="module-card">
+            <div class="module-card-header">
+                <span>WhatsApp Inbox</span>
+                <span class="badge-count">1</span>
+            </div>
+            <div class="module-links"><a href="whatsapp_inbox/index.html" class="page-link-item" data-search="whatsapp inbox whatsapp inbox whatsapp_inbox/index.html"><span class="page-title">WhatsApp Inbox</span><span class="page-path">whatsapp_inbox/index.html</span></a></div>
+        </div><div class="module-card">
+            <div class="module-card-header">
+                <span>WhatsApp Templates</span>
+                <span class="badge-count">1</span>
+            </div>
+            <div class="module-links"><a href="whatsapp_templates/index.html" class="page-link-item" data-search="whatsapp templates whatsapp templates whatsapp_templates/index.html"><span class="page-title">WhatsApp Templates</span><span class="page-path">whatsapp_templates/index.html</span></a></div>
+        </div><div class="module-card">
+            <div class="module-card-header">
+                <span>Workflow</span>
+                <span class="badge-count">3</span>
+            </div>
+            <div class="module-links"><a href="workflow/dependencies/index.html" class="page-link-item" data-search="workflow workflow dependencies workflow/dependencies/index.html"><span class="page-title">Workflow Dependencies</span><span class="page-path">workflow/dependencies/index.html</span></a>
+<a href="workflow/templates/index.html" class="page-link-item" data-search="workflow workflow templates workflow/templates/index.html"><span class="page-title">Workflow Templates</span><span class="page-path">workflow/templates/index.html</span></a>
+<a href="workflow/templates/show.html" class="page-link-item" data-search="workflow workflow template tasks workflow/templates/show.html"><span class="page-title">Workflow Template Tasks</span><span class="page-path">workflow/templates/show.html</span></a></div>
+        </div>
+    </div>
+    <script>
+        document.getElementById('searchPages').addEventListener('input', function(e) {
+            const q = e.target.value.trim().toLowerCase();
+            document.querySelectorAll('.module-card').forEach(card => {
+                let visible = 0;
+                card.querySelectorAll('.page-link-item').forEach(a => {
+                    const match = !q || a.dataset.search.includes(q);
+                    a.style.display = match ? 'flex' : 'none';
+                    if (match) visible++;
+                });
+                card.style.display = visible > 0 ? 'flex' : 'none';
+            });
+        });
+    </script>
+</body>
+</html>

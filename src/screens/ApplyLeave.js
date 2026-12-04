@@ -7,6 +7,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { fetchLeaveTypes, fetchLeaveHistory, applyLeave, clearLeaveMessages, cancelLeave } from '../store/slices/leaveSlice';
 import { useFocusEffect } from '@react-navigation/native';
 import { styles, COLORS } from '../css/ApplyLeaveStyles';
+import { GlassBackground } from '../components/ui';
 
 const ApplyLeave = ({ navigation }) => {
     const dispatch = useDispatch();
@@ -435,23 +436,43 @@ const ApplyLeave = ({ navigation }) => {
     };
 
     return (
-        <View style={styles.container}>
+        <GlassBackground>
             <Header title="Leave Management" />
 
-            {/* Tabs */}
-            <View style={styles.tabContainer}>
-                <TouchableOpacity
-                    style={[styles.tab, activeTab === 'apply' && styles.activeTab]}
-                    onPress={() => setActiveTab('apply')}
-                >
-                    <Text style={[styles.tabText, activeTab === 'apply' && styles.activeTabText]}>New Request</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                    style={[styles.tab, activeTab === 'history' && styles.activeTab]}
-                    onPress={() => setActiveTab('history')}
-                >
-                    <Text style={[styles.tabText, activeTab === 'history' && styles.activeTabText]}>History</Text>
-                </TouchableOpacity>
+            {/* Frosted Glass Tabs */}
+            <View style={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4 }}>
+                <View style={{ flexDirection: 'row', backgroundColor: 'rgba(255,255,255,0.65)', padding: 4, borderRadius: 16, borderWidth: 1, borderColor: 'rgba(255,255,255,0.85)' }}>
+                    <TouchableOpacity
+                        style={{
+                            flex: 1,
+                            paddingVertical: 10,
+                            borderRadius: 12,
+                            alignItems: 'center',
+                            backgroundColor: activeTab === 'apply' ? '#FFFFFF' : 'transparent',
+                            elevation: activeTab === 'apply' ? 1 : 0,
+                        }}
+                        onPress={() => setActiveTab('apply')}
+                    >
+                        <Text style={{ fontSize: 13, fontWeight: '600', color: activeTab === 'apply' ? '#434AFA' : '#71717A' }}>
+                            New Request
+                        </Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                        style={{
+                            flex: 1,
+                            paddingVertical: 10,
+                            borderRadius: 12,
+                            alignItems: 'center',
+                            backgroundColor: activeTab === 'history' ? '#FFFFFF' : 'transparent',
+                            elevation: activeTab === 'history' ? 1 : 0,
+                        }}
+                        onPress={() => setActiveTab('history')}
+                    >
+                        <Text style={{ fontSize: 13, fontWeight: '600', color: activeTab === 'history' ? '#434AFA' : '#71717A' }}>
+                            History
+                        </Text>
+                    </TouchableOpacity>
+                </View>
             </View>
 
             {activeTab === 'apply' ? (
@@ -718,7 +739,7 @@ const ApplyLeave = ({ navigation }) => {
 
             {/* Custom Calendar Modal */}
             {renderCustomCalendar()}
-        </View>
+        </GlassBackground>
     );
 };
 

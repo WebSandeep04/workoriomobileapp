@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import {
     View, Text, StyleSheet, FlatList, TouchableOpacity,
-    ActivityIndicator, ScrollView, RefreshControl, Modal, TextInput, Alert
+    ActivityIndicator, ScrollView, RefreshControl, Modal, TextInput, Alert, StatusBar
 } from 'react-native';
 import { useDispatch, useSelector } from 'react-redux';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import FontAwesome from 'react-native-vector-icons/FontAwesome';
 import Header from '../components/Header';
+import { GlassBackground } from '../components/ui';
 import {
     fetchPendingApprovals,
     approveWorklog,
@@ -282,26 +283,35 @@ const WorklogApprovalsScreen = () => {
         );
     };
 
-    return (
-        <View style={styles.screenWrapper}>
-            <Header title="Timesheet Approvals" />
+    const filteredApprovals = getFilteredApprovals();
 
-            {/* Full-Width Search Filter Bar */}
-            <View style={styles.utilityDockBar}>
-                <View style={styles.searchFormDock}>
-                    <Ionicons name="search" size={16} color="#94A3B8" style={{ marginRight: 6 }} />
-                    <TextInput
-                        style={styles.textInputControl}
-                        placeholder="Search Team Timesheets by Name, Project, Tasks..."
-                        placeholderTextColor="#94A3B8"
-                        value={searchQuery}
-                        onChangeText={setSearchQuery}
-                    />
-                    {searchQuery.length > 0 && (
-                        <TouchableOpacity onPress={() => setSearchQuery('')}>
-                            <Ionicons name="close-circle" size={15} color="#94A3B8" />
-                        </TouchableOpacity>
-                    )}
+    return (
+        <GlassBackground>
+            <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
+            <Header title="Timesheet Approvals" subtitle="Team Effort & Daily Sign-Offs" />
+
+            {/* Search & Summary Bar */}
+            <View className="px-4 pt-3.5 pb-2">
+                <View className="flex-row items-center gap-2 bg-white rounded-2xl p-1.5 border border-slate-200/80">
+                    <View className="flex-1 flex-row items-center bg-slate-50 rounded-xl px-3 h-10 border border-slate-100">
+                        <Ionicons name="search-outline" size={16} color="#94A3B8" />
+                        <TextInput
+                            className="flex-1 ml-2 text-[13px] text-zinc-950 py-0"
+                            placeholder="Search Team Timesheets by Name, Project..."
+                            placeholderTextColor="#94A3B8"
+                            value={searchQuery}
+                            onChangeText={setSearchQuery}
+                        />
+                        {searchQuery.length > 0 && (
+                            <TouchableOpacity onPress={() => setSearchQuery('')}>
+                                <Ionicons name="close-circle" size={15} color="#94A3B8" />
+                            </TouchableOpacity>
+                        )}
+                    </View>
+                    <View className="flex-row items-center gap-1.5 px-3 h-10 rounded-xl bg-indigo-50 border border-indigo-100">
+                        <Ionicons name="albums-outline" size={14} color="#434AFA" />
+                        <Text className="text-[12px] font-bold text-[#434AFA]">{filteredApprovals.length}</Text>
+                    </View>
                 </View>
             </View>
 
@@ -313,7 +323,7 @@ const WorklogApprovalsScreen = () => {
                 </View>
             ) : (
                 <FlatList
-                    data={getFilteredApprovals()}
+                    data={filteredApprovals}
                     keyExtractor={(item) => `${item.user_name}|${item.work_date}`}
                     renderItem={renderGroupCard}
                     contentContainerStyle={styles.scrollListContent}
@@ -444,7 +454,7 @@ const WorklogApprovalsScreen = () => {
                     </View>
                 </View>
             </Modal>
-        </View>
+        </GlassBackground>
     );
 };
 

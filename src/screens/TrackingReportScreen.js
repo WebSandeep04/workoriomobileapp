@@ -10,15 +10,27 @@ import {
     Modal, 
     TextInput, 
     Dimensions,
-    Platform
+    Platform,
+    StatusBar
 } from 'react-native';
 import Header from '../components/Header';
+import { GlassBackground } from '../components/ui';
 import Toast from 'react-native-toast-message';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import api from '../api/client';
 import FormPickerModal from '../components/FormPickerModal';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
+
+const getInitialMonth = () => {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+};
+
+const getInitialDate = () => {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+};
 
 const TrackingReportScreen = () => {
     // 1. Tabs Setup
@@ -30,8 +42,8 @@ const TrackingReportScreen = () => {
 
     // 3. Filter Choices
     const [selectedUser, setSelectedUser] = useState(null);
-    const [selectedMonth, setSelectedMonth] = useState(''); // 'YYYY-MM'
-    const [selectedDate, setSelectedDate] = useState(''); // 'YYYY-MM-DD'
+    const [selectedMonth, setSelectedMonth] = useState(getInitialMonth); // 'YYYY-MM'
+    const [selectedDate, setSelectedDate] = useState(getInitialDate); // 'YYYY-MM-DD'
     const [selectedBranch, setSelectedBranch] = useState('');
     const [selectedDepartment, setSelectedDepartment] = useState('');
     const [selectedStatus, setSelectedStatus] = useState('');
@@ -164,14 +176,18 @@ const TrackingReportScreen = () => {
                     return;
                 }
                 endpoint = '/tracking/report/user-wise';
-                params = { user_id: selectedUser.id, month: selectedMonth, branch_id: selectedBranch, department_id: selectedDepartment, status: selectedStatus };
+                params = { user_id: selectedUser.id, month: selectedMonth || getInitialMonth() };
             } else if (activeTab === 'monthly') {
                 endpoint = '/tracking/report/monthly';
-                params = { month: selectedMonth, branch_id: selectedBranch, department_id: selectedDepartment, status: selectedStatus };
+                params = { month: selectedMonth || getInitialMonth() };
             } else if (activeTab === 'date') {
                 endpoint = '/tracking/report/date-wise';
-                params = { date: selectedDate, branch_id: selectedBranch, department_id: selectedDepartment, status: selectedStatus };
+                params = { date: selectedDate || getInitialDate() };
             }
+
+            if (selectedBranch) params.branch_id = selectedBranch;
+            if (selectedDepartment) params.department_id = selectedDepartment;
+            if (selectedStatus) params.status = selectedStatus;
 
             const res = await api.get(endpoint, { params });
             if (res.data?.success) {
@@ -704,7 +720,8 @@ const TrackingReportScreen = () => {
     };
 
     return (
-        <View style={styles.mainSpace}>
+        <GlassBackground>
+            <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
             <FormPickerModal 
                 visible={pickerVisible}
                 title={pickerTitle}
@@ -715,27 +732,41 @@ const TrackingReportScreen = () => {
                 onSelect={handlePickerSelect}
             />
 
-            <Header title="Field Tracker Reports" />
+            <Header title="Tracking Report" subtitle="Fleet Mileage & Field Telemetry" />
 
-            {/* Primary Matrix Tabs Row */}
-            <View style={styles.tabRow}>
-                <TouchableOpacity style={[styles.tabItem, activeTab === 'user' && styles.tabItemActive]} onPress={() => setActiveTab('user')}>
-                    <Ionicons name="person" size={14} color={activeTab === 'user' ? '#434AFA' : '#64748B'} />
-                    <Text style={[styles.tabLabel, activeTab === 'user' && styles.tabLabelActive]}>User Audit</Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity style={[styles.tabItem, activeTab === 'monthly' && styles.tabItemActive]} onPress={() => setActiveTab('monthly')}>
-                    <Ionicons name="grid" size={14} color={activeTab === 'monthly' ? '#434AFA' : '#64748B'} />
-                    <Text style={[styles.tabLabel, activeTab === 'monthly' && styles.tabLabelActive]}>Fleet Monthly</Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity style={[styles.tabItem, activeTab === 'date' && styles.tabItemActive]} onPress={() => setActiveTab('date')}>
-                    <Ionicons name="today" size={14} color={activeTab === 'date' ? '#434AFA' : '#64748B'} />
-                    <Text style={[styles.tabLabel, activeTab === 'date' && styles.tabLabelActive]}>Daily Snapshot</Text>
-                </TouchableOpacity>
+            {/* Glass Segmented Tab Switcher */}
+            <View className="px-4 pt-3.5 pb-1">
+                <View className="flex-row bg-white p-1 rounded-2xl border border-slate-200/80">
+                    {[
+                        { key: 'user', label: 'User Audit', icon: 'person-outline' },
+                        { key: 'monthly', label: 'Fleet Monthly', icon: 'grid-outline' },
+                        { key: 'date', label: 'Daily Snapshot', icon: 'today-outline' },
+                    ].map((t) => {
+                        const active = activeTab === t.key;
+                        return (
+                            <TouchableOpacity
+                                key={t.key}
+                                className={`flex-1 py-2.5 rounded-xl flex-row items-center justify-center gap-1.5 ${
+                                    active ? 'bg-[#434AFA]' : 'bg-transparent'
+                                }`}
+                                onPress={() => setActiveTab(t.key)}
+                            >
+                                <Ionicons name={t.icon} size={14} color={active ? '#FFFFFF' : '#52525B'} />
+                                <Text
+                                    className={`text-[11.5px] font-bold ${
+                                        active ? 'text-white' : 'text-zinc-600'
+                                    }`}
+                                    numberOfLines={1}
+                                >
+                                    {t.label}
+                                </Text>
+                            </TouchableOpacity>
+                        );
+                    })}
+                </View>
             </View>
 
-            <ScrollView style={{ flex: 1, paddingHorizontal: 16, paddingTop: 16 }} showsVerticalScrollIndicator={false}>
+            <ScrollView className="flex-1 px-4 pt-3" showsVerticalScrollIndicator={false}>
                 {renderFilterDashboard()}
 
                 {renderLoaderOrPlaceholder()}
@@ -777,7 +808,7 @@ const TrackingReportScreen = () => {
             {renderUserModal()}
             {renderCalendarGridModal()}
             {renderMonthPickerModal()}
-        </View>
+        </GlassBackground>
     );
 };
 

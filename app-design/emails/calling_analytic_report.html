@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset='UTF-8'>
+    <meta name='viewport' content='width=device-width, initial-scale=1.0'>
+    <title>Calling Analytic Report</title>
+    <style>
+        body { margin: 0; padding: 0; background-color: #f4f4f4; font-family: 'Segoe UI', Arial, sans-serif; }
+        .email-container { width: 100%; max-width: 900px; margin: 0 auto; background-color: #ffffff; color: #000000; padding: 15px; box-sizing: border-box; }
+        
+        .header { border-bottom: 3px solid #000; padding: 10px 0; margin-bottom: 20px; }
+        .header h1 { margin: 0; font-size: 22px; font-weight: bold; color: #000; }
+        .header p { margin: 5px 0 0 0; font-size: 14px; font-weight: bold; color: #666; }
+        
+        .summary-grid { width: 100%; border-collapse: separate; border-spacing: 10px; margin-bottom: 20px; }
+        .summary-card { padding: 15px 5px; text-align: center; background-color: #ffffff; border: 2px solid #000; color: #000; width: 16.66%; border-radius: 4px; }
+        .card-label { font-size: 11px; font-weight: bold; display: block; margin-bottom: 6px; color: #666; text-transform: uppercase; }
+        .card-value { font-size: 22px; font-weight: bold; line-height: 1; }
+        
+        .text-blue    { color: #1a73e8; }
+        .text-amber   { color: #f29900; }
+        .text-emerald { color: #1e8e3e; }
+        .text-rose    { color: #d93025; }
+        .text-violet  { color: #af5cf7; }
+        .text-dark    { color: #202124; }
+        
+        .section-header { font-size: 16px; font-weight: bold; background: #f8f9fa; color: #000; padding: 10px 15px; margin: 30px 0 15px 0; border: 2px solid #000; border-left: 8px solid #1a73e8; }
+        
+        .table-responsive { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; margin-bottom: 20px; border: 1px solid #eee; }
+        table { width: 100%; border-collapse: collapse; min-width: 600px; }
+        th { text-align: left; background-color: #f8f9fa; color: #000; border: 1px solid #dee2e6; padding: 12px 10px; font-size: 14px; font-weight: bold; }
+        td { border: 1px solid #dee2e6; padding: 12px 10px; font-size: 13px; color: #333; vertical-align: top; word-wrap: break-word; }
+        
+        .user-name-cell { color: #000; background-color: #f8f9fa; font-weight: bold; }
+        .count-active { color: #1a73e8; text-align: center; font-weight: bold; }
+        .count-zero { color: #9aa0a6; text-align: center; }
+        .status-red { color: #d93025; font-weight: bold; }
+        
+        .remark-text { font-size: 13px; color: #5f6368; line-height: 1.5; }
+        .user-title { font-size: 15px; font-weight: bold; color: #1a73e8; margin: 25px 0 10px 0; padding: 10px 15px; background-color: #e8f0fe; border: 1px solid #1a73e8; border-left: 6px solid #1a73e8; display: block; }
+
+        @media only screen and (max-width: 600px) {
+            .email-container { padding: 4px; }
+            .header h1 { font-size: 15px; }
+            .header p { font-size: 11px; }
+            .summary-grid { display: block; border-spacing: 0; margin-bottom: 12px; }
+            .summary-grid tr { display: flex; flex-wrap: wrap; justify-content: space-between; }
+            .summary-grid td { display: block; width: 49% !important; margin-bottom: 6px; padding: 8px 2px !important; box-sizing: border-box; }
+            .card-label { font-size: 9px; margin-bottom: 2px; }
+            .card-value { font-size: 16px; }
+            .section-header { font-size: 12px; padding: 6px 10px; margin: 15px 0 8px 0; border-left-width: 5px; }
+            .user-title { font-size: 12px; padding: 6px 10px; margin: 15px 0 5px 0; }
+            .table-responsive { border: none; }
+            th { padding: 6px 4px; font-size: 11px; }
+            td { padding: 6px 4px; font-size: 11px; }
+            table { min-width: 400px; }
+        }
+    </style>
+  <link rel="stylesheet" href="../css/mobile-app.css">
+</head>
+<body>
+<div class="app-shell"><main class="app-content">
+    <div class='email-container'>
+        <div class='header'>
+            <h1>Calling Analytic Report</h1>
+            <p> | </p>
+        </div>
+        
+        <table class="summary-grid">
+            <tr>
+                <td class="summary-card"><span class="card-label">Follow Ups</span><div class="card-value text-blue"></div></td>
+                <td class="summary-card"><span class="card-label">In Process</span><div class="card-value text-amber"></div></td>
+                <td class="summary-card"><span class="card-label">Completed</span><div class="card-value text-emerald"></div></td>
+                <td class="summary-card"><span class="card-label">Pending</span><div class="card-value text-rose"></div></td>
+                <td class="summary-card"><span class="card-label">New Leads</span><div class="card-value text-violet"></div></td>
+                <td class="summary-card"><span class="card-label">Locked Leads</span><div class="card-value text-dark"></div></td>
+            </tr>
+        </table>
+
+        <div class="section-header">User Wise Daily Metrics</div>
+        <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th style="width: 25%;">User Name</th>
+                    <th style="text-align: center;">Total Locked</th>
+                    <th style="text-align: center;">Follow Ups</th>
+                    <th style="text-align: center; color: #FF0000;">Pending Now</th>
+                    <th style="text-align: center; color: #008000;">Completed Now</th>
+                    <th style="text-align: center;">New Leads</th>
+                </tr>
+            </thead>
+            <tbody>
+                
+                <tr>
+                    <td class="user-name-cell"></td>
+                    <td style="text-align: center;"></td>
+                    <td class="count-active"></td>
+                    <td style="text-align: center; color: #FF0000; font-weight: bold;"></td>
+                    <td style="text-align: center; color: #008000; font-weight: bold;"></td>
+                    <td style="text-align: center;"></td>
+                </tr>
+                
+            </tbody>
+        </table>
+        </div>
+
+        <div class="section-header">User Wise Remark Matrix</div>
+        <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th style="width: 15%;">User Name</th>
+                    
+                        <th style="text-align: center;"></th>
+                    
+                </tr>
+            </thead>
+            <tbody>
+                
+                <tr>
+                    <td class="user-name-cell"></td>
+                    
+                        
+                        <td class=""></td>
+                    
+                </tr>
+                
+            </tbody>
+        </table>
+        </div>
+
+        <div class="section-header">Detailed Lead Activity</div>
+        
+            <div class="user-title">Team Member: </div>
+            <div class="table-responsive">
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 15%;">Lead Name</th>
+                        <th style="width: 12%;">Contact No</th>
+                        <th style="width: 12%;">City Location</th>
+                        <th style="width: 10%;">Source Campaign</th>
+                        <th style="width: 18%;">Lead Status</th>
+                        <th style="width: 23%;">Remark Details</th>
+                        <th style="width: 10%; text-align: center;">Next Call</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    
+                    <tr>
+                        <td></td>
+                        <td></td>
+                        <td></td>
+                        <td></td>
+                        <td class="status-red"></td>
+                        <td class="remark-text"></td>
+                        <td style="text-align: center;"></td>
+                    </tr>
+                    
+                </tbody>
+            </table>
+            </div>
+        
+    </div>
+</main></div>
+</body>
+</html>

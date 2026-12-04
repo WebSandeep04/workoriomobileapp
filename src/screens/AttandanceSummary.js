@@ -6,6 +6,7 @@ import { fetchAttendanceSummary } from '../store/slices/attendanceSlice';
 import { useFocusEffect } from '@react-navigation/native';
 import { styles, COLORS } from '../css/AttandanceSummaryStyles';
 import Ionicons from 'react-native-vector-icons/Ionicons';
+import { GlassBackground } from '../components/ui';
 
 
 
@@ -145,52 +146,60 @@ const AttandanceSummary = () => {
     };
 
     return (
-        <View style={{ flex: 1, backgroundColor: COLORS.background }}>
+        <GlassBackground>
             <Header title="Attendance Summary" />
 
-            <View style={styles.container}>
+            <View className="flex-1 px-3.5 pt-3">
                 {/* Period Filter Bar */}
-                <View style={styles.filterBar}>
-                    <TouchableOpacity style={styles.filterBtn} onPress={() => changeMonth(-1)}>
-                        <Ionicons name="chevron-back" size={20} color="#64748B" />
+                <View className="flex-row items-center justify-between bg-white/85 rounded-2xl border border-white p-2.5 mb-3 shadow-sm">
+                    <TouchableOpacity
+                        className="w-9 h-9 rounded-xl bg-zinc-50 border border-slate-200 items-center justify-center"
+                        onPress={() => changeMonth(-1)}
+                    >
+                        <Ionicons name="chevron-back" size={18} color="#3F3F46" />
                     </TouchableOpacity>
                     
-                    <View style={{flexDirection: 'row', alignItems: 'center', gap: 8}}>
-                        <Text style={styles.filterLabel}>{formattedMonthYear}</Text>
+                    <View className="flex-row items-center gap-2">
+                        <Text className="text-[15px] font-bold text-zinc-950">{formattedMonthYear}</Text>
                         {loadingSummary && <ActivityIndicator size="small" color={COLORS.primary} />}
                     </View>
                     
-                    <TouchableOpacity style={styles.filterBtn} onPress={() => changeMonth(1)}>
-                        <Ionicons name="chevron-forward" size={20} color="#64748B" />
+                    <TouchableOpacity
+                        className="w-9 h-9 rounded-xl bg-zinc-50 border border-slate-200 items-center justify-center"
+                        onPress={() => changeMonth(1)}
+                    >
+                        <Ionicons name="chevron-forward" size={18} color="#3F3F46" />
                     </TouchableOpacity>
                 </View>
 
-                <ScrollView horizontal showsHorizontalScrollIndicator={true}>
-                    <View>
-                        {renderHeader()}
+                <View className="flex-1 bg-white/85 rounded-[20px] border border-white overflow-hidden shadow-sm mb-4">
+                    <ScrollView horizontal showsHorizontalScrollIndicator={true}>
+                        <View>
+                            {renderHeader()}
 
-                        {loadingSummary && currentPage === 1 ? (
-                            <View style={[styles.center, { width: 1000 }]}>
-                                <ActivityIndicator size="large" color={COLORS.primary} />
-                                <Text style={{ marginTop: 12, color: '#64748B', fontSize: 14, fontWeight: '500' }}>Fetching records...</Text>
-                            </View>
-                        ) : (
-                            <FlatList
-                                data={summary}
-                                keyExtractor={(item, index) => index.toString()}
-                                renderItem={renderItem}
-                                refreshControl={<RefreshControl refreshing={loadingSummary && currentPage === 1} onRefresh={onRefresh} />}
-                                onEndReached={onLoadMore}
-                                onEndReachedThreshold={0.5}
-                                ListFooterComponent={renderFooter}
-                                ListEmptyComponent={<Text style={styles.emptyText}>No attendance records found.</Text>}
-                                contentContainerStyle={{ paddingBottom: 20 }}
-                            />
-                        )}
-                    </View>
-                </ScrollView>
+                            {loadingSummary && currentPage === 1 ? (
+                                <View style={[styles.center, { width: 1000 }]}>
+                                    <ActivityIndicator size="large" color={COLORS.primary} />
+                                    <Text className="mt-3 text-zinc-500 text-sm font-medium">Fetching records...</Text>
+                                </View>
+                            ) : (
+                                <FlatList
+                                    data={summary}
+                                    keyExtractor={(item, index) => index.toString()}
+                                    renderItem={renderItem}
+                                    refreshControl={<RefreshControl refreshing={loadingSummary && currentPage === 1} onRefresh={onRefresh} />}
+                                    onEndReached={onLoadMore}
+                                    onEndReachedThreshold={0.5}
+                                    ListFooterComponent={renderFooter}
+                                    ListEmptyComponent={<Text style={styles.emptyText}>No attendance records found.</Text>}
+                                    contentContainerStyle={{ paddingBottom: 20 }}
+                                />
+                            )}
+                        </View>
+                    </ScrollView>
+                </View>
             </View>
-        </View>
+        </GlassBackground>
     );
 };
 

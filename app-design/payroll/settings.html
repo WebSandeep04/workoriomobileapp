@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Payroll Settings - Workorio</title>
+    <link rel="icon" type="image/png" href="../img/w.png">
+    <link rel="shortcut icon" type="image/png" href="../img/w.png">
+    <link rel="apple-touch-icon" href="../img/w.png">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Montserrat:wght@400;500;600;700&family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/layout.css">
+    <link rel="stylesheet" href="../css/modern-ui.css">
+    <link rel="stylesheet" href="../css/nexora-select.css">
+    <link rel="stylesheet" href="../css/nexora-date.css">
+
+<style>
+  .modern-card {
+    background: #fff;
+    border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+    border: 1px solid #e5e7eb;
+    margin-bottom: 1.5rem;
+  }
+  .modern-card-header {
+    padding: 1rem 1.5rem;
+    border-bottom: 1px solid #e5e7eb;
+    background: #f8f9fa;
+    border-radius: 8px 8px 0 0;
+  }
+  .modern-card-header h5 {
+    margin: 0;
+    font-weight: 600;
+    color: #111827;
+    font-family: Montserrat;
+  }
+  .modern-card-body {
+    padding: 1.5rem;
+  }
+  .form-label-modern {
+    font-weight: 600;
+    color: #4b5563;
+    margin-bottom: 0.5rem;
+    font-size: 0.9rem;
+  }
+  .form-control-modern, .form-select-modern {
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.95rem;
+    transition: all 0.2s;
+  }
+  .form-control-modern:focus, .form-select-modern:focus {
+    border-color: #434AFA;
+    box-shadow: 0 0 0 3px rgba(67, 74, 250, 0.1);
+    outline: none;
+  }
+  .btn-modern-primary {
+    background: #434AFA;
+    color: white;
+    border: none;
+    padding: 0.6rem 1.5rem;
+    border-radius: 6px;
+    font-weight: 600;
+    transition: all 0.2s;
+  }
+  .btn-modern-primary:hover {
+    background: #3538d4;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(67, 74, 250, 0.2);
+  }
+  .toggle-switch {
+    position: relative;
+    display: inline-block;
+    width: 50px;
+    height: 24px;
+  }
+  .toggle-switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+  }
+  .slider {
+    position: absolute;
+    cursor: pointer;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background-color: #ccc;
+    transition: .4s;
+    border-radius: 34px;
+  }
+  .slider:before {
+    position: absolute;
+    content: "";
+    height: 16px;
+    width: 16px;
+    left: 4px;
+    bottom: 4px;
+    background-color: white;
+    transition: .4s;
+    border-radius: 50%;
+  }
+  input:checked + .slider {
+    background-color: #434AFA;
+  }
+  input:checked + .slider:before {
+    transform: translateX(26px);
+  }
+  .setting-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem 0;
+    border-bottom: 1px solid #f3f4f6;
+  }
+  .setting-row:last-child {
+    border-bottom: none;
+  }
+  .setting-info h6 {
+    margin: 0 0 0.25rem 0;
+    font-weight: 600;
+    color: #374151;
+  }
+  .setting-info p {
+    margin: 0;
+    font-size: 0.85rem;
+    color: #6b7280;
+  }
+</style>
+
+  <link rel="stylesheet" href="../css/mobile-app.css">
+</head>
+<body>
+
+<div class="app-shell">
+  <header class="app-topbar">
+    <div class="app-topbar-left">
+      <button type="button" class="app-hamburger-btn" id="appHamburgerBtn" aria-label="Open menu">
+        <i class="bi bi-list"></i>
+      </button>
+      <a href="../dashboard.html" class="d-flex align-items-center gap-2 text-decoration-none">
+        <div class="app-brand-box">
+          <img src="../img/w.png" alt="W">
+        </div>
+        <div>
+          <div class="app-brand-title">Workorio</div>
+          <div class="app-brand-sub">CRM &amp; Workspace</div>
+        </div>
+      </a>
+    </div>
+    <div class="app-topbar-right">
+      <button type="button" class="app-att-pill" id="appAttPill">
+        <span class="app-att-dot"></span>
+        <span class="app-att-text">In 09:32 AM</span>
+      </button>
+      <a href="../software-setup/notifications/index.html" class="app-bell-btn" aria-label="Notifications">
+        <i class="bi bi-bell"></i>
+        <span class="app-bell-dot"></span>
+      </a>
+    </div>
+  </header>
+  <main class="app-content">
+
+<div class="main p-3">
+                <div class="alert-container" id="alertBox"></div>
+                
+<div class="container-fluid px-3 py-3">
+  
+  <form id="payrollSettingsForm">
+    
+    <div class="row">
+      <!-- General Settings -->
+      <div class="col-md-6">
+        <div class="modern-card">
+          <div class="modern-card-header">
+            <h5><i class="bi bi-calendar3 me-2"></i>Salary Cycle</h5>
+          </div>
+          <div class="modern-card-body">
+            <div class="mb-3">
+              <label class="form-label-modern">Salary Cycle Start Date (1-31)</label>
+              <input type="number" name="salary_cycle_start" id="salary_cycle_start" class="form-control form-control-modern" min="1" max="31" value="" required>
+              <small class="text-muted d-block mt-1">Day of the month the payroll cycle begins.</small>
+            </div>
+            
+            <div class="mb-3">
+              <label class="form-label-modern">Salary Cycle End Date (1-31)</label>
+              <input type="number" name="salary_cycle_end" id="salary_cycle_end" class="form-control form-control-modern" min="1" max="31" value="" required>
+              <small class="text-muted d-block mt-1">Day of the month the payroll cycle ends. (Use 31 to automatically mean the last day of any month)</small>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Module Toggles -->
+      <div class="col-md-6">
+        <div class="modern-card">
+          <div class="modern-card-header">
+            <h5><i class="bi bi-sliders me-2"></i>Statutory & Calculation Rules</h5>
+          </div>
+          <div class="modern-card-body p-0 px-3">
+            
+            <div class="setting-row">
+              <div class="setting-info">
+                <h6>Attendance Based Payroll</h6>
+                <p>Calculate salaries based on locked monthly attendance summaries.</p>
+              </div>
+              <label class="toggle-switch">
+                <input type="checkbox" name="attendance_based" id="attendance_based" value="1" >
+                <span class="slider"></span>
+              </label>
+            </div>
+
+            <div class="setting-row">
+              <div class="setting-info">
+                <h6>Enable PF (Provident Fund)</h6>
+                <p>Calculate and deduct PF during payroll processing.</p>
+              </div>
+              <label class="toggle-switch">
+                <input type="checkbox" name="pf_enabled" id="pf_enabled" value="1" >
+                <span class="slider"></span>
+              </label>
+            </div>
+
+            <div class="setting-row">
+              <div class="setting-info">
+                <h6>Enable ESI (Employee State Insurance)</h6>
+                <p>Calculate and deduct ESI during payroll processing.</p>
+              </div>
+              <label class="toggle-switch">
+                <input type="checkbox" name="esi_enabled" id="esi_enabled" value="1" >
+                <span class="slider"></span>
+              </label>
+            </div>
+
+            <div class="setting-row">
+              <div class="setting-info">
+                <h6>Enable PT (Professional Tax)</h6>
+                <p>Calculate and deduct PT during payroll processing.</p>
+              </div>
+              <label class="toggle-switch">
+                <input type="checkbox" name="pt_enabled" id="pt_enabled" value="1" >
+                <span class="slider"></span>
+              </label>
+            </div>
+
+            <div class="setting-row">
+              <div class="setting-info">
+                <h6>Enable TDS (Tax Deducted at Source)</h6>
+                <p>Calculate and deduct TDS during payroll processing.</p>
+              </div>
+              <label class="toggle-switch">
+                <input type="checkbox" name="tds_enabled" id="tds_enabled" value="1" >
+                <span class="slider"></span>
+              </label>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="d-flex justify-content-end mb-4">
+      <button type="submit" class="btn-modern-primary" id="saveBtn">
+        <i class="bi bi-save me-2"></i>Save Settings
+      </button>
+    </div>
+  </form>
+</div>
+
+            </div>
+        </div>
+    </div>
+</div>
+<script src="../js/layout.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="../js/notifications.js"></script>
+<script src="../js/nexora-select.js"></script>
+<script src="../js/nexora-date.js"></script>
+
+<script>
+$(document).ready(function() {
+  $('#payrollSettingsForm').on('submit', function(e) {
+    e.preventDefault();
+    const btn = $('#saveBtn');
+    btn.prop('disabled', true).html('<i class="bi bi-arrow-repeat spin me-2"></i>Saving...');
+
+    // Collect Data
+    const formData = {
+      _token: 'design-preview-token',
+      salary_cycle_start: $('#salary_cycle_start').val(),
+      salary_cycle_end: $('#salary_cycle_end').val(),
+      attendance_based: $('#attendance_based').is(':checked') ? 1 : 0,
+      pf_enabled: $('#pf_enabled').is(':checked') ? 1 : 0,
+      esi_enabled: $('#esi_enabled').is(':checked') ? 1 : 0,
+      pt_enabled: $('#pt_enabled').is(':checked') ? 1 : 0,
+      tds_enabled: $('#tds_enabled').is(':checked') ? 1 : 0,
+    };
+
+    $.ajax({
+      url: '#',
+      type: 'POST',
+      data: formData,
+      success: function(res) {
+        if(res.success) {
+          if(typeof showAlert === 'function') {
+             showAlert('success', res.message);
+          } else {
+             alert(res.message);
+          }
+        }
+      },
+      error: function(xhr) {
+        let msg = 'Failed to save settings.';
+        if(xhr.responseJSON && xhr.responseJSON.message) msg = xhr.responseJSON.message;
+        if(typeof showAlert === 'function') {
+           showAlert('error', msg);
+        } else {
+           alert(msg);
+        }
+      },
+      complete: function() {
+        btn.prop('disabled', false).html('<i class="bi bi-save me-2"></i>Save Settings');
+      }
+    });
+  });
+});
+</script>
+
+  </main>
+</div>
+<script>window.__APP_ROOT__ = '../';</script>
+<script src="../js/mobile-app.js"></script>
+</body>
+</html>

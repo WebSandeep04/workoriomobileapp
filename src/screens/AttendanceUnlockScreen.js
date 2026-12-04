@@ -11,12 +11,14 @@ import {
     Modal, 
     ScrollView, 
     KeyboardAvoidingView, 
-    Platform 
+    Platform,
+    StatusBar
 } from 'react-native';
 import Header from '../components/Header';
 import Toast from 'react-native-toast-message';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import api from '../api/client';
+import { GlassBackground } from '../components/ui';
 
 const AttendanceUnlockScreen = () => {
     // Data Store
@@ -300,15 +302,16 @@ const AttendanceUnlockScreen = () => {
 
     // UI Render Engine
     return (
-        <View style={styles.container}>
-            <Header title="Unlock Attendance" />
+        <GlassBackground>
+            <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
+            <Header title="Unlock Attendance" subtitle="Backdate Override & Audit Logs" />
 
-            {/* Utility/Action Dock */}
-            <View style={styles.utilityDock}>
-                <View style={styles.searchDock}>
+            {/* Search & Add Dock */}
+            <View className="flex-row items-center gap-2.5 px-4 py-3">
+                <View className="flex-1 flex-row items-center h-11 bg-white rounded-xl border border-slate-200/80 px-3">
                     <Ionicons name="search" size={16} color="#94A3B8" style={{ marginRight: 6 }} />
                     <TextInput
-                        style={styles.searchInput}
+                        className="flex-1 text-[13px] text-zinc-950 py-0"
                         placeholder="Search logs by reason or author..."
                         placeholderTextColor="#94A3B8"
                         value={searchQuery}
@@ -322,7 +325,10 @@ const AttendanceUnlockScreen = () => {
                         </TouchableOpacity>
                     )}
                 </View>
-                <TouchableOpacity style={styles.triggerActionBtn} onPress={() => setModalVisible(true)}>
+                <TouchableOpacity
+                    className="w-11 h-11 rounded-xl bg-[#434AFA] items-center justify-center"
+                    onPress={() => setModalVisible(true)}
+                >
                     <Ionicons name="add" size={20} color="#FFF" />
                 </TouchableOpacity>
             </View>
@@ -446,7 +452,7 @@ const AttendanceUnlockScreen = () => {
 
             {/* Embedded Custom Grid Modal */}
             {renderCustomCalendar()}
-        </View>
+        </GlassBackground>
     );
 };
 
