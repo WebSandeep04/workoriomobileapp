@@ -202,8 +202,13 @@ class CallTrackingService {
 
     add('callDialing', data => {
       const attemptUuid = data?.attempt_uuid || data?.attemptUuid;
+      const timestamp = data?.dialing_at || new Date().toISOString();
       this.postLifecycleEvent(attemptUuid, 'dialing', {
-        dialing_at: data?.dialing_at || new Date().toISOString(),
+        timestamp,
+        dialing_at: timestamp,
+        calling_id: data?.calling_id ?? null,
+        calling_campaign_id: data?.calling_campaign_id ?? null,
+        phone_number: data?.phone_number || '',
         tracking_source: data?.tracking_source || 'native_incall',
       });
       callbacks.onCallDialing?.(data);
@@ -211,8 +216,13 @@ class CallTrackingService {
 
     add('callActive', data => {
       const attemptUuid = data?.attempt_uuid || data?.attemptUuid;
+      const timestamp = data?.answered_at || new Date().toISOString();
       this.postLifecycleEvent(attemptUuid, 'active', {
-        answered_at: data?.answered_at || new Date().toISOString(),
+        timestamp,
+        answered_at: timestamp,
+        calling_id: data?.calling_id ?? null,
+        calling_campaign_id: data?.calling_campaign_id ?? null,
+        phone_number: data?.phone_number || '',
         tracking_source: data?.tracking_source || 'native_incall',
       });
       callbacks.onCallActive?.(data);

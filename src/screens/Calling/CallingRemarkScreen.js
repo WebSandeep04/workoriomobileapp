@@ -198,10 +198,17 @@ const CallingRemarkScreen = () => {
                     calling_campaign_id: campaignId || undefined,
                 },
             });
-            const list = res?.data?.attempts || res?.data?.data || res?.data || [];
-            if (Array.isArray(list)) {
-                serverAttempts = list;
-            }
+            const payload = res?.data?.data;
+            const list = Array.isArray(payload?.data)
+                ? payload.data
+                : Array.isArray(payload)
+                    ? payload
+                    : Array.isArray(res?.data?.attempts)
+                        ? res.data.attempts
+                        : Array.isArray(res?.data)
+                            ? res.data
+                            : [];
+            serverAttempts = list;
         } catch (err) {
             serverAttempts = [];
         }
