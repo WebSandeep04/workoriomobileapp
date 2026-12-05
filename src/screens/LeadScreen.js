@@ -38,7 +38,7 @@ const LeadScreen = ({ route }) => {
     const [modalVisible, setModalVisible] = useState(false);
     const [prospectModalVisible, setProspectModalVisible] = useState(false);
     const [assignModalVisible, setAssignModalVisible] = useState(false);
-    const [viewMode, setViewMode] = useState('card'); // 'card' or 'table'
+    const [viewMode, setViewMode] = useState(route?.params?.viewMode || 'card'); // 'card' or 'table'
     const [filterModalVisible, setFilterModalVisible] = useState(false);
     const [filters, setFilters] = useState({});
 
@@ -49,16 +49,18 @@ const LeadScreen = ({ route }) => {
 
     const [selectedLead, setSelectedLead] = useState(null);
 
-    // Initial Fetch
+    // Initial Fetch & Route Param Sync (re-runs on every card click via ts)
     useEffect(() => {
         const initialFilterType = route?.params?.filterType || null;
-        if (initialFilterType) {
-            setActiveFilterType(initialFilterType);
+        if (route?.params?.viewMode) {
+            setViewMode(route.params.viewMode);
         }
+        setActiveFilterType(initialFilterType);
+        setActiveStatusId(null);
         loadLeads(1, false, null, initialFilterType, null);
         fetchDashboardStats();
         dispatch(fetchFilterOptions());
-    }, [dispatch, route?.params?.filterType, route.name]);
+    }, [dispatch, route?.params?.filterType, route?.params?.ts, route?.params?.viewMode, route.name]);
 
     const fetchDashboardStats = async () => {
         try {
@@ -588,9 +590,32 @@ const LeadScreen = ({ route }) => {
 
     const hasActiveFilters = Object.keys(filters).length > 0;
 
+    const FILTER_TITLES = {
+        today_followups: "Today's Followups",
+        under_process: 'Under Process',
+        today_completed: 'Today Completed',
+        today_pending: 'Today Pending',
+        today_new: 'New Followups',
+    };
+    const baseTitle = isAllData
+        ? 'All Data'
+        : isAssignedLeads
+            ? 'Assigned Leads'
+            : isTeamLeads
+                ? 'Team Leads'
+                : isFollowup
+                    ? 'Follow Up'
+                    : 'Lead';
+    const headerTitle =
+        activeFilterType && FILTER_TITLES[activeFilterType]
+            ? (isAllData || isTeamLeads
+                ? `${baseTitle} • ${FILTER_TITLES[activeFilterType]}`
+                : FILTER_TITLES[activeFilterType])
+            : baseTitle;
+
     return (
-        <View className="flex-1 bg-[#F8FAFC]">
-            <Header title={isAllData ? "All Data" : (isAssignedLeads ? "Assigned Leads" : (isTeamLeads ? "Team Leads" : (isFollowup ? "Follow Up" : "Lead")))} />
+        <View className="flex-1 bg-white">
+            <Header title={headerTitle} />
 
             {/* Modern Search Bar, View Switcher & Filter Dock */}
             <View className="flex-row items-center gap-2.5 px-4 pt-3.5 pb-1">

@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useContext, useMemo, useEffect } from 'react';
+import React, { useState, useCallback, useContext, useMemo, useEffect, useRef } from 'react';
 import {
     View,
     Text,
@@ -30,11 +30,142 @@ import { COLORS, RADIUS, SHADOWS, SPACING } from '../theme';
 
 const CARD_DOTS = Array.from({ length: 24 });
 
+const DonutChart = ({ size = 104, strokeWidth = 12, segments = [], emptyColor = '#E2E8F0', showGap = false, children }) => {
+    const valid = segments.filter(s => Number(s.value) > 0);
+    const total = valid.reduce((sum, s) => sum + Number(s.value), 0);
+    const innerSize = size - strokeWidth * 2;
+    const halfSize = size / 2;
+
+    const wedges = [];
+    const dividers = [];
+    if (total > 0) {
+        let currentAngle = 0;
+        const arcAngles = [];
+        valid.forEach((seg, segIdx) => {
+            const sweep = (Number(seg.value) / total) * 360;
+            if (sweep <= 0) return;
+            arcAngles.push({ start: currentAngle, sweep });
+            if (sweep <= 180) {
+                wedges.push({ key: `${segIdx}_a`, start: currentAngle, sweep, color: seg.color });
+            } else {
+                wedges.push({ key: `${segIdx}_a`, start: currentAngle, sweep: 180, color: seg.color });
+                wedges.push({ key: `${segIdx}_b`, start: currentAngle + 180, sweep: sweep - 180, color: seg.color });
+            }
+            currentAngle += sweep;
+        });
+
+        if (showGap && arcAngles.length > 1) {
+            arcAngles.forEach((arc, idx) => {
+                const prev = arcAngles[(idx - 1 + arcAngles.length) % arcAngles.length];
+                if (arc.sweep >= 2 && prev.sweep >= 2) {
+                    dividers.push({ key: `div_${idx}`, angle: arc.start });
+                }
+            });
+        }
+    }
+
+    return (
+        <View
+            style={{
+                width: size,
+                height: size,
+                borderRadius: halfSize,
+                backgroundColor: emptyColor,
+                alignItems: 'center',
+                justifyContent: 'center',
+                overflow: 'hidden',
+            }}
+        >
+            {wedges.map((w) => (
+                <View
+                    key={w.key}
+                    pointerEvents="none"
+                    style={{
+                        position: 'absolute',
+                        width: size,
+                        height: size,
+                        transform: [{ rotate: `${w.start}deg` }],
+                    }}
+                >
+                    <View
+                        style={{
+                            position: 'absolute',
+                            left: halfSize,
+                            width: halfSize,
+                            height: size,
+                            overflow: 'hidden',
+                        }}
+                    >
+                        <View
+                            style={{
+                                position: 'absolute',
+                                left: -halfSize,
+                                width: size,
+                                height: size,
+                                transform: [{ rotate: `${w.sweep - 180}deg` }],
+                            }}
+                        >
+                            <View
+                                style={{
+                                    position: 'absolute',
+                                    left: halfSize,
+                                    width: halfSize,
+                                    height: size,
+                                    borderTopRightRadius: halfSize,
+                                    borderBottomRightRadius: halfSize,
+                                    backgroundColor: w.color,
+                                }}
+                            />
+                        </View>
+                    </View>
+                </View>
+            ))}
+            {dividers.map((d) => (
+                <View
+                    key={d.key}
+                    pointerEvents="none"
+                    style={{
+                        position: 'absolute',
+                        width: size,
+                        height: size,
+                        zIndex: 1,
+                        transform: [{ rotate: `${d.angle}deg` }],
+                    }}
+                >
+                    <View
+                        style={{
+                            position: 'absolute',
+                            top: 0,
+                            left: halfSize - 1,
+                            width: 2,
+                            height: halfSize,
+                            backgroundColor: '#FFFFFF',
+                        }}
+                    />
+                </View>
+            ))}
+            <View
+                style={{
+                    width: innerSize,
+                    height: innerSize,
+                    borderRadius: innerSize / 2,
+                    backgroundColor: '#FFFFFF',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    zIndex: 2,
+                }}
+            >
+                {children}
+            </View>
+        </View>
+    );
+};
+
 export default function HomeScreen({ navigation }) {
     const dispatch = useDispatch();
 
     // Existing Redux slices
-    const { loading, birthdays, holidays, status: attendanceStatus, cycles } = useSelector(state => state.attendance);
+    const { loading, birthdays, holidays, status: attendanceStatus, cycles, movements, workingHours, completedHours } = useSelector(state => state.attendance);
     const { createdTasks = [], assignedTasks = [] } = useSelector(state => state.task || {});
     const { stats: pettyCashStats = {} } = useSelector(state => state.pettyCash || {});
     const { subscriptions = [] } = useSelector(state => state.subscription || {});
@@ -60,15 +191,24 @@ export default function HomeScreen({ navigation }) {
         (perm) => isAdmin || !perm || activePermissions.includes(perm),
         [isAdmin, activePermissions]
     );
+    const isFlagEnabled = useCallback(
+        (flag) => {
+            const v = activeFeatureFlags?.[flag];
+            return v === true || v === 1 || v === '1';
+        },
+        [activeFeatureFlags]
+    );
 
-    const canViewTeamDash = isAdmin || Boolean(activeUser?.has_subordinates) || hasPermission('sales.teamleads') || hasPermission('sales.calling.team');
-    const canViewSales = activeFeatureFlags.is_sales_enabled !== false && (isAdmin || hasPermission('sales.myleads') || hasPermission('sales.alldata') || hasPermission('sales.teamleads'));
-    const canViewCalling = activeFeatureFlags.is_tally_calling_enabled !== false && (isAdmin || hasPermission('sales.calling.my') || hasPermission('sales.calling.all') || hasPermission('sales.calling.team'));
-    const canViewTasks = activeFeatureFlags.is_task_reminders_enabled !== false;
-    const canViewSubscriptions = activeFeatureFlags.is_subscription_enabled !== false && hasPermission('subscription.view');
-    const canViewPettyCash = activeFeatureFlags.is_petty_cash_enable !== false;
-    const canViewApprovals = isAdmin || Boolean(activeUser?.is_manager) || Boolean(activeUser?.has_subordinates) || activePermissions.some(p => p.includes('approve') || p.includes('unlock'));
-    const canViewAttendance = activeFeatureFlags.is_attendance_enabled !== false;
+    const canViewTeamDash = isAdmin || (Boolean(activeUser?.has_subordinates) && (activePermissions.includes('sales.teamleads') || activePermissions.includes('sales.calling.team')));
+    const canViewSales = isFlagEnabled('is_sales_enabled') && (isAdmin || activePermissions.includes('sales.myleads') || activePermissions.includes('sales.alldata') || activePermissions.includes('sales.teamleads') || activePermissions.includes('sales.followup') || activePermissions.includes('sales.assignedleads'));
+    const canViewCalling = isFlagEnabled('is_tally_calling_enabled') && (isAdmin || activePermissions.some(p => p.startsWith('sales.calling')));
+    const canViewTasks = isFlagEnabled('is_task_reminders_enabled') && (isAdmin || activePermissions.includes('task.view') || activePermissions.includes('task.my_created') || activePermissions.includes('task.my_tasks'));
+    const canViewSubscriptions = isFlagEnabled('is_subscription_enabled') && (isAdmin || activePermissions.includes('subscription.view'));
+    const canViewPettyCash = isFlagEnabled('is_petty_cash_enable') && (isAdmin || activePermissions.some(p => p.includes('petty')));
+    const canViewApprovals = isFlagEnabled('is_approval_enabled') && (isAdmin || Boolean(activeUser?.is_manager) || Boolean(activeUser?.has_subordinates) || activePermissions.some(p => p.startsWith('approvals.')));
+    const canViewAttendance = isFlagEnabled('is_attendance_enabled') && (isAdmin || activePermissions.length === 0 || activePermissions.some(p => p.startsWith('attendance.')));
+    const canViewLeave = isFlagEnabled('is_attendance_enabled') && (isAdmin || activePermissions.includes('attendance.leave'));
+    const canViewDuePayments = canViewSales || canViewSubscriptions;
 
     // UI-only local state matching app-design/dashboard.html controls
     const [dashTab, setDashTab] = useState('my'); // 'my' | 'teams'
@@ -85,6 +225,9 @@ export default function HomeScreen({ navigation }) {
     const [teamAttendanceSummary, setTeamAttendanceSummary] = useState(null);
     const [pendingWorklogCount, setPendingWorklogCount] = useState(0);
     const [callingPlotWidth, setCallingPlotWidth] = useState(260);
+    const [attSlideIndex, setAttSlideIndex] = useState(0);
+    const [attCardWidth, setAttCardWidth] = useState(320);
+    const attScrollRef = useRef(null);
 
     // Reset cached dashboard stats and default tab when logged-in user changes
     useEffect(() => {
@@ -103,35 +246,83 @@ export default function HomeScreen({ navigation }) {
     const fetchLeadDashboardData = useCallback(async (tabMode = dashTab) => {
         const isTeam = tabMode === 'teams' && canViewTeamDash;
         const useAllLeads = !isTeam && !hasPermission('sales.myleads') && hasPermission('sales.alldata');
-        const statsEndpoint = isTeam ? '/leads/team-stats' : (useAllLeads ? '/leads/all-stats' : '/leads/stats');
-        const statusEndpoint = isTeam ? '/leads/team-status-counts' : (useAllLeads ? '/leads/all-status-counts' : '/leads/status-counts');
+        const useAssignedLeads = !isTeam && !useAllLeads && !hasPermission('sales.myleads') && hasPermission('sales.assignedleads');
+        const statsEndpoint = isTeam
+            ? '/leads/team-stats'
+            : (useAllLeads ? '/leads/all-stats' : (useAssignedLeads ? '/leads/assigned-stats' : '/leads/stats'));
+        let leadsScopeEndpoint = isTeam
+            ? '/leads/team-leads'
+            : (useAllLeads ? '/leads/all-leads' : (useAssignedLeads ? '/leads/assigned-leads' : '/leads/my-leads'));
         const callingEndpoint = isTeam
             ? '/calling/team-calls'
             : (hasPermission('sales.calling.my') ? '/calling/my-calls' : '/calling/all');
 
         if (canViewSales) {
             try {
-                const [statsRes, statusRes, followupRes] = await Promise.all([
+                const [statsRes, filterOptsRes, followupRes] = await Promise.all([
                     api.get(statsEndpoint).catch(() => null),
-                    api.get(statusEndpoint).catch(() => null),
+                    api.get('/leads/filter-options').catch(() => null),
                     !isTeam ? api.get('/leads/followup-leads', { params: { page: 1, per_page: 1 } }).catch(() => null) : Promise.resolve(null),
                 ]);
                 let rawStats = statsRes?.data?.data || statsRes?.data?.stats || statsRes?.data?.team_stats || statsRes?.data;
-                let rawStatus = statusRes?.data?.data || statusRes?.data?.status_counts || statusRes?.data;
 
-                // If Admin has no direct subordinates, team-stats may be 0; fallback to all-stats
+                // If Admin has no direct subordinates, team-stats may be 0; fallback to all-stats / all-leads
                 if (isTeam && isAdmin && (!rawStats || Number(rawStats.all_leads ?? rawStats.total_leads ?? 0) === 0)) {
-                    const [allStatsRes, allStatusRes] = await Promise.all([
-                        api.get('/leads/all-stats').catch(() => null),
-                        api.get('/leads/all-status-counts').catch(() => null),
-                    ]);
+                    const allStatsRes = await api.get('/leads/all-stats').catch(() => null);
                     const fallbackStats = allStatsRes?.data?.data || allStatsRes?.data?.stats || allStatsRes?.data;
-                    const fallbackStatus = allStatusRes?.data?.data || allStatusRes?.data?.status_counts || allStatusRes?.data;
                     if (fallbackStats && typeof fallbackStats === 'object' && !Array.isArray(fallbackStats)) {
                         rawStats = fallbackStats;
                     }
-                    if (Array.isArray(fallbackStatus)) {
-                        rawStatus = fallbackStatus;
+                    leadsScopeEndpoint = '/leads/all-leads';
+                }
+
+                let rawSource = [];
+                const leadSourcesList =
+                    filterOptsRes?.data?.lead_sources ||
+                    filterOptsRes?.data?.data?.lead_sources ||
+                    [];
+
+                if (Array.isArray(leadSourcesList) && leadSourcesList.length > 0) {
+                    const perSourceResults = await Promise.all(
+                        leadSourcesList.slice(0, 16).map(async (src) => {
+                            const r = await api
+                                .get(leadsScopeEndpoint, {
+                                    params: { page: 1, per_page: 1, lead_source_id: src.id },
+                                })
+                                .catch(() => null);
+                            const cnt = Number(
+                                r?.data?.total ??
+                                r?.data?.data?.total ??
+                                r?.data?.pagination?.total ??
+                                0
+                            ) || 0;
+                            return {
+                                id: src.id,
+                                source_name: src.source_name || src.name || src.label || 'Source',
+                                count: cnt,
+                            };
+                        })
+                    );
+                    rawSource = perSourceResults;
+                }
+
+                // Fallback: aggregate sources directly from leads list if filter-options was empty or counts totaled 0 while stats > 0
+                const statsTotal = Number(rawStats?.all_leads ?? rawStats?.total_leads ?? 0) || 0;
+                const sourceSum = rawSource.reduce((sum, s) => sum + (Number(s.count) || 0), 0);
+                if (rawSource.length === 0 || (statsTotal > 0 && sourceSum === 0)) {
+                    const leadsListRes = await api.get(leadsScopeEndpoint, { params: { page: 1, per_page: 100 } }).catch(() => null);
+                    const leadRows = leadsListRes?.data?.data?.data || leadsListRes?.data?.data || leadsListRes?.data?.leads || [];
+                    if (Array.isArray(leadRows) && leadRows.length > 0) {
+                        const countsMap = {};
+                        leadRows.forEach((l) => {
+                            const srcName = l?.lead_source?.source_name || l?.source_name || l?.lead_source_name || 'Direct';
+                            countsMap[srcName] = (countsMap[srcName] || 0) + 1;
+                        });
+                        rawSource = Object.entries(countsMap).map(([name, count], idx) => ({
+                            id: idx + 1,
+                            source_name: name,
+                            count,
+                        }));
                     }
                 }
 
@@ -140,11 +331,7 @@ export default function HomeScreen({ navigation }) {
                 } else {
                     setLeadStats({});
                 }
-                if (Array.isArray(rawStatus)) {
-                    setStatusCounts(rawStatus);
-                } else {
-                    setStatusCounts([]);
-                }
+                setStatusCounts(rawSource);
 
                 const fTotal = followupRes?.data?.total ?? followupRes?.data?.data?.total ?? followupRes?.data?.pagination?.total;
                 if (fTotal !== undefined) {
@@ -175,38 +362,61 @@ export default function HomeScreen({ navigation }) {
         if (!activeUser) return;
         if (canViewAttendance) {
             dispatch(fetchAttendanceStatus());
-            dispatch(fetchLeaveHistory());
-            if (isAdmin || canViewTeamDash || hasPermission('attendance.report')) {
-                api.get('/attendance/report/date-wise', { params: { date: dayjs().format('YYYY-MM-DD') } })
-                    .then(res => {
-                        const summary = res?.data?.summary || res?.data?.data?.summary || {};
-                        const rows = Array.isArray(res?.data?.data?.data)
-                            ? res.data.data.data
-                            : (Array.isArray(res?.data?.data) ? res.data.data : []);
-                        const punchedInRows = rows.filter(r => {
-                            const st = String(r.status || '').toLowerCase();
-                            return (r.first_in && r.first_in !== '-') || st.includes('present') || st === 'p' || st === 'full day';
-                        }).length;
-                        const inOfficeRows = rows.filter(r =>
-                            Number(r.office_hours || 0) > 0 || (r.first_in && r.first_in !== '-' && (!r.last_out || r.last_out === '-'))
-                        ).length;
-                        const inFieldRows = rows.filter(r => Number(r.field_hours || 0) > 0).length;
-                        const absentRows = rows.filter(r => {
-                            const st = String(r.status || '').toLowerCase();
-                            return st.includes('absent') || st === 'a';
-                        }).length;
-                        const summaryPresent = Number(summary.present ?? summary.total_present ?? 0);
+            if (canViewLeave) {
+                dispatch(fetchLeaveHistory());
+            }
+            api.get('/attendance/report/date-wise', { params: { date: dayjs().format('YYYY-MM-DD') } })
+                .then(res => {
+                    const summary = res?.data?.summary || res?.data?.data?.summary || {};
+                    const rows = Array.isArray(res?.data?.data?.data)
+                        ? res.data.data.data
+                        : (Array.isArray(res?.data?.data) ? res.data.data : []);
+                    const punchedInRows = rows.filter(r => {
+                        const st = String(r.status || '').toLowerCase();
+                        return (r.first_in && r.first_in !== '-') || st.includes('present') || st === 'p' || st === 'full day';
+                    }).length;
+                    const inOfficeRows = rows.filter(r =>
+                        Number(r.office_hours || 0) > 0 || (r.first_in && r.first_in !== '-' && (!r.last_out || r.last_out === '-'))
+                    ).length;
+                    const inFieldRows = rows.filter(r => Number(r.field_hours || 0) > 0).length;
+                    const absentRows = rows.filter(r => {
+                        const st = String(r.status || '').toLowerCase();
+                        return st.includes('absent') || st === 'a';
+                    }).length;
+                    const summaryPresent = Number(summary.present ?? summary.total_present ?? 0);
+                    const finalPresent = Math.max(summaryPresent, punchedInRows);
+                    const finalTotalUsers = Number(summary.total_users ?? rows.length ?? 0);
+                    const rawAbsent = Math.max(Number(summary.absent ?? 0), absentRows);
+                    const finalAbsent = finalTotalUsers > 0
+                        ? Math.max(0, Math.min(rawAbsent, finalTotalUsers - finalPresent))
+                        : rawAbsent;
+                    if (finalTotalUsers > 0 || finalPresent > 0 || rows.length > 0) {
                         setTeamAttendanceSummary({
                             ...summary,
-                            present: Math.max(summaryPresent, punchedInRows),
+                            present: finalPresent,
                             office_present: Math.max(inOfficeRows, punchedInRows, summaryPresent),
                             field_present: inFieldRows,
-                            total_users: Number(summary.total_users ?? rows.length ?? 0),
-                            absent: Math.max(Number(summary.absent ?? 0), absentRows),
+                            total_users: finalTotalUsers,
+                            absent: finalAbsent,
                         });
-                    })
-                    .catch(() => { });
-            }
+                    }
+                })
+                .catch(() => {
+                    api.get('/kiosk/attendance/today-logs')
+                        .then(kRes => {
+                            const logs = kRes?.data?.data || kRes?.data?.logs || kRes?.data || [];
+                            if (Array.isArray(logs) && logs.length > 0) {
+                                setTeamAttendanceSummary({
+                                    present: logs.length,
+                                    office_present: logs.length,
+                                    field_present: 0,
+                                    total_users: logs.length,
+                                    absent: 0,
+                                });
+                            }
+                        })
+                        .catch(() => { });
+                });
         }
         dispatch(fetchBirthdays());
         dispatch(fetchHolidays());
@@ -247,9 +457,7 @@ export default function HomeScreen({ navigation }) {
         canViewApprovals,
         canViewSales,
         canViewCalling,
-        isAdmin,
-        canViewTeamDash,
-        hasPermission,
+        canViewLeave,
     ]);
 
     useFocusEffect(
@@ -292,7 +500,7 @@ export default function HomeScreen({ navigation }) {
             pillBg: '#FFF7ED',
             pillText: '#C2410C',
             pillBorder: '#FFEDD5',
-            route: 'followup',
+            filterType: 'today_followups',
         },
         {
             key: 'underprocess',
@@ -304,7 +512,7 @@ export default function HomeScreen({ navigation }) {
             pillBg: '#ECFDF5',
             pillText: '#047857',
             pillBorder: '#D1FAE5',
-            route: 'myleads',
+            filterType: 'under_process',
         },
         {
             key: 'completed',
@@ -316,7 +524,7 @@ export default function HomeScreen({ navigation }) {
             pillBg: '#EFF6FF',
             pillText: '#1D4ED8',
             pillBorder: '#DBEAFE',
-            route: 'myleads',
+            filterType: 'today_completed',
         },
         {
             key: 'pending',
@@ -328,7 +536,7 @@ export default function HomeScreen({ navigation }) {
             pillBg: '#F5F3FF',
             pillText: '#6D28D9',
             pillBorder: '#EDE9FE',
-            route: 'followup',
+            filterType: 'today_pending',
         },
         {
             key: 'new',
@@ -340,7 +548,7 @@ export default function HomeScreen({ navigation }) {
             pillBg: '#FEF2F2',
             pillText: '#B91C1C',
             pillBorder: '#FEE2E2',
-            route: 'myleads',
+            filterType: 'today_new',
         },
         {
             key: 'all',
@@ -352,7 +560,7 @@ export default function HomeScreen({ navigation }) {
             pillBg: '#EEF2FF',
             pillText: '#434AFA',
             pillBorder: '#E0E7FF',
-            route: 'myleads',
+            filterType: null,
         },
     ];
 
@@ -365,27 +573,51 @@ export default function HomeScreen({ navigation }) {
     ];
     const maxCallingVal = Math.max(10, ...callingSeries.map(item => item.val));
 
-    // Team Attendance Today metrics (count-based from /attendance/report/date-wise)
+    // Team Attendance Today / My Attendance Today metrics
+    const hasOfficeActivity = Boolean(
+        attendanceStatus?.office?.can_end ||
+        attendanceStatus?.office?.punch_in_time ||
+        attendanceStatus?.office?.last_action_time ||
+        String(attendanceStatus?.office?.status || '').toLowerCase().includes('in') ||
+        (workingHours && workingHours !== '0h 0m') ||
+        (completedHours && completedHours !== '0h 0m') ||
+        (Array.isArray(movements?.office) && movements.office.length > 0) ||
+        Number(cycles?.office_cycles || 0) > 0
+    );
+    const hasFieldActivity = Boolean(
+        attendanceStatus?.field?.can_end ||
+        attendanceStatus?.field?.punch_in_time ||
+        String(attendanceStatus?.field?.status || '').toLowerCase().includes('in') ||
+        (Array.isArray(movements?.field) && movements.field.length > 0) ||
+        Number(cycles?.field_cycles || 0) > 0
+    );
     const officeCount = teamAttendanceSummary
-        ? Number(teamAttendanceSummary.office_present ?? teamAttendanceSummary.present ?? 0)
-        : (cycles?.office_cycles ?? (attendanceStatus?.office?.can_end ? 1 : 0));
+        ? Math.max(Number(teamAttendanceSummary.office_present ?? teamAttendanceSummary.present ?? 0), hasOfficeActivity ? 1 : 0)
+        : (Number(cycles?.office_cycles || 0) || (hasOfficeActivity ? 1 : 0));
     const fieldCount = teamAttendanceSummary
-        ? Number(teamAttendanceSummary.field_present ?? 0)
-        : (cycles?.field_cycles ?? 0);
+        ? Math.max(Number(teamAttendanceSummary.field_present ?? 0), hasFieldActivity ? 1 : 0)
+        : (Number(cycles?.field_cycles || 0) || (hasFieldActivity ? 1 : 0));
     const presentCount = teamAttendanceSummary
-        ? Number(teamAttendanceSummary.present ?? 0)
-        : (officeCount > 0 || fieldCount > 0 ? 1 : 0);
+        ? Math.max(Number(teamAttendanceSummary.present ?? 0), (hasOfficeActivity || hasFieldActivity ? 1 : 0))
+        : (hasOfficeActivity || hasFieldActivity ? 1 : 0);
     const totalTeamUsers = teamAttendanceSummary ? Number(teamAttendanceSummary.total_users ?? 0) : 0;
     const absentCount = teamAttendanceSummary ? Number(teamAttendanceSummary.absent ?? 0) : 0;
+    const isMyPunchedIn = Boolean(attendanceStatus?.office?.can_end || attendanceStatus?.field?.can_end);
 
-    // Lead Source Breakdown (sorted by highest count so top statuses like Close Won / Close Lost appear)
+    // Lead Source Breakdown (alphabetical legend matching dashboard, capping to top 10 if needed)
+    const getSourceLabel = (item) =>
+        item?.source_name || item?.label || item?.name || item?.lead_source?.source_name || item?.source?.source_name || item?.status_name || 'Source';
+
     const sortedStatusCounts = useMemo(() => {
-        return [...statusCounts].sort(
-            (a, b) => (Number(b.count ?? b.total ?? 0)) - (Number(a.count ?? a.total ?? 0))
-        );
+        const list = statusCounts.length > 10
+            ? [...statusCounts]
+                .sort((a, b) => (Number(b.count ?? b.total ?? b.value ?? 0)) - (Number(a.count ?? a.total ?? a.value ?? 0)))
+                .slice(0, 10)
+            : [...statusCounts];
+        return list.sort((a, b) => getSourceLabel(a).toLowerCase().localeCompare(getSourceLabel(b).toLowerCase()));
     }, [statusCounts]);
-    const totalBreakdownLeads = sortedStatusCounts.reduce((sum, s) => sum + (Number(s.count ?? s.total) || 0), 0);
-    const breakdownColors = ['#434AFA', '#10B981', '#F97316', '#8B5CF6', '#2563EB', '#EF4444'];
+    const totalBreakdownLeads = sortedStatusCounts.reduce((sum, s) => sum + (Number(s.count ?? s.total ?? s.value) || 0), 0);
+    const breakdownColors = ['#2563EB', '#F97316', '#EC4899', '#F59E0B', '#8B5CF6', '#10B981', '#6366F1', '#EF4444', '#0EA5E9', '#14B8A6'];
 
     // Tasks
     const displayedTasks = taskTab === 'byMe' ? createdTasks : assignedTasks;
@@ -409,18 +641,8 @@ export default function HomeScreen({ navigation }) {
     const todayDateNum = dayjs().date();
 
     return (
-        <View className="flex-1 bg-[#EEF4FF]">
+        <View className="flex-1 bg-white">
             <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
-
-            {/* Soft Pastel Glassmorphism Gradient Mesh Background */}
-            <View className="absolute inset-0 overflow-hidden" pointerEvents="none">
-                <View className="absolute -top-12 -left-20 w-80 h-80 rounded-full bg-blue-400/20" />
-                <View className="absolute top-16 -right-24 w-72 h-72 rounded-full bg-purple-400/20" />
-                <View className="absolute top-72 left-10 w-64 h-64 rounded-full bg-cyan-300/15" />
-                <View className="absolute top-[540px] -right-16 w-72 h-72 rounded-full bg-emerald-300/15" />
-                <View className="absolute bottom-10 -left-16 w-80 h-80 rounded-full bg-sky-300/20" />
-                <View className="absolute -bottom-16 -right-16 w-72 h-72 rounded-full bg-violet-300/15" />
-            </View>
 
             <Header title="Dashboard" subtitle={dayjs().format('dddd, MMMM D')} />
 
@@ -445,7 +667,7 @@ export default function HomeScreen({ navigation }) {
                         Here is your business overview for today.
                     </Text>
 
-                    <View className="flex-row items-center justify-between mt-3.5 px-3.5 py-2.5 rounded-2xl bg-white/85 border border-white/95">
+                    <View className="flex-row items-center justify-between mt-3.5 px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200/80">
                         <View className="flex-row items-center gap-2">
                             <Ionicons name="calendar-outline" size={15} color="#434AFA" />
                             <Text className="text-[12.5px] font-semibold text-zinc-900">
@@ -461,24 +683,24 @@ export default function HomeScreen({ navigation }) {
                     </View>
                 </View>
 
-                {/* 2. Dashboard Tabs + Quick Timesheet Pill */}
-                <View className="px-4 mt-3 gap-2.5">
-                    <View className="flex-row bg-white/80 p-1 rounded-2xl border border-white">
-                        <TouchableOpacity
-                            className={`flex-1 py-2.5 rounded-xl items-center ${dashTab === 'my' ? 'bg-white' : 'bg-transparent'
-                                }`}
-                            onPress={() => handleTabSwitch('my')}
-                            activeOpacity={0.8}
-                        >
-                            <Text
-                                className={`text-[13px] font-semibold ${dashTab === 'my' ? 'text-zinc-950' : 'text-zinc-500'
+                {/* 2. Dashboard Tabs */}
+                {canViewTeamDash && (canViewSales || canViewCalling) && (
+                    <View className="px-4 mt-3 gap-2.5">
+                        <View className="flex-row bg-slate-100 p-1 rounded-2xl border border-slate-200/70">
+                            <TouchableOpacity
+                                className={`flex-1 py-2.5 rounded-xl items-center ${dashTab === 'my' ? 'bg-white' : 'bg-transparent'
                                     }`}
+                                onPress={() => handleTabSwitch('my')}
+                                activeOpacity={0.8}
                             >
-                                My Dashboard
-                            </Text>
-                        </TouchableOpacity>
+                                <Text
+                                    className={`text-[13px] font-semibold ${dashTab === 'my' ? 'text-zinc-950' : 'text-zinc-500'
+                                        }`}
+                                >
+                                    My Dashboard
+                                </Text>
+                            </TouchableOpacity>
 
-                        {canViewTeamDash && (
                             <TouchableOpacity
                                 className={`flex-1 py-2.5 rounded-xl items-center ${dashTab === 'teams' ? 'bg-white' : 'bg-transparent'
                                     }`}
@@ -492,75 +714,78 @@ export default function HomeScreen({ navigation }) {
                                     Teams Dashboard
                                 </Text>
                             </TouchableOpacity>
-                        )}
+                        </View>
                     </View>
-
-                    <TouchableOpacity
-                        className="flex-row items-center self-start gap-1.5 px-3.5 py-2 rounded-xl bg-white/85 border border-white"
-                        activeOpacity={0.8}
-                        onPress={() => navigation.navigate('worklog')}
-                    >
-                        <Ionicons name="document-text-outline" size={14} color="#434AFA" />
-                        <Text className="text-xs font-semibold text-zinc-900">Quick Timesheet</Text>
-                    </TouchableOpacity>
-                </View>
+                )}
 
                 {/* 3. Sales Intelligence */}
                 {canViewSales && (
                     <View className="px-4 mt-5">
-                        <View className="mb-3.5">
-                            <Text className="text-[17px] font-bold text-zinc-950 tracking-tight">
-                                Sales Intelligence
-                            </Text>
-                            <Text className="text-[12.5px] text-zinc-500 mt-0.5">
-                                Real-time performance metrics for your sales pipeline.
-                            </Text>
-                        </View>
-
-                        <View className="flex-row flex-wrap justify-between gap-y-3">
-                            {salesKpiCards.map((item) => (
-                                <TouchableOpacity
-                                    key={item.key}
-                                    style={styles.kpiCard}
-                                    className="bg-white/85 border border-white rounded-[20px] p-4 min-h-[132px] justify-between overflow-hidden"
-                                    activeOpacity={0.8}
-                                    onPress={() => navigation.navigate(item.route)}
-                                >
-                                    {/* Subtle Dotted Background Texture */}
-                                    <View style={styles.cardDotGrid} pointerEvents="none">
-                                        {CARD_DOTS.map((_, idx) => (
-                                            <View key={idx} style={styles.cardDot} />
-                                        ))}
-                                    </View>
-
-                                    <View className="flex-row items-start justify-between gap-2">
-                                        <Text className="flex-1 text-[12.5px] font-medium text-zinc-500 leading-4" numberOfLines={2}>
-                                            {item.label}
-                                        </Text>
-                                        <View style={[styles.scIcon, { backgroundColor: item.iconBg }]}>
-                                            <Ionicons name={item.icon} size={18} color="#FFFFFF" />
-                                        </View>
-                                    </View>
-
-                                    <Text className="text-[28px] font-bold text-zinc-950 tracking-tight my-1.5">
-                                        {item.value}
+                        <View className="bg-white rounded-[20px] border border-slate-200/80 p-4">
+                            <View className="flex-row items-start justify-between mb-3.5 gap-2">
+                                <View className="flex-1">
+                                    <Text className="text-[16px] font-bold text-zinc-950 tracking-tight">
+                                        Sales Intelligence
                                     </Text>
-
-                                    <View className="flex-row items-center justify-between gap-1.5">
-                                        <View
-                                            style={[
-                                                styles.scPill,
-                                                { backgroundColor: item.pillBg, borderColor: item.pillBorder },
-                                            ]}
-                                        >
-                                            <Text style={[styles.scPillText, { color: item.pillText }]}>
-                                                {item.pill}
-                                            </Text>
-                                        </View>
-                                        <Ionicons name="arrow-forward" size={14} color="#A1A1AA" />
-                                    </View>
+                                    <Text className="text-[12px] text-zinc-500 mt-0.5">
+                                        Real-time performance metrics for your sales pipeline.
+                                    </Text>
+                                </View>
+                                <TouchableOpacity
+                                    onPress={() =>
+                                        navigation.navigate(
+                                            dashTab === 'teams' && canViewTeamDash ? 'alldata' : 'myleads',
+                                            { filterType: null, viewMode: 'card', ts: Date.now() }
+                                        )
+                                    }
+                                    activeOpacity={0.75}
+                                >
+                                    <Text className="text-xs font-semibold text-brand-indigo">View All →</Text>
                                 </TouchableOpacity>
-                            ))}
+                            </View>
+
+                            <View className="flex-row flex-wrap justify-between gap-y-2.5">
+                                {salesKpiCards.map((item) => (
+                                    <View
+                                        key={item.key}
+                                        style={styles.kpiCard}
+                                        className="bg-white border border-slate-200/80 rounded-2xl p-3.5 min-h-[126px] justify-between overflow-hidden"
+                                    >
+                                        {/* Subtle Dotted Background Texture */}
+                                        <View style={styles.cardDotGrid} pointerEvents="none">
+                                            {CARD_DOTS.map((_, idx) => (
+                                                <View key={idx} style={styles.cardDot} />
+                                            ))}
+                                        </View>
+
+                                        <View className="flex-row items-start justify-between gap-2">
+                                            <Text className="flex-1 text-[12px] font-medium text-zinc-500 leading-4" numberOfLines={2}>
+                                                {item.label}
+                                            </Text>
+                                            <View style={[styles.scIcon, { backgroundColor: item.iconBg }]}>
+                                                <Ionicons name={item.icon} size={17} color="#FFFFFF" />
+                                            </View>
+                                        </View>
+
+                                        <Text className="text-[26px] font-bold text-zinc-950 tracking-tight my-1">
+                                            {item.value}
+                                        </Text>
+
+                                        <View className="flex-row items-center justify-start">
+                                            <View
+                                                style={[
+                                                    styles.scPill,
+                                                    { backgroundColor: item.pillBg, borderColor: item.pillBorder },
+                                                ]}
+                                            >
+                                                <Text style={[styles.scPillText, { color: item.pillText }]}>
+                                                    {item.pill}
+                                                </Text>
+                                            </View>
+                                        </View>
+                                    </View>
+                                ))}
+                            </View>
                         </View>
                     </View>
                 )}
@@ -568,7 +793,7 @@ export default function HomeScreen({ navigation }) {
                 {/* 4. Tele-Calling Status */}
                 {canViewCalling && (
                     <View className="px-4 mt-4">
-                        <View className="bg-white/85 rounded-[20px] border border-white p-4">
+                        <View className="bg-white rounded-[20px] border border-slate-200/80 p-4">
                             <View className="flex-row items-start justify-between mb-3.5 gap-2">
                                 <View className="flex-1">
                                     <Text className="text-[15.5px] font-bold text-zinc-950">Tele-Calling Status</Text>
@@ -613,6 +838,40 @@ export default function HomeScreen({ navigation }) {
 
                                     <View style={styles.lineBaseline} />
 
+                                    {/* Smooth Interpolated Shaded Area Under Line */}
+                                    {(() => {
+                                        const colW = callingPlotWidth / callingSeries.length;
+                                        const startX = 0.5 * colW;
+                                        const endX = (callingSeries.length - 0.5) * colW;
+                                        const spanW = Math.max(1, endX - startX);
+                                        const slices = 48;
+                                        const sliceW = spanW / slices + 0.8;
+                                        return Array.from({ length: slices }).map((_, sIdx) => {
+                                            const frac = sIdx / (slices - 1);
+                                            const segPos = frac * (callingSeries.length - 1);
+                                            const segIdx = Math.min(callingSeries.length - 2, Math.floor(segPos));
+                                            const localT = segPos - segIdx;
+                                            const yA = 10 + (callingSeries[segIdx].val / maxCallingVal) * 86;
+                                            const yB = 10 + (callingSeries[segIdx + 1].val / maxCallingVal) * 86;
+                                            const h = yA + localT * (yB - yA);
+                                            return (
+                                                <View
+                                                    key={`shade_${sIdx}`}
+                                                    pointerEvents="none"
+                                                    style={{
+                                                        position: 'absolute',
+                                                        left: startX + frac * spanW - sliceW / 2,
+                                                        bottom: 0,
+                                                        width: sliceW,
+                                                        height: h,
+                                                        backgroundColor: 'rgba(67, 74, 250, 0.13)',
+                                                        zIndex: 1,
+                                                    }}
+                                                />
+                                            );
+                                        });
+                                    })()}
+
                                     {/* Connected Line Segments */}
                                     {callingSeries.map((pt, idx) => {
                                         if (idx >= callingSeries.length - 1) return null;
@@ -648,33 +907,35 @@ export default function HomeScreen({ navigation }) {
 
                                     <View style={styles.pointsRow}>
                                         {callingSeries.map((pt) => {
-                                            const areaHeight = 10 + Math.round((pt.val / maxCallingVal) * 86);
+                                            const dotBottom = 10 + Math.round((pt.val / maxCallingVal) * 86);
                                             return (
-                                                <View key={pt.label} style={[styles.pointCol, { justifyContent: 'flex-end', alignItems: 'center' }]}>
-                                                    <Text style={{ fontSize: 10, fontWeight: '700', color: '#434AFA', marginBottom: 4 }}>
+                                                <View key={pt.label} style={styles.pointCol}>
+                                                    <Text
+                                                        style={{
+                                                            position: 'absolute',
+                                                            bottom: dotBottom + 9,
+                                                            alignSelf: 'center',
+                                                            fontSize: 10,
+                                                            fontWeight: '700',
+                                                            color: '#434AFA',
+                                                        }}
+                                                    >
                                                         {pt.val}
                                                     </Text>
                                                     <View
                                                         style={{
-                                                            width: '100%',
-                                                            height: areaHeight,
-                                                            backgroundColor: 'rgba(67, 74, 250, 0.11)',
-                                                            alignItems: 'center',
+                                                            position: 'absolute',
+                                                            bottom: dotBottom - 4.5,
+                                                            alignSelf: 'center',
+                                                            width: 9,
+                                                            height: 9,
+                                                            borderRadius: 5,
+                                                            backgroundColor: '#434AFA',
+                                                            borderWidth: 2,
+                                                            borderColor: '#FFFFFF',
+                                                            zIndex: 3,
                                                         }}
-                                                    >
-                                                        <View
-                                                            style={{
-                                                                width: 9,
-                                                                height: 9,
-                                                                borderRadius: 5,
-                                                                backgroundColor: '#434AFA',
-                                                                borderWidth: 2,
-                                                                borderColor: '#FFFFFF',
-                                                                marginTop: -4.5,
-                                                                zIndex: 3,
-                                                            }}
-                                                        />
-                                                    </View>
+                                                    />
                                                 </View>
                                             );
                                         })}
@@ -719,76 +980,181 @@ export default function HomeScreen({ navigation }) {
                     </View>
                 )}
 
-                {/* 5. Team Attendance Today */}
+                {/* 5. Swipeable My Active Hours & Team Attendance Today */}
                 {canViewAttendance && (
                     <View className="px-4 mt-4">
-                        <View className="bg-white/85 rounded-[20px] border border-white p-4">
+                        <View className="bg-white rounded-[20px] border border-slate-200/80 p-4">
                             <View className="flex-row items-center justify-between mb-3.5">
-                                <Text className="text-[15.5px] font-bold text-zinc-950">
-                                    {canViewTeamDash ? 'Team Attendance Today' : 'My Attendance Today'}
-                                </Text>
+                                <View className="flex-row items-center gap-2 flex-1 mr-2">
+                                    <Text className="text-[15.5px] font-bold text-zinc-950" numberOfLines={1}>
+                                        {teamAttendanceSummary && attSlideIndex === 1
+                                            ? 'Team Attendance Today'
+                                            : 'My Active Hours Today'}
+                                    </Text>
+                                    {teamAttendanceSummary && (
+                                        <View className="px-2 py-0.5 rounded-full bg-slate-100">
+                                            <Text className="text-[10px] font-semibold text-slate-500">Swipe</Text>
+                                        </View>
+                                    )}
+                                </View>
                                 <TouchableOpacity onPress={() => navigation.navigate('attendance')}>
-                                    {/* <Text className="text-xs font-semibold text-brand-indigo">View All →</Text> */}
+                                    <Text className="text-xs font-semibold text-brand-indigo">View All →</Text>
                                 </TouchableOpacity>
                             </View>
 
-                            <View className="flex-row items-center gap-3">
-                                <View className="items-center justify-center">
-                                    <View
-                                        style={[
-                                            styles.attDonutRing,
-                                            {
-                                                borderTopColor: '#10B981',
-                                                borderRightColor: '#10B981',
-                                                borderBottomColor: absentCount > 0 ? '#EF4444' : '#10B981',
-                                                borderLeftColor: fieldCount > 0 ? '#F59E0B' : (absentCount > 0 ? '#EF4444' : '#E2E8F0'),
-                                            },
-                                        ]}
-                                    >
-                                        <Text className="text-xl font-bold text-zinc-950">{presentCount}</Text>
-                                        <Text className="text-[10px] font-semibold text-zinc-500">
-                                            {totalTeamUsers > 0 ? `of ${totalTeamUsers} Present` : 'Present Today'}
-                                        </Text>
-                                    </View>
-                                </View>
+                            <View
+                                onLayout={(e) => {
+                                    const w = e?.nativeEvent?.layout?.width;
+                                    if (w && Math.abs(w - attCardWidth) > 2) {
+                                        setAttCardWidth(w);
+                                    }
+                                }}
+                            >
+                                <ScrollView
+                                    ref={attScrollRef}
+                                    horizontal
+                                    pagingEnabled
+                                    showsHorizontalScrollIndicator={false}
+                                    scrollEnabled={Boolean(teamAttendanceSummary)}
+                                    onMomentumScrollEnd={(e) => {
+                                        const offsetX = e?.nativeEvent?.contentOffset?.x || 0;
+                                        const idx = Math.round(offsetX / Math.max(1, attCardWidth));
+                                        setAttSlideIndex(idx);
+                                    }}
+                                >
+                                    {/* Slide 1: My Active Hours Today */}
+                                    <View style={{ width: attCardWidth }} className="flex-row items-center gap-3">
+                                        <View className="items-center justify-center">
+                                            <DonutChart
+                                                size={104}
+                                                strokeWidth={12}
+                                                segments={[
+                                                    {
+                                                        value: hasOfficeActivity || hasFieldActivity ? 1 : 0,
+                                                        color: isMyPunchedIn ? '#10B981' : '#434AFA',
+                                                    },
+                                                ]}
+                                            >
+                                                <Text className="text-[14px] font-bold text-zinc-950" numberOfLines={1}>
+                                                    {workingHours || completedHours || '0h 0m'}
+                                                </Text>
+                                                <Text className="text-[10px] font-semibold text-zinc-500">
+                                                    {isMyPunchedIn ? 'Active' : (hasOfficeActivity || hasFieldActivity ? 'Logged' : 'Offline')}
+                                                </Text>
+                                            </DonutChart>
+                                        </View>
 
-                                <View className="flex-1 gap-1.5 bg-white/75 border border-slate-200/80 rounded-xl p-2.5">
-                                    <View className="flex-row items-center justify-between">
-                                        <View className="flex-row items-center gap-1.5">
-                                            <View className="w-2 h-2 rounded-full bg-emerald-500" />
-                                            <Text className="text-xs font-medium text-zinc-700">In Office</Text>
+                                        <View className="flex-1 gap-1.5 bg-white/75 border border-slate-200/80 rounded-xl p-2.5">
+                                            <View className="flex-row items-center justify-between">
+                                                <View className="flex-row items-center gap-1.5">
+                                                    <View className={`w-2 h-2 rounded-full ${isMyPunchedIn ? 'bg-emerald-500' : 'bg-slate-400'}`} />
+                                                    <Text className="text-xs font-medium text-zinc-700">Status</Text>
+                                                </View>
+                                                <Text className="text-xs font-bold text-zinc-950">
+                                                    {isMyPunchedIn ? 'Punched In' : (hasOfficeActivity || hasFieldActivity ? 'Punched Out' : 'Not In')}
+                                                </Text>
+                                            </View>
+                                            <View className="flex-row items-center justify-between">
+                                                <View className="flex-row items-center gap-1.5">
+                                                    <View className="w-2 h-2 rounded-full bg-indigo-500" />
+                                                    <Text className="text-xs font-medium text-zinc-700">Worked</Text>
+                                                </View>
+                                                <Text className="text-xs font-bold text-zinc-950">{completedHours || '0h 0m'}</Text>
+                                            </View>
+                                            <View className="flex-row items-center justify-between">
+                                                <View className="flex-row items-center gap-1.5">
+                                                    <View className="w-2 h-2 rounded-full bg-emerald-500" />
+                                                    <Text className="text-xs font-medium text-zinc-700">Office Cycles</Text>
+                                                </View>
+                                                <Text className="text-xs font-bold text-zinc-950">{cycles?.office_cycles || 0}</Text>
+                                            </View>
+                                            <View className="flex-row items-center justify-between">
+                                                <View className="flex-row items-center gap-1.5">
+                                                    <View className="w-2 h-2 rounded-full bg-amber-500" />
+                                                    <Text className="text-xs font-medium text-zinc-700">Field Cycles</Text>
+                                                </View>
+                                                <Text className="text-xs font-bold text-zinc-950">{cycles?.field_cycles || 0}</Text>
+                                            </View>
                                         </View>
-                                        <Text className="text-xs font-bold text-zinc-950">{officeCount}</Text>
                                     </View>
-                                    <View className="flex-row items-center justify-between">
-                                        <View className="flex-row items-center gap-1.5">
-                                            <View className="w-2 h-2 rounded-full bg-blue-600" />
-                                            <Text className="text-xs font-medium text-zinc-700">Remote</Text>
-                                        </View>
-                                        <Text className="text-xs font-bold text-zinc-950">0</Text>
-                                    </View>
-                                    <View className="flex-row items-center justify-between">
-                                        <View className="flex-row items-center gap-1.5">
-                                            <View className="w-2 h-2 rounded-full bg-amber-500" />
-                                            <Text className="text-xs font-medium text-zinc-700">In Field</Text>
-                                        </View>
-                                        <Text className="text-xs font-bold text-zinc-950">{fieldCount}</Text>
-                                    </View>
-                                    <View className="flex-row items-center justify-between">
-                                        <View className="flex-row items-center gap-1.5">
-                                            <View className="w-2 h-2 rounded-full bg-violet-500" />
-                                            <Text className="text-xs font-medium text-zinc-700">WFH</Text>
-                                        </View>
-                                        <Text className="text-xs font-bold text-zinc-950">0</Text>
-                                    </View>
-                                </View>
 
-                                <View className="w-[68px] py-3 px-2 rounded-xl bg-red-50/90 border border-red-100 items-center justify-center gap-0.5">
-                                    <Ionicons name="people-outline" size={20} color="#EF4444" />
-                                    <Text className="text-lg font-bold text-red-700">{absentCount}</Text>
-                                    <Text className="text-[11px] font-semibold text-red-700">Absent</Text>
-                                </View>
+                                    {/* Slide 2: Total Present in Office (Team Attendance) */}
+                                    {teamAttendanceSummary && (
+                                        <View style={{ width: attCardWidth }} className="flex-row items-center gap-3">
+                                            <View className="items-center justify-center">
+                                                <DonutChart
+                                                    size={104}
+                                                    strokeWidth={12}
+                                                    segments={[
+                                                        { value: Math.max(0, presentCount - fieldCount), color: '#10B981' },
+                                                        { value: fieldCount, color: '#F59E0B' },
+                                                        { value: absentCount, color: '#EF4444' },
+                                                    ]}
+                                                >
+                                                    <Text className="text-xl font-bold text-zinc-950">{presentCount}</Text>
+                                                    <Text className="text-[10px] font-semibold text-zinc-500">
+                                                        {totalTeamUsers > 0 ? `of ${totalTeamUsers} Present` : 'Present Today'}
+                                                    </Text>
+                                                </DonutChart>
+                                            </View>
+
+                                            <View className="flex-1 gap-1.5 bg-white/75 border border-slate-200/80 rounded-xl p-2.5">
+                                                <View className="flex-row items-center justify-between">
+                                                    <View className="flex-row items-center gap-1.5">
+                                                        <View className="w-2 h-2 rounded-full bg-emerald-500" />
+                                                        <Text className="text-xs font-medium text-zinc-700">In Office</Text>
+                                                    </View>
+                                                    <Text className="text-xs font-bold text-zinc-950">{officeCount}</Text>
+                                                </View>
+                                                <View className="flex-row items-center justify-between">
+                                                    <View className="flex-row items-center gap-1.5">
+                                                        <View className="w-2 h-2 rounded-full bg-blue-600" />
+                                                        <Text className="text-xs font-medium text-zinc-700">Remote</Text>
+                                                    </View>
+                                                    <Text className="text-xs font-bold text-zinc-950">0</Text>
+                                                </View>
+                                                <View className="flex-row items-center justify-between">
+                                                    <View className="flex-row items-center gap-1.5">
+                                                        <View className="w-2 h-2 rounded-full bg-amber-500" />
+                                                        <Text className="text-xs font-medium text-zinc-700">In Field</Text>
+                                                    </View>
+                                                    <Text className="text-xs font-bold text-zinc-950">{fieldCount}</Text>
+                                                </View>
+                                                <View className="flex-row items-center justify-between">
+                                                    <View className="flex-row items-center gap-1.5">
+                                                        <View className="w-2 h-2 rounded-full bg-violet-500" />
+                                                        <Text className="text-xs font-medium text-zinc-700">WFH</Text>
+                                                    </View>
+                                                    <Text className="text-xs font-bold text-zinc-950">0</Text>
+                                                </View>
+                                            </View>
+
+                                            <View className="w-[68px] py-3 px-2 rounded-xl bg-red-50/90 border border-red-100 items-center justify-center gap-0.5">
+                                                <Ionicons name="people-outline" size={20} color="#EF4444" />
+                                                <Text className="text-lg font-bold text-red-700">{absentCount}</Text>
+                                                <Text className="text-[11px] font-semibold text-red-700">Absent</Text>
+                                            </View>
+                                        </View>
+                                    )}
+                                </ScrollView>
                             </View>
+
+                            {teamAttendanceSummary && (
+                                <View className="flex-row items-center justify-center gap-2 mt-3">
+                                    {[0, 1].map((idx) => (
+                                        <TouchableOpacity
+                                            key={idx}
+                                            onPress={() => {
+                                                setAttSlideIndex(idx);
+                                                attScrollRef.current?.scrollTo({ x: idx * attCardWidth, animated: true });
+                                            }}
+                                            className={`h-1.5 rounded-full ${
+                                                attSlideIndex === idx ? 'w-5 bg-[#434AFA]' : 'w-1.5 bg-slate-300'
+                                            }`}
+                                        />
+                                    ))}
+                                </View>
+                            )}
                         </View>
                     </View>
                 )}
@@ -796,70 +1162,52 @@ export default function HomeScreen({ navigation }) {
                 {/* 6. Lead Source Breakdown */}
                 {canViewSales && (
                     <View className="px-4 mt-4">
-                        <View className="bg-white/85 rounded-[20px] border border-white p-4">
-                            <View className="flex-row items-center justify-between mb-3.5">
+                        <View className="bg-white rounded-[20px] border border-slate-200/80 p-4">
+                            <View className="flex-row items-center justify-between mb-4">
                                 <Text className="text-[15.5px] font-bold text-zinc-950">Lead Source Breakdown</Text>
-                                {/* <Ionicons name="ellipsis-horizontal" size={18} color={COLORS.textMuted} /> */}
                             </View>
 
-                            <View className="flex-row items-center gap-4">
-                                <View
-                                    style={[
-                                        styles.leadDonutRing,
-                                        sortedStatusCounts.length > 0 && {
-                                            borderTopColor: breakdownColors[0],
-                                            borderRightColor: breakdownColors[1 % breakdownColors.length],
-                                            borderBottomColor: breakdownColors[2 % breakdownColors.length],
-                                            borderLeftColor: breakdownColors[3 % breakdownColors.length],
-                                        },
-                                    ]}
+                            <View className="flex-row items-center gap-5">
+                                <DonutChart
+                                    size={126}
+                                    strokeWidth={15}
+                                    showGap
+                                    segments={sortedStatusCounts.map((item, idx) => ({
+                                        value: Number(item.count ?? item.total ?? item.value ?? 0),
+                                        color: breakdownColors[idx % breakdownColors.length],
+                                    }))}
                                 >
-                                    <Text className="text-lg font-bold text-zinc-950">{totalBreakdownLeads}</Text>
-                                    <Text className="text-[10.5px] font-semibold text-zinc-500">Leads</Text>
-                                </View>
+                                    <Text className="text-[20px] font-extrabold text-zinc-950">{totalBreakdownLeads}</Text>
+                                    <Text className="text-[11px] font-medium text-zinc-500">Leads</Text>
+                                </DonutChart>
 
-                                <View className="flex-1 gap-1.5">
+                                <View className="flex-1 gap-2">
                                     {sortedStatusCounts.length > 0 ? (
-                                        sortedStatusCounts.slice(0, 8).map((item, idx) => (
-                                            <View key={item.id || idx} className="flex-row items-center justify-between">
-                                                <View className="flex-row items-center gap-1.5 flex-1 mr-2">
-                                                    <View
-                                                        style={[
-                                                            styles.legendDot,
-                                                            { backgroundColor: breakdownColors[idx % breakdownColors.length] },
-                                                        ]}
-                                                    />
-                                                    <Text className="text-xs font-medium text-zinc-700" numberOfLines={1}>
-                                                        {item.status_name || item.name || 'Status'}
-                                                    </Text>
+                                        sortedStatusCounts.map((item, idx) => {
+                                            const cnt = Number(item.count ?? item.total ?? item.value ?? 0);
+                                            const pct = totalBreakdownLeads > 0 ? Math.round((cnt / totalBreakdownLeads) * 100) : 0;
+                                            return (
+                                                <View key={item.id || idx} className="flex-row items-center justify-between">
+                                                    <View className="flex-row items-center gap-2 flex-1 mr-2">
+                                                        <View
+                                                            style={[
+                                                                styles.legendDot,
+                                                                { backgroundColor: breakdownColors[idx % breakdownColors.length] },
+                                                            ]}
+                                                        />
+                                                        <Text className="text-[12.5px] font-medium text-zinc-700" numberOfLines={1}>
+                                                            {getSourceLabel(item)}
+                                                        </Text>
+                                                    </View>
+                                                    <Text className="text-[12.5px] font-medium text-zinc-500">{pct}%</Text>
                                                 </View>
-                                                <Text className="text-xs font-bold text-zinc-950">{item.count ?? item.total ?? 0}</Text>
-                                            </View>
-                                        ))
+                                            );
+                                        })
                                     ) : (
-                                        <Text className="text-xs text-zinc-500">No lead breakdown data yet</Text>
+                                        <Text className="text-xs text-zinc-500">No lead source data yet</Text>
                                     )}
                                 </View>
                             </View>
-
-                            {totalBreakdownLeads > 0 && sortedStatusCounts.length > 0 && (
-                                <View style={{ marginTop: 12, height: 8, width: '100%', borderRadius: 999, backgroundColor: '#F1F5F9', overflow: 'hidden', flexDirection: 'row' }}>
-                                    {sortedStatusCounts.slice(0, 8).map((item, idx) => {
-                                        const cnt = Number(item.count ?? item.total ?? 0);
-                                        const pct = Math.max(0, (cnt / totalBreakdownLeads) * 100);
-                                        if (pct <= 0) return null;
-                                        return (
-                                            <View
-                                                key={item.id || idx}
-                                                style={{
-                                                    width: `${pct}%`,
-                                                    backgroundColor: breakdownColors[idx % breakdownColors.length],
-                                                }}
-                                            />
-                                        );
-                                    })}
-                                </View>
-                            )}
                         </View>
                     </View>
                 )}
@@ -867,7 +1215,7 @@ export default function HomeScreen({ navigation }) {
                 {/* 7. Task Card */}
                 {canViewTasks && (
                     <View className="px-4 mt-4">
-                        <View className="bg-white/85 rounded-[20px] border border-white p-4">
+                        <View className="bg-white rounded-[20px] border border-slate-200/80 p-4">
                             <View className="flex-row items-center justify-between mb-3.5">
                                 <Text className="text-[15.5px] font-bold text-zinc-950">Task</Text>
                                 <TouchableOpacity onPress={() => navigation.navigate('all-tasks.index')}>
@@ -937,31 +1285,33 @@ export default function HomeScreen({ navigation }) {
                 )}
 
                 {/* 8. Due Payments */}
-                <View className="px-4 mt-4">
-                    <View className="bg-white/85 rounded-[20px] border border-white p-4">
-                        <View className="flex-row items-center justify-between mb-3.5">
-                            <Text className="text-[15.5px] font-bold text-zinc-950">Due Payments</Text>
-                            <View className="bg-red-50 border border-red-200 px-2.5 py-1 rounded-full">
-                                <Text className="text-[11px] font-semibold text-red-700">0 Overdue</Text>
+                {canViewDuePayments && (
+                    <View className="px-4 mt-4">
+                        <View className="bg-white rounded-[20px] border border-slate-200/80 p-4">
+                            <View className="flex-row items-center justify-between mb-3.5">
+                                <Text className="text-[15.5px] font-bold text-zinc-950">Due Payments</Text>
+                                <View className="bg-red-50 border border-red-200 px-2.5 py-1 rounded-full">
+                                    <Text className="text-[11px] font-semibold text-red-700">0 Overdue</Text>
+                                </View>
                             </View>
+                            <TouchableOpacity
+                                className="items-center justify-center py-4 gap-1.5"
+                                activeOpacity={0.75}
+                                onPress={() => navigation.navigate('payment-followup')}
+                            >
+                                <View className="w-11 h-11 rounded-full bg-zinc-100 items-center justify-center">
+                                    <Ionicons name="card-outline" size={20} color={COLORS.textMuted} />
+                                </View>
+                                <Text className="text-xs text-zinc-500">No pending payments</Text>
+                            </TouchableOpacity>
                         </View>
-                        <TouchableOpacity
-                            className="items-center justify-center py-4 gap-1.5"
-                            activeOpacity={0.75}
-                            onPress={() => navigation.navigate('payment-followup')}
-                        >
-                            <View className="w-11 h-11 rounded-full bg-zinc-100 items-center justify-center">
-                                <Ionicons name="card-outline" size={20} color={COLORS.textMuted} />
-                            </View>
-                            <Text className="text-xs text-zinc-500">No pending payments</Text>
-                        </TouchableOpacity>
                     </View>
-                </View>
+                )}
 
                 {/* 9. Due Subscriptions */}
                 {canViewSubscriptions && (
                     <View className="px-4 mt-4">
-                        <View className="bg-white/85 rounded-[20px] border border-white p-4">
+                        <View className="bg-white rounded-[20px] border border-slate-200/80 p-4">
                             <View className="flex-row items-center justify-between mb-3.5">
                                 <Text className="text-[15.5px] font-bold text-zinc-950">Due Subscriptions</Text>
                                 <TouchableOpacity onPress={() => navigation.navigate('subscriptions.index')}>
@@ -1007,7 +1357,7 @@ export default function HomeScreen({ navigation }) {
 
                 {/* 10. Calendar */}
                 <View className="px-4 mt-4">
-                    <View className="bg-white/85 rounded-[20px] border border-white p-4">
+                    <View className="bg-white rounded-[20px] border border-slate-200/80 p-4">
                         <View className="flex-row items-center justify-between mb-3">
                             <TouchableOpacity
                                 className="w-8 h-8 rounded-lg bg-zinc-100 items-center justify-center"
@@ -1053,7 +1403,7 @@ export default function HomeScreen({ navigation }) {
                 {/* 11. Pending Approvals */}
                 {canViewApprovals && (
                     <View className="px-4 mt-4">
-                        <View className="bg-white/85 rounded-[20px] border border-white p-4">
+                        <View className="bg-white rounded-[20px] border border-slate-200/80 p-4">
                             <View className="flex-row items-center justify-between mb-3.5">
                                 <Text className="text-[15.5px] font-bold text-zinc-950">Pending Approvals</Text>
                                 <TouchableOpacity onPress={() => navigation.navigate('leave.approvals')}>
@@ -1063,11 +1413,18 @@ export default function HomeScreen({ navigation }) {
 
                             <View className="gap-2">
                                 {[
-                                    { label: 'Timesheet', count: pendingWorklogCount, icon: 'time-outline', bg: '#EEF2FF', color: '#434AFA', route: 'worklog-approvals' },
-                                    { label: 'Attendance', count: 0, icon: 'calendar-outline', bg: '#ECFDF5', color: '#10B981', route: 'attendance.unlock' },
-                                    { label: 'Task', count: 0, icon: 'checkbox-outline', bg: '#F5F3FF', color: '#8B5CF6', route: 'all-tasks.index' },
-                                    { label: 'Leave', count: Array.isArray(leaveApprovals) ? leaveApprovals.length : 0, icon: 'person-outline', bg: '#FFF7ED', color: '#F97316', route: 'leave.approvals' },
-                                    { label: 'Petty Cash', count: pettyCashStats?.total_pending_count ?? 0, icon: 'wallet-outline', bg: '#EFF6FF', color: '#2563EB', route: 'approvals.petty' },
+                                    ...(isAdmin || (isFlagEnabled('is_worklog_enabled') && activePermissions.includes('approvals.worklog'))
+                                        ? [{ label: 'Timesheet', count: pendingWorklogCount, icon: 'time-outline', bg: '#EEF2FF', color: '#434AFA', route: 'worklog-approvals' }]
+                                        : []),
+                                    ...(canViewTasks && isAdmin
+                                        ? [{ label: 'Task', count: 0, icon: 'checkbox-outline', bg: '#F5F3FF', color: '#8B5CF6', route: 'all-tasks.index' }]
+                                        : []),
+                                    ...(isAdmin || activePermissions.includes('approvals.leave')
+                                        ? [{ label: 'Leave', count: Array.isArray(leaveApprovals) ? leaveApprovals.length : 0, icon: 'person-outline', bg: '#FFF7ED', color: '#F97316', route: 'leave.approvals' }]
+                                        : []),
+                                    ...(isFlagEnabled('is_petty_cash_enable') && (isAdmin || activePermissions.includes('approvals.petty'))
+                                        ? [{ label: 'Petty Cash', count: pettyCashStats?.total_pending_count ?? 0, icon: 'wallet-outline', bg: '#EFF6FF', color: '#2563EB', route: 'approvals.petty' }]
+                                        : []),
                                 ].map((ap) => (
                                     <TouchableOpacity
                                         key={ap.label}
@@ -1092,7 +1449,7 @@ export default function HomeScreen({ navigation }) {
                 {/* 12. Petty Cash */}
                 {canViewPettyCash && (
                     <View className="px-4 mt-4">
-                        <View className="bg-white/85 rounded-[20px] border border-white p-4">
+                        <View className="bg-white rounded-[20px] border border-slate-200/80 p-4">
                             <View className="flex-row items-center justify-between mb-3.5">
                                 <Text className="text-[15.5px] font-bold text-zinc-950">Petty Cash</Text>
                                 <TouchableOpacity
@@ -1146,8 +1503,9 @@ export default function HomeScreen({ navigation }) {
                 )}
 
                 {/* 13. Upcoming Leaves */}
-                <View className="px-4 mt-4">
-                    <View className="bg-white/85 rounded-[20px] border border-white p-4">
+                {canViewLeave && (
+                    <View className="px-4 mt-4">
+                    <View className="bg-white rounded-[20px] border border-slate-200/80 p-4">
                         <View className="flex-row items-center justify-between mb-3.5">
                             <Text className="text-[15.5px] font-bold text-zinc-950">Upcoming Leaves</Text>
                             <TouchableOpacity onPress={() => navigation.navigate('leave.index')}>
@@ -1189,10 +1547,11 @@ export default function HomeScreen({ navigation }) {
                         </View>
                     </View>
                 </View>
+                )}
 
                 {/* 14. Upcoming Holidays */}
                 <View className="px-4 mt-4">
-                    <View className="bg-white/85 rounded-[20px] border border-white p-4">
+                    <View className="bg-white rounded-[20px] border border-slate-200/80 p-4">
                         <View className="flex-row items-center justify-between mb-3.5">
                             <Text className="text-[15.5px] font-bold text-zinc-950">Upcoming Holidays</Text>
                         </View>
@@ -1211,7 +1570,7 @@ export default function HomeScreen({ navigation }) {
 
                 {/* 15. Celebrations */}
                 <View className="px-4 mt-4">
-                    <View className="bg-white/85 rounded-[20px] border border-white p-4">
+                    <View className="bg-white rounded-[20px] border border-slate-200/80 p-4">
                         <View className="flex-row items-center justify-between mb-3.5">
                             <Text className="text-[15.5px] font-bold text-zinc-950">Celebrations</Text>
                         </View>

@@ -49,9 +49,15 @@ export const styles = StyleSheet.create({
   scrollContent: {
     flexGrow: 1,
     paddingHorizontal: 20,
-    paddingTop: 16,
-    paddingBottom: 32,
-    justifyContent: 'space-between',
+    paddingVertical: 24,
+    justifyContent: 'center',
+  },
+  cleanLoginCard: {
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.06,
+    shadowRadius: 20,
+    elevation: 4,
   },
 
   // Top Header (matches .top-header in login.html)

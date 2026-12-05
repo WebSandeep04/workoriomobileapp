@@ -11,6 +11,7 @@ import ProfileScreen from '../screens/ProfileScreen';
 import TimeSheet from '../screens/TimeSheet';
 import Task from '../screens/Task';
 import LeadScreen from '../screens/LeadScreen';
+import QuotationScreen from '../screens/QuotationScreen';
 import Subscription from '../screens/Subscription';
 import IndiaMartLeadScreen from '../screens/IndiaMartLeadScreen';
 import CallingAllScreen from '../screens/Calling/CallingAllScreen';
@@ -108,7 +109,7 @@ export default function DrawerNavigator() {
         component={LeadScreen} 
         initialParams={{ filterType: 'today_followups' }} 
       />
-      <Drawer.Screen name="quotation" component={LeadScreen} />
+      <Drawer.Screen name="quotation" component={QuotationScreen} />
       <Drawer.Screen name="payment-followup" component={LeadScreen} />
       <Drawer.Screen name="formbuilder.index" component={LeadScreen} />
       <Drawer.Screen name="indiamart.index" component={IndiaMartLeadScreen} />

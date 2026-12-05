@@ -9,7 +9,7 @@ const LeaveBalance = () => {
         <GlassBackground>
             <Header title="Leave Balance" />
             <View className="flex-1 p-4">
-                <View className="bg-white/85 rounded-[20px] border border-white p-6 items-center shadow-sm">
+                <View className="bg-white rounded-[20px] border border-slate-200/80 p-6 items-center shadow-sm">
                     <View className="w-12 h-12 rounded-2xl bg-indigo-50 border border-indigo-100 items-center justify-center mb-3">
                         <Ionicons name="calendar-outline" size={24} color="#434AFA" />
                     </View>

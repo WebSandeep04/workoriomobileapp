@@ -275,15 +275,13 @@ const Subscription = () => {
             <View className="mb-3" style={{ zIndex: isOpen ? 1000 : 1 }}>
                 <Text className="text-[11.5px] font-semibold text-slate-600 mb-1.5">{label}</Text>
                 <TouchableOpacity
-                    className={`h-11 rounded-xl border px-3 flex-row justify-between items-center ${
-                        isOpen ? 'border-[#434AFA] bg-indigo-50/30' : 'border-slate-200 bg-slate-50/90'
-                    }`}
+                    className={`h-11 rounded-xl border px-3 flex-row justify-between items-center ${isOpen ? 'border-[#434AFA] bg-indigo-50/30' : 'border-slate-200 bg-slate-50/90'
+                        }`}
                     onPress={() => setActiveFormDropdown(isOpen ? null : valueKey)}
                 >
                     <Text
-                        className={`text-[13px] flex-1 mr-2 ${
-                            currentVal ? 'text-zinc-950 font-medium' : 'text-zinc-400'
-                        }`}
+                        className={`text-[13px] flex-1 mr-2 ${currentVal ? 'text-zinc-950 font-medium' : 'text-zinc-400'
+                            }`}
                         numberOfLines={1}
                     >
                         {displayText}
@@ -308,18 +306,16 @@ const Subscription = () => {
                             return (
                                 <TouchableOpacity
                                     key={optVal || idx}
-                                    className={`px-3.5 py-2.5 border-b border-slate-100 flex-row items-center justify-between ${
-                                        isSelected ? 'bg-indigo-50/70' : ''
-                                    }`}
+                                    className={`px-3.5 py-2.5 border-b border-slate-100 flex-row items-center justify-between ${isSelected ? 'bg-indigo-50/70' : ''
+                                        }`}
                                     onPress={() => {
                                         handleFormChange(valueKey, optVal);
                                         setActiveFormDropdown(null);
                                     }}
                                 >
                                     <Text
-                                        className={`text-[13px] ${
-                                            isSelected ? 'text-[#434AFA] font-bold' : 'text-zinc-800'
-                                        }`}
+                                        className={`text-[13px] ${isSelected ? 'text-[#434AFA] font-bold' : 'text-zinc-800'
+                                            }`}
                                     >
                                         {optLabel}
                                     </Text>
@@ -354,9 +350,8 @@ const Subscription = () => {
             <View className="mb-3.5" style={{ zIndex: isOpen ? 5000 : 1 }}>
                 <Text className="text-[12px] font-bold text-slate-600 mb-1.5">{label}</Text>
                 <TouchableOpacity
-                    className={`h-11 rounded-xl border px-3 flex-row items-center justify-between ${
-                        isOpen ? 'border-[#434AFA] bg-indigo-50/30' : 'border-slate-200 bg-slate-50/90'
-                    }`}
+                    className={`h-11 rounded-xl border px-3 flex-row items-center justify-between ${isOpen ? 'border-[#434AFA] bg-indigo-50/30' : 'border-slate-200 bg-slate-50/90'
+                        }`}
                     onPress={() => setActiveFilterDropdown(isOpen ? null : valueKey)}
                 >
                     <Text className="text-[13px] text-zinc-900 font-medium flex-1 mr-2" numberOfLines={1}>
@@ -391,18 +386,16 @@ const Subscription = () => {
                                 return (
                                     <TouchableOpacity
                                         key={optVal || idx}
-                                        className={`px-3.5 py-2.5 border-b border-slate-100 flex-row items-center justify-between ${
-                                            isSel ? 'bg-indigo-50/70' : ''
-                                        }`}
+                                        className={`px-3.5 py-2.5 border-b border-slate-100 flex-row items-center justify-between ${isSel ? 'bg-indigo-50/70' : ''
+                                            }`}
                                         onPress={() => {
                                             onSelect(optVal);
                                             setActiveFilterDropdown(null);
                                         }}
                                     >
                                         <Text
-                                            className={`text-[12.5px] ${
-                                                isSel ? 'text-[#434AFA] font-bold' : 'text-zinc-800'
-                                            }`}
+                                            className={`text-[12.5px] ${isSel ? 'text-[#434AFA] font-bold' : 'text-zinc-800'
+                                                }`}
                                         >
                                             {optLabel}
                                         </Text>
@@ -423,7 +416,7 @@ const Subscription = () => {
     const renderRenewalBento = () => (
         <View className="px-4 pt-3.5">
             {/* Top Portfolio Summary Card */}
-            <View className="bg-white/90 rounded-3xl p-4 border border-white mb-3">
+            <View className="bg-white rounded-3xl p-4 border border-slate-200/80 mb-3">
                 {statsLoading ? (
                     <View className="h-20 justify-center items-center">
                         <ActivityIndicator size="small" color="#434AFA" />
@@ -448,7 +441,7 @@ const Subscription = () => {
                                 </View>
                             </View>
 
-                            <TouchableOpacity
+                            {/* <TouchableOpacity
                                 className="flex-row items-center gap-1.5 bg-indigo-50 border border-indigo-200/80 px-3.5 py-2 rounded-2xl"
                                 activeOpacity={0.8}
                                 onPress={() => {
@@ -458,7 +451,7 @@ const Subscription = () => {
                             >
                                 <Ionicons name="add-circle" size={16} color="#434AFA" />
                                 <Text className="text-[12px] font-bold text-[#434AFA]">Contract</Text>
-                            </TouchableOpacity>
+                            </TouchableOpacity> */}
                         </View>
 
                         <View className="flex-row items-center justify-between mt-3 pt-3 border-t border-slate-100">
@@ -472,11 +465,10 @@ const Subscription = () => {
                             <TouchableOpacity
                                 activeOpacity={0.8}
                                 onPress={() => setViewGroup((prev) => !prev)}
-                                className={`flex-row items-center gap-1.5 px-3 py-1 rounded-full border ${
-                                    viewGroup
-                                        ? 'bg-[#434AFA] border-[#434AFA]'
-                                        : 'bg-slate-50 border-slate-200'
-                                }`}
+                                className={`flex-row items-center gap-1.5 px-3 py-1 rounded-full border ${viewGroup
+                                    ? 'bg-[#434AFA] border-[#434AFA]'
+                                    : 'bg-slate-50 border-slate-200'
+                                    }`}
                             >
                                 <Ionicons
                                     name="layers-outline"
@@ -484,9 +476,8 @@ const Subscription = () => {
                                     color={viewGroup ? '#FFFFFF' : '#52525B'}
                                 />
                                 <Text
-                                    className={`text-[11px] font-bold ${
-                                        viewGroup ? 'text-white' : 'text-zinc-600'
-                                    }`}
+                                    className={`text-[11px] font-bold ${viewGroup ? 'text-white' : 'text-zinc-600'
+                                        }`}
                                 >
                                     {viewGroup ? 'Client Groups' : 'Group by Client'}
                                 </Text>
@@ -539,7 +530,7 @@ const Subscription = () => {
     const renderCommandBar = () => (
         <View className="px-4 mt-3 mb-2">
             {/* Glass Search + Filter + View Mode */}
-            <View className="flex-row items-center gap-2 bg-white/90 rounded-2xl p-1.5 border border-white">
+            <View className="flex-row items-center gap-2 bg-white rounded-2xl p-1.5 border border-slate-200/80">
                 <View className="flex-1 flex-row items-center bg-slate-50/90 rounded-xl px-3 h-10 border border-slate-100">
                     <Ionicons name="search-outline" size={16} color="#94A3B8" />
                     <TextInput
@@ -557,11 +548,10 @@ const Subscription = () => {
                 </View>
 
                 <TouchableOpacity
-                    className={`h-10 px-3 rounded-xl flex-row items-center justify-center gap-1 border ${
-                        getAppliedFilterCount() > 0
-                            ? 'bg-[#434AFA] border-[#434AFA]'
-                            : 'bg-indigo-50/80 border-indigo-100'
-                    }`}
+                    className={`h-10 px-3 rounded-xl flex-row items-center justify-center gap-1 border ${getAppliedFilterCount() > 0
+                        ? 'bg-[#434AFA] border-[#434AFA]'
+                        : 'bg-indigo-50/80 border-indigo-100'
+                        }`}
                     activeOpacity={0.8}
                     onPress={() => setFilterModalVisible(true)}
                 >
@@ -577,9 +567,8 @@ const Subscription = () => {
 
                 <View className="flex-row bg-slate-100/90 rounded-xl p-1 border border-slate-200/60">
                     <TouchableOpacity
-                        className={`w-8 h-8 rounded-lg items-center justify-center ${
-                            viewMode === 'card' ? 'bg-white' : ''
-                        }`}
+                        className={`w-8 h-8 rounded-lg items-center justify-center ${viewMode === 'card' ? 'bg-white' : ''
+                            }`}
                         onPress={() => setViewMode('card')}
                     >
                         <Ionicons
@@ -589,9 +578,8 @@ const Subscription = () => {
                         />
                     </TouchableOpacity>
                     <TouchableOpacity
-                        className={`w-8 h-8 rounded-lg items-center justify-center ${
-                            viewMode === 'table' ? 'bg-white' : ''
-                        }`}
+                        className={`w-8 h-8 rounded-lg items-center justify-center ${viewMode === 'table' ? 'bg-white' : ''
+                            }`}
                         onPress={() => setViewMode('table')}
                     >
                         <Ionicons
@@ -617,11 +605,10 @@ const Subscription = () => {
                             key={tab.key}
                             activeOpacity={0.8}
                             onPress={() => setActiveTab(tab.key)}
-                            className={`flex-row items-center gap-1.5 px-3.5 py-1.5 rounded-full border ${
-                                isActive
-                                    ? 'bg-[#434AFA] border-[#434AFA]'
-                                    : 'bg-white/85 border-white'
-                            }`}
+                            className={`flex-row items-center gap-1.5 px-3.5 py-1.5 rounded-full border ${isActive
+                                ? 'bg-[#434AFA] border-[#434AFA]'
+                                : 'bg-white border-slate-200/80'
+                                }`}
                         >
                             <Ionicons
                                 name={tab.icon}
@@ -629,9 +616,8 @@ const Subscription = () => {
                                 color={isActive ? '#FFFFFF' : '#52525B'}
                             />
                             <Text
-                                className={`text-[12px] font-semibold ${
-                                    isActive ? 'text-white' : 'text-zinc-700'
-                                }`}
+                                className={`text-[12px] font-semibold ${isActive ? 'text-white' : 'text-zinc-700'
+                                    }`}
                             >
                                 {tab.label}
                             </Text>
@@ -657,11 +643,10 @@ const Subscription = () => {
                 <View className="flex-row items-start justify-between gap-2.5">
                     <View className="flex-row items-center gap-3 flex-1">
                         <View
-                            className={`w-11 h-11 rounded-2xl border items-center justify-center ${
-                                item.is_recurring
-                                    ? 'bg-indigo-50 border-indigo-100'
-                                    : 'bg-sky-50 border-sky-100'
-                            }`}
+                            className={`w-11 h-11 rounded-2xl border items-center justify-center ${item.is_recurring
+                                ? 'bg-indigo-50 border-indigo-100'
+                                : 'bg-sky-50 border-sky-100'
+                                }`}
                         >
                             <Ionicons
                                 name={item.is_recurring ? 'repeat' : 'document-text-outline'}
@@ -777,7 +762,7 @@ const Subscription = () => {
     };
 
     const renderGroupedCardItem = ({ item }) => (
-        <View className="mx-4 bg-white/95 rounded-3xl p-4 mb-3.5 border border-white">
+        <View className="mx-4 bg-white rounded-3xl p-4 mb-3.5 border border-slate-200/80">
             <View className="flex-row items-center gap-3">
                 <View className="w-11 h-11 rounded-2xl bg-indigo-50 border border-indigo-100 items-center justify-center">
                     <Text className="text-[15px] font-bold text-[#434AFA]">{getInitials(item.name)}</Text>
@@ -851,9 +836,8 @@ const Subscription = () => {
 
         return (
             <View
-                className={`flex-row items-center py-3 px-4 border-b border-slate-100 ${
-                    index % 2 === 0 ? 'bg-white' : 'bg-slate-50/50'
-                }`}
+                className={`flex-row items-center py-3 px-4 border-b border-slate-100 ${index % 2 === 0 ? 'bg-white' : 'bg-slate-50/50'
+                    }`}
             >
                 <View className="w-[110px] pr-2">
                     <View
@@ -918,9 +902,8 @@ const Subscription = () => {
 
     const renderGroupTableRow = ({ item, index }) => (
         <View
-            className={`flex-row items-center py-3 px-4 border-b border-slate-100 ${
-                index % 2 === 0 ? 'bg-white' : 'bg-slate-50/50'
-            }`}
+            className={`flex-row items-center py-3 px-4 border-b border-slate-100 ${index % 2 === 0 ? 'bg-white' : 'bg-slate-50/50'
+                }`}
         >
             <Text className="w-[150px] pr-2 text-[12.5px] font-bold text-zinc-900" numberOfLines={1}>
                 {item.name || 'Unnamed'}
@@ -967,7 +950,7 @@ const Subscription = () => {
                 <View className="flex-1">
                     {listHeader}
                     <View className="flex-1 justify-center items-center pb-16">
-                        <View className="w-14 h-14 rounded-2xl bg-white/90 border border-white items-center justify-center">
+                        <View className="w-14 h-14 rounded-2xl bg-white border border-slate-200/80 items-center justify-center">
                             <ActivityIndicator size="large" color="#434AFA" />
                         </View>
                         <Text className="mt-3 text-[13px] font-semibold text-zinc-500">
@@ -979,7 +962,7 @@ const Subscription = () => {
         }
 
         const emptyView = (
-            <View className="mx-4 mt-4 bg-white/90 rounded-3xl p-8 items-center border border-white">
+            <View className="mx-4 mt-4 bg-white rounded-3xl p-8 items-center border border-slate-200/80">
                 <View className="w-16 h-16 rounded-2xl bg-indigo-50 border border-indigo-100 items-center justify-center mb-4">
                     <Ionicons name={viewGroup ? 'people-outline' : 'card-outline'} size={30} color="#434AFA" />
                 </View>
@@ -1014,7 +997,7 @@ const Subscription = () => {
         return (
             <View className="flex-1">
                 {listHeader}
-                <View className="flex-1 mx-4 mb-4 bg-white/95 rounded-2xl border border-white overflow-hidden">
+                <View className="flex-1 mx-4 mb-4 bg-white rounded-2xl border border-slate-200/80 overflow-hidden">
                     <ScrollView horizontal showsHorizontalScrollIndicator={true} bounces={false}>
                         <View>
                             {viewGroup ? renderGroupTableHeader() : renderSubTableHeader()}
@@ -1046,18 +1029,7 @@ const Subscription = () => {
 
             <View className="flex-1">{renderListContent()}</View>
 
-            {/* Floating Action Button */}
-            <TouchableOpacity
-                className="absolute right-5 bottom-6 w-14 h-14 rounded-2xl bg-[#434AFA] items-center justify-center shadow-lg border-2 border-indigo-300/50"
-                style={{ elevation: 8 }}
-                activeOpacity={0.85}
-                onPress={() => {
-                    resetForm();
-                    setAddModalVisible(true);
-                }}
-            >
-                <Ionicons name="add" size={28} color="#FFFFFF" />
-            </TouchableOpacity>
+
 
             {/* ========================================================== */}
             {/* MODAL: ADVANCED SUBSCRIPTION FILTERS */}
@@ -1186,7 +1158,7 @@ const Subscription = () => {
             {/* ========================================================== */}
             {/* MODAL: ADD NEW SUBSCRIPTION */}
             {/* ========================================================== */}
-            <Modal
+            {/* <Modal
                 visible={addModalVisible}
                 animationType="slide"
                 transparent
@@ -1433,7 +1405,7 @@ const Subscription = () => {
                         </View>
                     </View>
                 </KeyboardAvoidingView>
-            </Modal>
+            </Modal> */}
 
             {/* ========================================================== */}
             {/* MODAL: HISTORY TIMELINE */}
@@ -1479,9 +1451,8 @@ const Subscription = () => {
                                         <View className="flex-row mb-4">
                                             <View className="items-center mr-3">
                                                 <View
-                                                    className={`w-3 h-3 rounded-full mt-1.5 ${
-                                                        subPaid ? 'bg-emerald-500' : 'bg-amber-500'
-                                                    }`}
+                                                    className={`w-3 h-3 rounded-full mt-1.5 ${subPaid ? 'bg-emerald-500' : 'bg-amber-500'
+                                                        }`}
                                                 />
                                                 <View className="flex-1 w-0.5 bg-slate-200 my-1" />
                                             </View>
@@ -1491,14 +1462,12 @@ const Subscription = () => {
                                                         Period: {item.period_start} - {item.period_end || 'N/A'}
                                                     </Text>
                                                     <View
-                                                        className={`px-2 py-0.5 rounded-full ${
-                                                            subPaid ? 'bg-emerald-50' : 'bg-amber-50'
-                                                        }`}
+                                                        className={`px-2 py-0.5 rounded-full ${subPaid ? 'bg-emerald-50' : 'bg-amber-50'
+                                                            }`}
                                                     >
                                                         <Text
-                                                            className={`text-[10px] font-bold uppercase ${
-                                                                subPaid ? 'text-emerald-700' : 'text-amber-700'
-                                                            }`}
+                                                            className={`text-[10px] font-bold uppercase ${subPaid ? 'text-emerald-700' : 'text-amber-700'
+                                                                }`}
                                                         >
                                                             {item.status || 'pending'}
                                                         </Text>
@@ -1560,17 +1529,15 @@ const Subscription = () => {
                                     return (
                                         <TouchableOpacity
                                             key={s}
-                                            className={`flex-1 py-2.5 px-3 rounded-2xl border items-center ${
-                                                active
-                                                    ? 'bg-emerald-50 border-emerald-500'
-                                                    : 'bg-slate-50 border-slate-200'
-                                            }`}
+                                            className={`flex-1 py-2.5 px-3 rounded-2xl border items-center ${active
+                                                ? 'bg-emerald-50 border-emerald-500'
+                                                : 'bg-slate-50 border-slate-200'
+                                                }`}
                                             onPress={() => setRenewalStatus(s)}
                                         >
                                             <Text
-                                                className={`text-[12.5px] font-bold ${
-                                                    active ? 'text-emerald-700' : 'text-zinc-600'
-                                                }`}
+                                                className={`text-[12.5px] font-bold ${active ? 'text-emerald-700' : 'text-zinc-600'
+                                                    }`}
                                             >
                                                 {s}
                                             </Text>
@@ -1588,9 +1555,8 @@ const Subscription = () => {
                                 <Text className="text-[13px] font-bold text-zinc-700">Cancel</Text>
                             </TouchableOpacity>
                             <TouchableOpacity
-                                className={`flex-1 h-11 rounded-2xl bg-emerald-500 items-center justify-center ${
-                                    actionLoading ? 'opacity-60' : ''
-                                }`}
+                                className={`flex-1 h-11 rounded-2xl bg-emerald-500 items-center justify-center ${actionLoading ? 'opacity-60' : ''
+                                    }`}
                                 onPress={handleStatusRenewal}
                                 disabled={actionLoading}
                             >
@@ -1604,7 +1570,7 @@ const Subscription = () => {
                     </View>
                 </View>
             </Modal>
-        </GlassBackground>
+        </GlassBackground >
     );
 };
 

@@ -151,7 +151,7 @@ const AttandanceSummary = () => {
 
             <View className="flex-1 px-3.5 pt-3">
                 {/* Period Filter Bar */}
-                <View className="flex-row items-center justify-between bg-white/85 rounded-2xl border border-white p-2.5 mb-3 shadow-sm">
+                <View className="flex-row items-center justify-between bg-white rounded-2xl border border-slate-200/80 p-2.5 mb-3 shadow-sm">
                     <TouchableOpacity
                         className="w-9 h-9 rounded-xl bg-zinc-50 border border-slate-200 items-center justify-center"
                         onPress={() => changeMonth(-1)}
@@ -172,7 +172,7 @@ const AttandanceSummary = () => {
                     </TouchableOpacity>
                 </View>
 
-                <View className="flex-1 bg-white/85 rounded-[20px] border border-white overflow-hidden shadow-sm mb-4">
+                <View className="flex-1 bg-white rounded-[20px] border border-slate-200/80 overflow-hidden shadow-sm mb-4">
                     <ScrollView horizontal showsHorizontalScrollIndicator={true}>
                         <View>
                             {renderHeader()}

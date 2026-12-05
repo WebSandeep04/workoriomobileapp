@@ -29,7 +29,7 @@ const AttandanceScreen = () => {
     // 1. Loading State
     if (loading) {
         return (
-            <View className="flex-1 bg-[#F8FAFC]">
+            <View className="flex-1 bg-white">
                 <Header title="Attendance" />
                 <View className="flex-1 justify-center items-center">
                     <ActivityIndicator size="large" color="#434AFA" />
@@ -42,7 +42,7 @@ const AttandanceScreen = () => {
     // 2. Worklog Block State
     if (worklogValidation && !worklogValidation.can_perform_attendance) {
         return (
-            <View className="flex-1 bg-[#F8FAFC]">
+            <View className="flex-1 bg-white">
                 <Header title="Access Restricted" />
                 <ScrollView
                     className="flex-1"
@@ -66,7 +66,7 @@ const AttandanceScreen = () => {
     }
 
     return (
-        <View className="flex-1 bg-[#F8FAFC]">
+        <View className="flex-1 bg-white">
             <Header title="Attendance" />
             <ScrollView
                 className="flex-1"

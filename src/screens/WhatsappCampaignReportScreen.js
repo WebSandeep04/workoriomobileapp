@@ -44,23 +44,58 @@ const getStatusVisual = (status = '') => {
     };
 };
 
+const PAGE_SIZE = 10;
+
 const WhatsappCampaignReportScreen = () => {
     const [campaigns, setCampaigns] = useState([]);
+    const [page, setPage] = useState(1);
+    const [pagination, setPagination] = useState({ current_page: 1, last_page: 1, total: 0 });
     const [loading, setLoading] = useState(false);
     const [detailLoading, setDetailLoading] = useState(false);
     const [modalVisible, setModalVisible] = useState(false);
     const [selectedCampaign, setSelectedCampaign] = useState(null);
 
     useEffect(() => {
-        fetchCampaigns();
+        fetchCampaigns(1);
     }, []);
 
-    const fetchCampaigns = async () => {
+    const fetchCampaigns = async (targetPage = 1) => {
         setLoading(true);
         try {
-            const response = await api.get('/whatsapp-campaigns/report');
+            const response = await api.get('/whatsapp-campaigns/report', {
+                params: { page: targetPage, per_page: PAGE_SIZE },
+            });
             if (response.data?.success) {
-                setCampaigns(response.data.data?.data || response.data.data || []);
+                const payload = response.data.data;
+                const list = Array.isArray(payload)
+                    ? payload
+                    : (Array.isArray(payload?.data) ? payload.data : (response.data.campaigns || []));
+
+                const serverCurrent = Number(payload?.current_page ?? response.data?.current_page ?? 0);
+                const serverLast = Number(payload?.last_page ?? response.data?.last_page ?? 0);
+                const serverTotal = Number(payload?.total ?? response.data?.total ?? list.length ?? 0);
+
+                if (serverLast > 0) {
+                    setCampaigns(list);
+                    setPage(serverCurrent || targetPage);
+                    setPagination({
+                        current_page: serverCurrent || targetPage,
+                        last_page: serverLast,
+                        total: serverTotal,
+                    });
+                } else {
+                    // Fallback client-side pagination if backend returns full flat array
+                    const computedLast = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
+                    const safePage = Math.min(Math.max(1, targetPage), computedLast);
+                    setCampaigns(list);
+                    setPage(safePage);
+                    setPagination({
+                        current_page: safePage,
+                        last_page: computedLast,
+                        total: list.length,
+                        isClientPaged: true,
+                    });
+                }
             } else {
                 Toast.show({ type: 'error', text1: 'Load Failed', text2: 'Unable to load campaigns.' });
             }
@@ -71,6 +106,12 @@ const WhatsappCampaignReportScreen = () => {
             setLoading(false);
         }
     };
+
+    const displayedCampaigns = useMemo(() => {
+        if (!pagination.isClientPaged) return campaigns;
+        const start = (page - 1) * PAGE_SIZE;
+        return campaigns.slice(start, start + PAGE_SIZE);
+    }, [campaigns, page, pagination.isClientPaged]);
 
     const fetchCampaignDetails = async (id) => {
         setDetailLoading(true);
@@ -95,8 +136,15 @@ const WhatsappCampaignReportScreen = () => {
     const totals = useMemo(() => {
         const totalSent = campaigns.reduce((s, c) => s + (Number(c.sent_count) || 0), 0);
         const totalFailed = campaigns.reduce((s, c) => s + (Number(c.failed_count) || 0), 0);
-        return { count: campaigns.length, totalSent, totalFailed };
-    }, [campaigns]);
+        const totalMembers = campaigns.reduce((s, c) => s + (Number(c.members_count ?? c.total_members) || 0), 0);
+        const totalPending = Math.max(0, totalMembers - totalSent - totalFailed);
+        return {
+            count: pagination.total || campaigns.length,
+            totalSent,
+            totalFailed,
+            totalPending,
+        };
+    }, [campaigns, pagination.total]);
 
     const renderHeroBento = () => (
         <View className="px-4 pt-3.5 pb-2">
@@ -119,7 +167,7 @@ const WhatsappCampaignReportScreen = () => {
 
                     <TouchableOpacity
                         className="flex-row items-center gap-1.5 bg-emerald-50 border border-emerald-200 px-3 py-2 rounded-2xl"
-                        onPress={fetchCampaigns}
+                        onPress={() => fetchCampaigns(page)}
                         disabled={loading}
                     >
                         <Ionicons name="refresh" size={15} color="#047857" />
@@ -166,13 +214,53 @@ const WhatsappCampaignReportScreen = () => {
                 </View>
             ) : (
                 <FlatList
-                    data={campaigns}
+                    data={displayedCampaigns}
                     keyExtractor={(item, idx) => (item?.id != null ? String(item.id) : String(idx))}
                     ListHeaderComponent={renderHeroBento()}
                     contentContainerStyle={{ paddingBottom: 40 }}
                     showsVerticalScrollIndicator={false}
                     refreshControl={
-                        <RefreshControl refreshing={loading} onRefresh={fetchCampaigns} colors={['#10B981']} />
+                        <RefreshControl refreshing={loading} onRefresh={() => fetchCampaigns(1)} colors={['#10B981']} />
+                    }
+                    ListFooterComponent={
+                        pagination.last_page > 1 ? (
+                            <View className="mx-4 mt-1 mb-4 bg-white rounded-2xl px-4 py-3 border border-slate-200/80 flex-row items-center justify-between">
+                                <TouchableOpacity
+                                    className={`flex-row items-center gap-1 px-3 py-2 rounded-xl border ${
+                                        page <= 1 ? 'bg-slate-50 border-slate-200 opacity-50' : 'bg-emerald-50 border-emerald-200'
+                                    }`}
+                                    disabled={page <= 1 || loading}
+                                    onPress={() => fetchCampaigns(page - 1)}
+                                >
+                                    <Ionicons name="chevron-back" size={14} color={page <= 1 ? '#94A3B8' : '#047857'} />
+                                    <Text className={`text-xs font-bold ${page <= 1 ? 'text-slate-400' : 'text-emerald-700'}`}>
+                                        Prev
+                                    </Text>
+                                </TouchableOpacity>
+
+                                <View className="items-center">
+                                    <Text className="text-xs font-bold text-slate-800">
+                                        Page {page} of {pagination.last_page}
+                                    </Text>
+                                    <Text className="text-[10.5px] font-medium text-slate-500">
+                                        {pagination.total} campaigns
+                                    </Text>
+                                </View>
+
+                                <TouchableOpacity
+                                    className={`flex-row items-center gap-1 px-3 py-2 rounded-xl border ${
+                                        page >= pagination.last_page ? 'bg-slate-50 border-slate-200 opacity-50' : 'bg-emerald-50 border-emerald-200'
+                                    }`}
+                                    disabled={page >= pagination.last_page || loading}
+                                    onPress={() => fetchCampaigns(page + 1)}
+                                >
+                                    <Text className={`text-xs font-bold ${page >= pagination.last_page ? 'text-slate-400' : 'text-emerald-700'}`}>
+                                        Next
+                                    </Text>
+                                    <Ionicons name="chevron-forward" size={14} color={page >= pagination.last_page ? '#94A3B8' : '#047857'} />
+                                </TouchableOpacity>
+                            </View>
+                        ) : null
                     }
                     ListEmptyComponent={
                         <View className="mx-4 mt-2 bg-white rounded-3xl p-8 items-center border border-slate-200/80">
@@ -188,8 +276,16 @@ const WhatsappCampaignReportScreen = () => {
                     renderItem={({ item }) => {
                         const statusVis = getStatusVisual(item.status);
                         const sent = Number(item.sent_count) || 0;
-                        const total = Number(item.members_count) || 0;
+                        const failed = Number(item.failed_count) || 0;
+                        const total = Number(item.members_count ?? item.total_members) || 0;
+                        const pending = item.pending_count !== undefined
+                            ? Number(item.pending_count) || 0
+                            : Math.max(0, total - sent - failed);
                         const pct = total > 0 ? Math.min(100, Math.round((sent / total) * 100)) : 0;
+                        const metaText = [
+                            item.template_name || item.template?.name,
+                            item.created_at ? String(item.created_at).slice(0, 10) : null,
+                        ].filter(Boolean).join(' • ');
 
                         return (
                             <TouchableOpacity
@@ -202,9 +298,16 @@ const WhatsappCampaignReportScreen = () => {
                                         <View className="w-10 h-10 rounded-2xl bg-emerald-50 border border-emerald-100 items-center justify-center">
                                             <Ionicons name="megaphone-outline" size={18} color="#10B981" />
                                         </View>
-                                        <Text className="text-[15px] font-bold text-zinc-950 flex-1" numberOfLines={1}>
-                                            {item.name}
-                                        </Text>
+                                        <View className="flex-1">
+                                            <Text className="text-[15px] font-bold text-zinc-950" numberOfLines={1}>
+                                                {item.name || item.campaign_name || `Campaign #${item.id}`}
+                                            </Text>
+                                            {!!metaText && (
+                                                <Text className="text-[11px] text-slate-500 mt-0.5" numberOfLines={1}>
+                                                    {metaText}
+                                                </Text>
+                                            )}
+                                        </View>
                                     </View>
 
                                     <View
@@ -217,20 +320,22 @@ const WhatsappCampaignReportScreen = () => {
                                     </View>
                                 </View>
 
-                                {/* 3-Column Funnel */}
+                                {/* 4-Column Funnel */}
                                 <View className="flex-row gap-2 mb-3">
-                                    <View className="flex-1 bg-emerald-50/70 border border-emerald-100 rounded-2xl p-2.5 items-center">
-                                        <Text className="text-[16px] font-bold text-emerald-700">{sent}</Text>
+                                    <View className="flex-1 bg-emerald-50/70 border border-emerald-100 rounded-2xl p-2 items-center">
+                                        <Text className="text-[15px] font-bold text-emerald-700">{sent}</Text>
                                         <Text className="text-[10px] font-semibold text-emerald-700">Sent</Text>
                                     </View>
-                                    <View className="flex-1 bg-rose-50/70 border border-rose-100 rounded-2xl p-2.5 items-center">
-                                        <Text className="text-[16px] font-bold text-rose-600">
-                                            {item.failed_count || 0}
-                                        </Text>
+                                    <View className="flex-1 bg-rose-50/70 border border-rose-100 rounded-2xl p-2 items-center">
+                                        <Text className="text-[15px] font-bold text-rose-600">{failed}</Text>
                                         <Text className="text-[10px] font-semibold text-rose-600">Failed</Text>
                                     </View>
-                                    <View className="flex-1 bg-slate-50 border border-slate-100 rounded-2xl p-2.5 items-center">
-                                        <Text className="text-[16px] font-bold text-zinc-950">{total}</Text>
+                                    <View className="flex-1 bg-amber-50/70 border border-amber-100 rounded-2xl p-2 items-center">
+                                        <Text className="text-[15px] font-bold text-amber-700">{pending}</Text>
+                                        <Text className="text-[10px] font-semibold text-amber-700">Pending</Text>
+                                    </View>
+                                    <View className="flex-1 bg-slate-50 border border-slate-100 rounded-2xl p-2 items-center">
+                                        <Text className="text-[15px] font-bold text-zinc-950">{total}</Text>
                                         <Text className="text-[10px] font-semibold text-zinc-500">Total</Text>
                                     </View>
                                 </View>
@@ -281,45 +386,94 @@ const WhatsappCampaignReportScreen = () => {
                             <View className="flex-1 justify-center items-center">
                                 <ActivityIndicator size="large" color="#10B981" />
                             </View>
-                        ) : selectedCampaign ? (
-                            <FlatList
-                                data={selectedCampaign.members || []}
-                                keyExtractor={(item, idx) => (item?.id != null ? String(item.id) : String(idx))}
-                                contentContainerStyle={{ padding: 16, paddingBottom: 32 }}
-                                renderItem={({ item }) => {
-                                    const mVis = getStatusVisual(item.status);
-                                    return (
-                                        <View className="flex-row items-center justify-between py-3 px-3 mb-2 rounded-2xl bg-slate-50 border border-slate-100">
-                                            <View className="flex-1 mr-3">
-                                                <Text className="text-[13.5px] font-bold text-zinc-900" numberOfLines={1}>
-                                                    {item.name}
+                        ) : selectedCampaign ? (() => {
+                            const camp = selectedCampaign.campaign || selectedCampaign;
+                            const rawMembers =
+                                selectedCampaign.members?.data ||
+                                selectedCampaign.members ||
+                                camp.members?.data ||
+                                camp.members ||
+                                selectedCampaign.recipients ||
+                                (Array.isArray(selectedCampaign.data) ? selectedCampaign.data : []);
+                            const membersList = Array.isArray(rawMembers) ? rawMembers : [];
+                            const mSent = Number(camp.sent_count ?? membersList.filter(m => ['sent', 'delivered', 'read', 'completed'].includes(String(m.status || '').toLowerCase())).length) || 0;
+                            const mFailed = Number(camp.failed_count ?? membersList.filter(m => String(m.status || '').toLowerCase() === 'failed').length) || 0;
+                            const mTotal = Number(camp.members_count ?? membersList.length) || 0;
+                            const mPending = Math.max(0, mTotal - mSent - mFailed);
+
+                            return (
+                                <FlatList
+                                    data={membersList}
+                                    keyExtractor={(item, idx) => (item?.id != null ? String(item.id) : String(idx))}
+                                    contentContainerStyle={{ padding: 16, paddingBottom: 32 }}
+                                    ListHeaderComponent={
+                                        <View className="mb-3">
+                                            {!!(camp.name || camp.campaign_name) && (
+                                                <Text className="text-[15px] font-bold text-slate-900 mb-2">
+                                                    {camp.name || camp.campaign_name}
                                                 </Text>
-                                                <Text className="text-[11.5px] text-zinc-500 mt-0.5">
-                                                    {item.phone_number}
-                                                </Text>
-                                            </View>
-                                            <View className="items-end">
-                                                <View
-                                                    className={`px-2.5 py-0.5 rounded-full border ${mVis.bg} ${mVis.border}`}
-                                                >
-                                                    <Text className={`text-[10px] font-bold uppercase ${mVis.text}`}>
-                                                        {item.status}
-                                                    </Text>
+                                            )}
+                                            <View className="flex-row gap-2">
+                                                <View className="flex-1 bg-slate-50 border border-slate-200/80 rounded-xl p-2 items-center">
+                                                    <Text className="text-[14px] font-bold text-slate-900">{mTotal}</Text>
+                                                    <Text className="text-[10px] font-semibold text-slate-500">Members</Text>
                                                 </View>
-                                                {!!item.error_message && (
-                                                    <Text
-                                                        className="text-[10.5px] text-rose-600 mt-1 max-w-[150px]"
-                                                        numberOfLines={1}
-                                                    >
-                                                        {item.error_message}
-                                                    </Text>
-                                                )}
+                                                <View className="flex-1 bg-emerald-50 border border-emerald-100 rounded-xl p-2 items-center">
+                                                    <Text className="text-[14px] font-bold text-emerald-700">{mSent}</Text>
+                                                    <Text className="text-[10px] font-semibold text-emerald-700">Sent</Text>
+                                                </View>
+                                                <View className="flex-1 bg-rose-50 border border-rose-100 rounded-xl p-2 items-center">
+                                                    <Text className="text-[14px] font-bold text-rose-600">{mFailed}</Text>
+                                                    <Text className="text-[10px] font-semibold text-rose-600">Failed</Text>
+                                                </View>
+                                                <View className="flex-1 bg-amber-50 border border-amber-100 rounded-xl p-2 items-center">
+                                                    <Text className="text-[14px] font-bold text-amber-700">{mPending}</Text>
+                                                    <Text className="text-[10px] font-semibold text-amber-700">Pending</Text>
+                                                </View>
                                             </View>
                                         </View>
-                                    );
-                                }}
-                            />
-                        ) : (
+                                    }
+                                    ListEmptyComponent={
+                                        <Text className="text-center text-zinc-400 mt-8 text-[13px]">
+                                            No members found in this campaign.
+                                        </Text>
+                                    }
+                                    renderItem={({ item }) => {
+                                        const mVis = getStatusVisual(item.status);
+                                        const errTxt = item.error_message || item.error || item.reason;
+                                        return (
+                                            <View className="flex-row items-center justify-between py-3 px-3 mb-2 rounded-2xl bg-slate-50 border border-slate-100">
+                                                <View className="flex-1 mr-3">
+                                                    <Text className="text-[13.5px] font-bold text-zinc-900" numberOfLines={1}>
+                                                        {item.name || item.contact_name || 'Unknown'}
+                                                    </Text>
+                                                    <Text className="text-[11.5px] text-zinc-500 mt-0.5">
+                                                        {item.phone_number || item.phone || '--'}
+                                                    </Text>
+                                                </View>
+                                                <View className="items-end">
+                                                    <View
+                                                        className={`px-2.5 py-0.5 rounded-full border ${mVis.bg} ${mVis.border}`}
+                                                    >
+                                                        <Text className={`text-[10px] font-bold uppercase ${mVis.text}`}>
+                                                            {item.status || 'unknown'}
+                                                        </Text>
+                                                    </View>
+                                                    {!!errTxt && (
+                                                        <Text
+                                                            className="text-[10.5px] text-rose-600 mt-1 max-w-[160px]"
+                                                            numberOfLines={2}
+                                                        >
+                                                            {errTxt}
+                                                        </Text>
+                                                    )}
+                                                </View>
+                                            </View>
+                                        );
+                                    }}
+                                />
+                            );
+                        })() : (
                             <Text className="text-center text-zinc-400 mt-8 text-[13px]">
                                 No details available.
                             </Text>

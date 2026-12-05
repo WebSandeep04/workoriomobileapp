@@ -7,7 +7,7 @@ export const COLORS = {
   primaryBorder: '#C7D2FE',
 
   // Surfaces & Backgrounds
-  background: '#FAFAFA',
+  background: '#FFFFFF',
   backgroundAlt: '#F8FAFC',
   surface: '#FFFFFF',
   surfaceSoft: '#F4F4F5',

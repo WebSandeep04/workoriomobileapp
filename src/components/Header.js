@@ -4,6 +4,7 @@ import { useNavigation } from '@react-navigation/native';
 import { useSelector } from 'react-redux';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from 'react-native-vector-icons/Ionicons';
+import dayjs from 'dayjs';
 import { AuthContext } from '../navigation/AuthContext';
 import WorkorioMark from '../../workorio-design/img/w.png';
 import {
@@ -40,6 +41,18 @@ const Header = ({ title = "Workorio", subtitle, showBack = false }) => {
         }
         return name.substring(0, 2);
     };
+
+    const formatPunchTime = (raw) => {
+        if (!raw) return '';
+        const str = String(raw).trim();
+        if (str.includes('T') || /^\d{4}-\d{2}-\d{2}/.test(str)) {
+            const parsed = dayjs(str);
+            if (parsed.isValid()) return parsed.format('hh:mm A');
+        }
+        return str;
+    };
+
+    const formattedPunchTime = formatPunchTime(officeStatus?.last_action_time);
 
     // Context-Aware Premium System Notifications 
     const mockNotifications = [
@@ -208,7 +221,7 @@ const Header = ({ title = "Workorio", subtitle, showBack = false }) => {
                             numberOfLines={1}
                         >
                             {isPunchedIn
-                                ? (officeStatus?.last_action_time ? `In ${officeStatus.last_action_time}` : 'In Office')
+                                ? (formattedPunchTime ? `In ${formattedPunchTime}` : 'In Office')
                                 : 'Punch In'}
                         </Text>
                     </TouchableOpacity>
