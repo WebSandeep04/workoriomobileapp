@@ -25,7 +25,6 @@ import {
     validateDate,
     submitWorklog,
     fetchHistory,
-    fetchMissingSummary,
     deleteEntry,
     clearProjects,
     clearServices,
@@ -210,16 +209,13 @@ const TimeSheet = ({ route, navigation }) => {
         modules = [],
         dateValidation = { isValid: true, message: '' },
         history = { data: [], current_page: 1, total: 0 },
-        missingSummary = { summary: [], total_missing_dates: 0 },
-        missingSummaryLoading = false,
-        missingSummaryError = null,
         loading = false,
     } = useSelector((state) => state.worklog || {});
 
-    const [activeTab, setActiveTab] = useState(route?.params?.activeTab || 'entry'); // 'entry' | 'history' | 'missing'
+    const [activeTab, setActiveTab] = useState(route?.params?.activeTab === 'history' ? 'history' : 'entry'); // 'entry' | 'history'
 
     useEffect(() => {
-        if (route?.params?.activeTab) {
+        if (route?.params?.activeTab === 'entry' || route?.params?.activeTab === 'history') {
             setActiveTab(route.params.activeTab);
         }
     }, [route?.params?.activeTab]);
@@ -228,10 +224,6 @@ const TimeSheet = ({ route, navigation }) => {
     const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
     const [pendingEntries, setPendingEntries] = useState([]);
     const [refreshing, setRefreshing] = useState(false);
-
-    // Missing Summary State
-    const [missingSearch, setMissingSearch] = useState('');
-    const [selectedMissingDay, setSelectedMissingDay] = useState(null);
 
     // Current Entry State
     const [entryType, setEntryType] = useState(null);
@@ -260,8 +252,6 @@ const TimeSheet = ({ route, navigation }) => {
     useEffect(() => {
         if (activeTab === 'history') {
             dispatch(fetchHistory({ page: 1 }));
-        } else if (activeTab === 'missing') {
-            dispatch(fetchMissingSummary());
         }
     }, [dispatch, activeTab]);
 
@@ -270,8 +260,6 @@ const TimeSheet = ({ route, navigation }) => {
         const unsubscribe = navigation.addListener('focus', () => {
             if (activeTab === 'history') {
                 dispatch(fetchHistory({ page: 1 }));
-            } else if (activeTab === 'missing') {
-                dispatch(fetchMissingSummary());
             } else {
                 dispatch(fetchFormData());
             }
@@ -286,10 +274,8 @@ const TimeSheet = ({ route, navigation }) => {
             if (date) {
                 dispatch(validateDate(date));
             }
-        } else if (activeTab === 'history') {
-            dispatch(fetchHistory({ page: 1 })).finally(() => setRefreshing(false));
         } else {
-            dispatch(fetchMissingSummary()).finally(() => setRefreshing(false));
+            dispatch(fetchHistory({ page: 1 })).finally(() => setRefreshing(false));
         }
     }, [dispatch, activeTab, date]);
 
@@ -975,190 +961,6 @@ const TimeSheet = ({ route, navigation }) => {
         );
     };
 
-    const filteredMissingSummary = useMemo(() => {
-        const list = Array.isArray(missingSummary?.summary) ? missingSummary.summary : [];
-        if (!missingSearch.trim()) return list;
-        const q = missingSearch.trim().toLowerCase();
-        return list.filter((item) => {
-            const dateMatch = (item.date || '').toLowerCase().includes(q);
-            const userMatch = (item.missing_users || []).some((u) =>
-                (u.name || '').toLowerCase().includes(q)
-            );
-            return dateMatch || userMatch;
-        });
-    }, [missingSummary, missingSearch]);
-
-    const renderMissingSummary = () => {
-        if (missingSummaryLoading && filteredMissingSummary.length === 0) {
-            return (
-                <View className="flex-1 justify-center items-center pb-16">
-                    <View className="w-14 h-14 rounded-2xl bg-white border border-slate-200/80 items-center justify-center">
-                        <ActivityIndicator size="large" color="#434AFA" />
-                    </View>
-                    <Text className="mt-3 text-[13px] font-semibold text-zinc-500">
-                        Loading missing entries summary...
-                    </Text>
-                </View>
-            );
-        }
-
-        return (
-            <FlatList
-                data={filteredMissingSummary}
-                keyExtractor={(item, idx) => item?.date || String(idx)}
-                contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 40 }}
-                showsVerticalScrollIndicator={false}
-                refreshControl={
-                    <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#434AFA']} />
-                }
-                ListHeaderComponent={
-                    <View className="mb-3">
-                        <View className="bg-white rounded-3xl p-4 border border-slate-200/80 mb-3 flex-row items-center justify-between">
-                            <View className="flex-row items-center gap-3">
-                                <View className="w-11 h-11 rounded-2xl bg-amber-50 border border-amber-200 items-center justify-center">
-                                    <Ionicons name="warning-outline" size={20} color="#D97706" />
-                                </View>
-                                <View>
-                                    <Text className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
-                                        Missing Summary
-                                    </Text>
-                                    <Text className="text-[20px] font-bold text-zinc-950">
-                                        {missingSummary?.total_missing_dates || 0} Dates
-                                    </Text>
-                                </View>
-                            </View>
-                            <TouchableOpacity
-                                className="px-3 py-1.5 rounded-xl bg-indigo-50 border border-indigo-100"
-                                onPress={() => dispatch(fetchMissingSummary())}
-                            >
-                                <Text className="text-[11.5px] font-bold text-[#434AFA]">Refresh</Text>
-                            </TouchableOpacity>
-                        </View>
-
-                        <View className="bg-white rounded-2xl px-3 h-11 border border-slate-200/80 flex-row items-center">
-                            <Ionicons name="search-outline" size={16} color="#94A3B8" />
-                            <TextInput
-                                className="flex-1 ml-2 text-[13px] text-zinc-950 py-0"
-                                placeholder="Search by date or user..."
-                                placeholderTextColor="#94A3B8"
-                                value={missingSearch}
-                                onChangeText={setMissingSearch}
-                            />
-                            {missingSearch.length > 0 && (
-                                <TouchableOpacity onPress={() => setMissingSearch('')}>
-                                    <Ionicons name="close-circle" size={16} color="#94A3B8" />
-                                </TouchableOpacity>
-                            )}
-                        </View>
-                    </View>
-                }
-                renderItem={({ item }) => {
-                    const users = Array.isArray(item.missing_users) ? item.missing_users : [];
-                    const previewNames = users.slice(0, 3).map((u) => u.name).join(', ');
-                    const extraCount = users.length > 3 ? ` +${users.length - 3} more` : '';
-                    return (
-                        <View className="bg-white rounded-3xl p-4 mb-3 border border-slate-200/80">
-                            <View className="flex-row items-center justify-between mb-2.5">
-                                <View className="flex-row items-center gap-2">
-                                    <View className="w-8 h-8 rounded-xl bg-amber-50 items-center justify-center">
-                                        <Ionicons name="calendar-outline" size={15} color="#D97706" />
-                                    </View>
-                                    <Text className="text-[14px] font-bold text-zinc-950">{item.date || 'N/A'}</Text>
-                                </View>
-                                <View className="px-2.5 py-1 rounded-full bg-rose-50 border border-rose-200">
-                                    <Text className="text-[11px] font-bold text-rose-700">
-                                        {item.count ?? users.length} Missing
-                                    </Text>
-                                </View>
-                            </View>
-
-                            <Text className="text-[12px] text-zinc-600 leading-5 mb-3" numberOfLines={2}>
-                                {previewNames || 'No user details'}
-                                {extraCount}
-                            </Text>
-
-                            <TouchableOpacity
-                                className="h-9 rounded-xl bg-indigo-50 border border-indigo-200/80 flex-row items-center justify-center gap-1.5"
-                                onPress={() => setSelectedMissingDay(item)}
-                            >
-                                <Ionicons name="eye-outline" size={15} color="#434AFA" />
-                                <Text className="text-[12px] font-bold text-[#434AFA]">View Missing Users</Text>
-                            </TouchableOpacity>
-                        </View>
-                    );
-                }}
-                ListEmptyComponent={
-                    <View className="mt-4 bg-white rounded-3xl p-8 items-center border border-slate-200/80">
-                        <View className="w-14 h-14 rounded-2xl bg-amber-50 border border-amber-100 items-center justify-center mb-3">
-                            <Ionicons
-                                name={missingSummaryError ? 'cloud-offline-outline' : 'checkmark-done-circle-outline'}
-                                size={28}
-                                color={missingSummaryError ? '#EF4444' : '#10B981'}
-                            />
-                        </View>
-                        <Text className="text-[15px] font-bold text-zinc-950">
-                            {missingSummaryError ? 'Unable to Load Summary' : 'No Missing Entries'}
-                        </Text>
-                        <Text className="text-[12px] text-zinc-500 text-center mt-1">
-                            {missingSummaryError
-                                ? String(missingSummaryError)
-                                : 'All team members have logged their timesheets.'}
-                        </Text>
-                    </View>
-                }
-            />
-        );
-    };
-
-    const renderMissingUsersModal = () => (
-        <Modal
-            visible={!!selectedMissingDay}
-            transparent
-            animationType="fade"
-            onRequestClose={() => setSelectedMissingDay(null)}
-        >
-            <View className="flex-1 bg-slate-900/50 justify-center px-5">
-                <View className="bg-white rounded-3xl max-h-[75%] overflow-hidden border border-slate-200">
-                    <View className="flex-row justify-between items-center p-4 border-b border-slate-100">
-                        <View>
-                            <Text className="text-[15.5px] font-bold text-zinc-950">Missing Users</Text>
-                            <Text className="text-[11.5px] text-zinc-500">{selectedMissingDay?.date}</Text>
-                        </View>
-                        <TouchableOpacity
-                            className="w-8 h-8 rounded-full bg-slate-100 items-center justify-center"
-                            onPress={() => setSelectedMissingDay(null)}
-                        >
-                            <Ionicons name="close" size={18} color="#3F3F46" />
-                        </TouchableOpacity>
-                    </View>
-
-                    <FlatList
-                        data={selectedMissingDay?.missing_users || []}
-                        keyExtractor={(u, idx) => (u?.id != null ? String(u.id) : String(idx))}
-                        contentContainerStyle={{ padding: 16 }}
-                        renderItem={({ item: u }) => (
-                            <View className="flex-row items-center justify-between py-2.5 border-b border-slate-100">
-                                <View className="flex-row items-center gap-2.5 flex-1 mr-2">
-                                    <View className="w-8 h-8 rounded-xl bg-indigo-50 items-center justify-center">
-                                        <Text className="text-[12px] font-bold text-[#434AFA]">
-                                            {(u?.name || 'U').charAt(0).toUpperCase()}
-                                        </Text>
-                                    </View>
-                                    <Text className="text-[13px] font-semibold text-zinc-800" numberOfLines={1}>
-                                        {u?.name || 'Unknown'}
-                                    </Text>
-                                </View>
-                                <View className="px-2.5 py-0.5 rounded-full bg-rose-50 border border-rose-200">
-                                    <Text className="text-[10px] font-bold text-rose-700">Missing</Text>
-                                </View>
-                            </View>
-                        )}
-                    />
-                </View>
-            </View>
-        </Modal>
-    );
-
     return (
         <GlassBackground>
             <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
@@ -1208,37 +1010,11 @@ const TimeSheet = ({ route, navigation }) => {
                             History
                         </Text>
                     </TouchableOpacity>
-
-                    <TouchableOpacity
-                        className={`flex-1 py-2.5 rounded-xl flex-row items-center justify-center gap-1.5 ${
-                            activeTab === 'missing' ? 'bg-[#434AFA]' : 'bg-transparent'
-                        }`}
-                        activeOpacity={0.8}
-                        onPress={() => setActiveTab('missing')}
-                    >
-                        <Ionicons
-                            name="warning-outline"
-                            size={15}
-                            color={activeTab === 'missing' ? '#FFFFFF' : '#52525B'}
-                        />
-                        <Text
-                            className={`text-[12.5px] font-bold ${
-                                activeTab === 'missing' ? 'text-white' : 'text-zinc-600'
-                            }`}
-                        >
-                            Missing
-                        </Text>
-                    </TouchableOpacity>
                 </View>
             </View>
 
-            {activeTab === 'entry'
-                ? renderEntryForm()
-                : activeTab === 'history'
-                ? renderHistory()
-                : renderMissingSummary()}
+            {activeTab === 'entry' ? renderEntryForm() : renderHistory()}
             {renderCustomCalendar()}
-            {renderMissingUsersModal()}
         </GlassBackground>
     );
 };

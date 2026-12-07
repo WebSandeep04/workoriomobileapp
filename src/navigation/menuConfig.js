@@ -42,9 +42,6 @@ export const mobileMenuConfig = [
     roles: ['admin'],
     items: [
       { route: 'calling.all', title: 'All Calls', icon: 'bi bi-telephone-outbound', permission: 'sales.calling.all' },
-      { route: 'calling.list.index', title: 'List', icon: 'bi bi-list-task', permission: 'sales.calling.list' },
-      { route: 'calling', title: 'Campaign', icon: 'bi bi-megaphone', permission: 'sales.calling' },
-      { route: 'calling.lock', title: 'Lock Calling', icon: 'bi bi-lock', permission: 'sales.calling.lock' },
       { route: 'calling.my', title: 'My Calls', icon: 'bi bi-person', permission: 'sales.calling.my' },
       { route: 'calling.team', title: 'Team Calls', icon: 'bi bi-people', condition: 'has_subordinates', permission: 'sales.calling.team' },
       { route: 'calling.assigned', title: 'Assigned Calls', icon: 'bi bi-person-check', condition: 'is_manager', permission: 'sales.calling.assigned' },
@@ -81,7 +78,6 @@ export const mobileMenuConfig = [
     items: [
       { route: 'worklog', title: 'Timesheet', icon: 'bi bi-clipboard-check', permission: 'worklog.entry' },
       { route: 'worklog-history', title: 'Timesheet History', icon: 'bi bi-clock-history', permission: 'worklog.history' },
-      { route: 'worklog-missing-summary', title: 'Missing Entries Summary', icon: 'bi bi-exclamation-triangle', permission: 'worklog.missing_summary' },
     ]
   },
   {

@@ -558,7 +558,7 @@ const AttendanceReportScreen = () => {
                 <FlatList
                     data={dataList}
                     keyExtractor={(item, index) => index.toString()}
-                    contentContainerStyle={{ padding: 16, paddingBottom: 60 }}
+                    contentContainerStyle={{ padding: 12, paddingBottom: 60 }}
                     renderItem={({ item, index }) => {
                         const isExp = expandedDays[index];
                         const styleCfg = getStatusColorConfig(item.status);
@@ -569,23 +569,21 @@ const AttendanceReportScreen = () => {
                             <View style={styles.userLogCard}>
                                 {/* Card Header row */}
                                 <TouchableOpacity style={styles.userLogCardHead} activeOpacity={0.8} onPress={() => toggleExpandDay(index)}>
-                                    <View style={{ flex: 1 }}>
-                                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-                                            <Text style={styles.logDateTxt}>{item.display_date}</Text>
-                                            {!!item.is_wfh && <View style={styles.wfhPill}><Text style={styles.wfhPillTxt}>WFH</Text></View>}
-                                        </View>
+                                    <View style={styles.userLogLeftRow}>
+                                        <Text style={styles.logDateTxt}>{item.display_date}</Text>
                                         <View style={[styles.statusLabelPill, { backgroundColor: styleCfg.bg }]}>
                                             <Text style={[styles.statusLabelTxt, { color: styleCfg.txt }]}>
                                                 {styleCfg.label}
                                                 {item.holiday_name ? `: ${item.holiday_name}` : ''}
                                             </Text>
                                         </View>
+                                        {!!item.is_wfh && <View style={styles.wfhPill}><Text style={styles.wfhPillTxt}>WFH</Text></View>}
                                     </View>
 
-                                    <View style={{ alignItems: 'flex-end' }}>
+                                    <View style={styles.userLogRightRow}>
                                         <Text style={styles.logDurationTxt}>{totalStr} Hrs</Text>
                                         {hasMovements && (
-                                            <Ionicons name={isExp ? "chevron-up" : "chevron-down"} size={18} color="#94A3B8" style={{ marginTop: 4 }} />
+                                            <Ionicons name={isExp ? "chevron-up" : "chevron-down"} size={16} color="#94A3B8" />
                                         )}
                                     </View>
                                 </TouchableOpacity>
@@ -728,7 +726,7 @@ const AttendanceReportScreen = () => {
                 <FlatList
                     data={dataList}
                     keyExtractor={(item, index) => index.toString()}
-                    contentContainerStyle={{ padding: 16, paddingBottom: 60 }}
+                    contentContainerStyle={{ padding: 12, paddingBottom: 60 }}
                     renderItem={({ item }) => {
                         const cfg = getStatusColorConfig(item.status);
                         return (
@@ -1016,30 +1014,43 @@ const styles = StyleSheet.create({
         borderWidth: 1, 
         borderColor: '#E2E8F0', 
         borderRadius: 10, 
-        marginBottom: 12, 
+        marginBottom: 8, 
         overflow: 'hidden' 
     },
     userLogCardHead: { 
         flexDirection: 'row', 
-        padding: 16, 
+        paddingHorizontal: 12,
+        paddingVertical: 10, 
         justifyContent: 'space-between', 
         alignItems: 'center',
-        minHeight: 72
     },
-    logDateTxt: { fontSize: 15, color: '#1E293B', fontWeight: '800' },
-    statusLabelPill: { alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 6, marginTop: 6 },
+    userLogLeftRow: {
+        flex: 1,
+        flexDirection: 'row',
+        alignItems: 'center',
+        flexWrap: 'wrap',
+        gap: 6,
+        marginRight: 8,
+    },
+    userLogRightRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 4,
+    },
+    logDateTxt: { fontSize: 14, color: '#1E293B', fontWeight: '800' },
+    statusLabelPill: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
     statusLabelTxt: { fontSize: 10, fontWeight: '800' },
     wfhPill: { backgroundColor: '#64748B', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 },
     wfhPillTxt: { color: '#FFF', fontSize: 9, fontWeight: '800' },
-    logDurationTxt: { fontSize: 15, fontWeight: '800', color: '#434AFA' },
+    logDurationTxt: { fontSize: 14, fontWeight: '800', color: '#434AFA' },
 
     expandedLogsBody: { 
         backgroundColor: '#F8FAFC', 
         borderTopWidth: 1, 
         borderTopColor: '#E2E8F0', 
-        padding: 14 
+        padding: 12 
     },
-    breakdownList: { gap: 12 },
+    breakdownList: { gap: 10 },
     movementItemRow: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
     lineIndicator: { width: 3, height: '100%', borderRadius: 2, minHeight: 30 },
     indicatorIn: { backgroundColor: '#10B981' },
@@ -1054,8 +1065,8 @@ const styles = StyleSheet.create({
         borderWidth: 1, 
         borderColor: '#E2E8F0', 
         borderRadius: 10, 
-        marginBottom: 12, 
-        padding: 12 
+        marginBottom: 8, 
+        padding: 10 
     },
     dateWiseLeft: { flexDirection: 'row', alignItems: 'center', gap: 10 },
     empAvatar: { width: 38, height: 38, borderRadius: 19, backgroundColor: '#EEF2FF', justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: '#C7D2FE' },
