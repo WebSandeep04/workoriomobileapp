@@ -109,6 +109,13 @@ android {
             proguardFiles getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro"
         }
     }
+    applicationVariants.all { variant ->
+        variant.outputs.all {
+            outputFileName = variant.buildType.name == "release"
+                ? "workorio.apk"
+                : "workorio-${variant.buildType.name}.apk"
+        }
+    }
 }
 
 dependencies {

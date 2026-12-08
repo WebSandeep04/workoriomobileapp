@@ -1,5 +1,6 @@
-import React, { useCallback, useState, useEffect } from 'react';
+import React, { useCallback, useState, useEffect, useMemo } from 'react';
 import { View, Text, StyleSheet, FlatList, ActivityIndicator, RefreshControl, ScrollView, TouchableOpacity } from 'react-native';
+import dayjs from 'dayjs';
 import Header from '../components/Header';
 import { useDispatch, useSelector } from 'react-redux';
 import { fetchAttendanceSummary } from '../store/slices/attendanceSlice';
@@ -9,6 +10,15 @@ import Ionicons from 'react-native-vector-icons/Ionicons';
 import { GlassBackground } from '../components/ui';
 
 
+
+const parseAttendanceDateMs = (item) => {
+    const raw = item?.date || item?.display_date;
+    if (!raw) return Number.MAX_SAFE_INTEGER;
+    const d = dayjs(raw);
+    if (d.isValid()) return d.valueOf();
+    const parsed = Date.parse(String(raw));
+    return Number.isNaN(parsed) ? Number.MAX_SAFE_INTEGER : parsed;
+};
 
 const AttandanceSummary = () => {
     const dispatch = useDispatch();
@@ -31,6 +41,20 @@ const AttandanceSummary = () => {
     useEffect(() => {
         loadData(1);
     }, [loadData]);
+
+    // Ensure earlier dates (e.g. 1st, 2nd) on subsequent pages of the same month load for ascending order
+    useEffect(() => {
+        if (!loadingSummary && currentPage < lastPage && currentPage < 5) {
+            const month = currentDate.getMonth() + 1;
+            const year = currentDate.getFullYear();
+            dispatch(fetchAttendanceSummary({ page: currentPage + 1, month, year }));
+        }
+    }, [loadingSummary, currentPage, lastPage, currentDate, dispatch]);
+
+    const sortedSummary = useMemo(() => {
+        if (!Array.isArray(summary) || summary.length === 0) return [];
+        return [...summary].sort((a, b) => parseAttendanceDateMs(a) - parseAttendanceDateMs(b));
+    }, [summary]);
 
     const onRefresh = () => {
         loadData(1);
@@ -184,8 +208,8 @@ const AttandanceSummary = () => {
                                 </View>
                             ) : (
                                 <FlatList
-                                    data={summary}
-                                    keyExtractor={(item, index) => index.toString()}
+                                    data={sortedSummary}
+                                    keyExtractor={(item, index) => String(item?.date || item?.id || index)}
                                     renderItem={renderItem}
                                     refreshControl={<RefreshControl refreshing={loadingSummary && currentPage === 1} onRefresh={onRefresh} />}
                                     onEndReached={onLoadMore}

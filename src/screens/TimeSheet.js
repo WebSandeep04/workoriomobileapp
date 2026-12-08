@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback, useMemo } from 'react';
+import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import {
     View,
     Text,
@@ -10,6 +10,9 @@ import {
     ActivityIndicator,
     RefreshControl,
     StatusBar,
+    Keyboard,
+    KeyboardAvoidingView,
+    Platform,
 } from 'react-native';
 import { useDispatch, useSelector } from 'react-redux';
 import Ionicons from 'react-native-vector-icons/Ionicons';
@@ -238,6 +241,36 @@ const TimeSheet = ({ route, navigation }) => {
     // Calendar State
     const [calendarVisible, setCalendarVisible] = useState(false);
     const [pickerDate, setPickerDate] = useState(new Date());
+
+    // Keyboard & Scroll UI State
+    const entryScrollRef = useRef(null);
+    const allocCardYRef = useRef(0);
+    const descBlockYRef = useRef(0);
+    const isDescFocusedRef = useRef(false);
+    const [keyboardHeight, setKeyboardHeight] = useState(0);
+
+    const scrollToWorkDescription = useCallback(() => {
+        const targetY = Math.max(0, allocCardYRef.current + descBlockYRef.current - 12);
+        entryScrollRef.current?.scrollTo({ y: targetY, animated: true });
+    }, []);
+
+    useEffect(() => {
+        const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+        const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+        const showSub = Keyboard.addListener(showEvent, (e) => {
+            setKeyboardHeight(e?.endCoordinates?.height || 260);
+            if (isDescFocusedRef.current) {
+                setTimeout(scrollToWorkDescription, 80);
+            }
+        });
+        const hideSub = Keyboard.addListener(hideEvent, () => {
+            setKeyboardHeight(0);
+        });
+        return () => {
+            showSub.remove();
+            hideSub.remove();
+        };
+    }, [scrollToWorkDescription]);
 
     useEffect(() => {
         dispatch(fetchFormData());
@@ -525,9 +558,17 @@ const TimeSheet = ({ route, navigation }) => {
     };
 
     const renderEntryForm = () => (
-        <ScrollView
+        <KeyboardAvoidingView
             className="flex-1"
-            contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 100 }}
+            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        >
+        <ScrollView
+            ref={entryScrollRef}
+            className="flex-1"
+            contentContainerStyle={{
+                paddingHorizontal: 16,
+                paddingBottom: keyboardHeight > 0 ? keyboardHeight + 240 : 100,
+            }}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
             refreshControl={
@@ -643,7 +684,12 @@ const TimeSheet = ({ route, navigation }) => {
             </View>
 
             {/* 2. Work Allocation & Duration Card */}
-            <View className="bg-white rounded-3xl p-4 border border-slate-200/80 mb-3.5">
+            <View
+                className="bg-white rounded-3xl p-4 border border-slate-200/80 mb-3.5"
+                onLayout={(e) => {
+                    allocCardYRef.current = e.nativeEvent.layout.y;
+                }}
+            >
                 <View className="flex-row items-center justify-between mb-3.5">
                     <View className="flex-row items-center gap-2.5">
                         <View className="w-9 h-9 rounded-xl bg-sky-50 border border-sky-100 items-center justify-center">
@@ -735,7 +781,12 @@ const TimeSheet = ({ route, navigation }) => {
                 </View>
 
                 {/* Description */}
-                <View className="mb-4">
+                <View
+                    className="mb-4"
+                    onLayout={(e) => {
+                        descBlockYRef.current = e.nativeEvent.layout.y;
+                    }}
+                >
                     <View className="flex-row items-center gap-1.5 mb-1.5">
                         <Ionicons name="document-text-outline" size={13} color="#434AFA" />
                         <Text className="text-[11.5px] font-semibold text-slate-600">Work Description</Text>
@@ -745,6 +796,13 @@ const TimeSheet = ({ route, navigation }) => {
                         style={{ textAlignVertical: 'top' }}
                         value={description}
                         onChangeText={setDescription}
+                        onFocus={() => {
+                            isDescFocusedRef.current = true;
+                            setTimeout(scrollToWorkDescription, 120);
+                        }}
+                        onBlur={() => {
+                            isDescFocusedRef.current = false;
+                        }}
                         multiline
                         numberOfLines={3}
                         placeholder="Describe what you worked on..."
@@ -834,6 +892,7 @@ const TimeSheet = ({ route, navigation }) => {
                 </View>
             )}
         </ScrollView>
+        </KeyboardAvoidingView>
     );
 
     const historyData = Array.isArray(history?.data) ? history.data : [];
