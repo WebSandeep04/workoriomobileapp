@@ -312,11 +312,9 @@ const LeadScreen = ({ route }) => {
             </Text>
 
             {/* 3. Remark */}
-            <View style={[styles.tableCell, { width: 200 }]}>
-                <Text style={{ color: '#434AFA', textDecorationLine: 'underline' }} numberOfLines={1}>
-                    {item.latest_remark?.remark || '-'}
-                </Text>
-            </View>
+            <Text style={[styles.tableCell, { width: 200 }]} numberOfLines={1}>
+                {item.latest_remark?.remark || '-'}
+            </Text>
 
             {/* 4. Next Follow */}
             <Text style={[styles.tableCell, { width: 120 }]} numberOfLines={1}>
@@ -324,7 +322,7 @@ const LeadScreen = ({ route }) => {
             </Text>
 
             {/* 5. Lead */}
-            <Text style={[styles.tableCell, { width: 150, color: '#434AFA', fontWeight: '500' }]} numberOfLines={1}>
+            <Text style={[styles.tableCell, { width: 150, fontWeight: '500' }]} numberOfLines={1}>
                 {item.leads_name || '-'}
             </Text>
 

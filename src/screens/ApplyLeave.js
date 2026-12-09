@@ -230,6 +230,15 @@ const ApplyLeave = ({ navigation }) => {
     const [pickerDate, setPickerDate] = useState(new Date());
     const [localErrors, setLocalErrors] = useState({});
 
+    const isShortLeaveType = (typeObj) =>
+        Boolean(typeObj) && (
+            typeObj.is_short_leave === 1 ||
+            typeObj.is_short_leave === '1' ||
+            typeObj.is_short_leave === true ||
+            String(typeObj.name || '').toLowerCase().includes('short leave')
+        );
+    const isShortLeaveSelected = isShortLeaveType(selectedType);
+
     const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
     const weekDays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
@@ -332,7 +341,7 @@ const ApplyLeave = ({ navigation }) => {
                 const chosen = new Date(startDate);
                 chosen.setHours(0, 0, 0, 0);
                 
-                if (selectedType?.is_short_leave == 1 || selectedType?.is_short_leave === true) {
+                if (isShortLeaveSelected) {
                     if (chosen < today) {
                         newErrors.startDate = 'Short Leave can be applied for Today or later.';
                         valid = false;
@@ -345,8 +354,8 @@ const ApplyLeave = ({ navigation }) => {
                 }
             }
 
-            // If not half day, need end date.
-            if (!isHalfDay) {
+            // Require End Date for normal full-day leaves (hidden for Short Leave or Half-Day)
+            if (!isHalfDay && !isShortLeaveSelected) {
                 if (!endDate) {
                     newErrors.endDate = 'End date is required.';
                     valid = false;
@@ -368,7 +377,7 @@ const ApplyLeave = ({ navigation }) => {
         if (!validate()) return;
 
         let finalStart = startDate;
-        let finalEnd = isHalfDay ? startDate : endDate;
+        let finalEnd = (isHalfDay || isShortLeaveSelected) ? startDate : endDate;
 
         // Overrides for Restricted Holiday mapping
         if (selectedType?.is_restricted && selectedRh) {
@@ -423,8 +432,7 @@ const ApplyLeave = ({ navigation }) => {
 
         if (calendarTarget === 'start') {
             setStartDate(formatted);
-            // If user selected a start date but no end date yet, help them by defaulting end date to same initially
-            if (!endDate || isHalfDay) setEndDate(formatted);
+            if (!endDate || isHalfDay || isShortLeaveSelected) setEndDate(formatted);
             if (localErrors.startDate) setLocalErrors(prev => ({ ...prev, startDate: null }));
         } else {
             setEndDate(formatted);
@@ -487,8 +495,7 @@ const ApplyLeave = ({ navigation }) => {
                             cellDate.setHours(0, 0, 0, 0);
 
                             // Disable logic: Start from today + 1 (unless it is a short leave)
-                            const isShortLeave = selectedType?.is_short_leave == 1 || selectedType?.is_short_leave === true;
-                            const isDisabled = isShortLeave ? cellDate < today : cellDate < tomorrow;
+                            const isDisabled = isShortLeaveSelected ? cellDate < today : cellDate < tomorrow;
                             const isToday = today.toDateString() === cellDate.toDateString();
 
                             return (
@@ -598,7 +605,7 @@ const ApplyLeave = ({ navigation }) => {
         const tomorrow = new Date();
         tomorrow.setDate(tomorrow.getDate() + 1);
 
-        const isShortLeave = item.is_short_leave == 1 || item.is_short_leave === true;
+        const isShortLeave = isShortLeaveType(item);
         const defaultDateObj = isShortLeave ? today : tomorrow;
         const dateStr = `${defaultDateObj.getFullYear()}-${String(defaultDateObj.getMonth() + 1).padStart(2, '0')}-${String(defaultDateObj.getDate()).padStart(2, '0')}`;
 
@@ -751,7 +758,7 @@ const ApplyLeave = ({ navigation }) => {
                                         style={{ flexDirection: 'row', alignItems: 'center' }}
                                         onPress={() => {
                                             setIsHalfDay(!isHalfDay);
-                                            if (!isHalfDay) setEndDate(startDate); // Lock end date immediately
+                                            if (!isHalfDay) setEndDate(startDate);
                                         }}
                                     >
                                         <Ionicons
@@ -783,8 +790,8 @@ const ApplyLeave = ({ navigation }) => {
                                 </View>
                             )}
 
-                            {/* End Date Input (Hidden if isHalfDay locked) */}
-                            {!isHalfDay && (
+                            {/* End Date Input (Hidden when Short Leave or Half-Day is selected) */}
+                            {!isHalfDay && !isShortLeaveSelected && (
                                 <View style={styles.formGroup}>
                                     <Text style={styles.label}>End Date <Text style={styles.required}>*</Text></Text>
                                     <View style={[styles.inputRow, localErrors.endDate && styles.inputError]}>

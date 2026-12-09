@@ -224,6 +224,8 @@ export default function HomeScreen({ navigation }) {
     const [followupTotal, setFollowupTotal] = useState(0);
     const [teamAttendanceSummary, setTeamAttendanceSummary] = useState(null);
     const [pendingWorklogCount, setPendingWorklogCount] = useState(0);
+    const [celebrationEmployees, setCelebrationEmployees] = useState([]);
+    const [apiCelebrations, setApiCelebrations] = useState([]);
     const [callingPlotWidth, setCallingPlotWidth] = useState(260);
     const [attSlideIndex, setAttSlideIndex] = useState(0);
     const [attCardWidth, setAttCardWidth] = useState(320);
@@ -238,6 +240,8 @@ export default function HomeScreen({ navigation }) {
         setFollowupTotal(0);
         setTeamAttendanceSummary(null);
         setPendingWorklogCount(0);
+        setCelebrationEmployees([]);
+        setApiCelebrations([]);
         if (!canViewTeamDash && dashTab === 'teams') {
             setDashTab('my');
         }
@@ -420,6 +424,18 @@ export default function HomeScreen({ navigation }) {
         }
         dispatch(fetchBirthdays());
         dispatch(fetchHolidays());
+        api.get('/celebrations/summary')
+            .then(res => {
+                const list = res?.data?.list || res?.data?.data || (Array.isArray(res?.data) ? res.data : []);
+                setApiCelebrations(Array.isArray(list) ? list : []);
+            })
+            .catch(() => { });
+        api.get('/employees', { params: { is_active: 1 } })
+            .then(res => {
+                const rows = res?.data?.data || (Array.isArray(res?.data) ? res.data : []);
+                setCelebrationEmployees(Array.isArray(rows) ? rows : []);
+            })
+            .catch(() => { });
         if (canViewTasks) {
             dispatch(fetchCreatedTasks());
             dispatch(fetchAssignedTasks());
@@ -476,15 +492,110 @@ export default function HomeScreen({ navigation }) {
         Linking.openURL('https://app.workorio.com/download');
     };
 
-    const wishes = useMemo(() => {
-        return (birthdays || []).map((b, index) => ({
-            id: b.id || index,
-            name: b.name,
-            type: "B'DAY",
-            dob: b.dob,
-            image: b.image,
-        }));
-    }, [birthdays]);
+    const upcomingCelebrations = useMemo(() => {
+        const today = dayjs().startOf('day');
+        const currentMonth = today.month();
+        const todayDay = today.date();
+        const currentYear = today.year();
+        const itemsMap = new Map();
+
+        const getThisMonthUpcoming = (rawDate, requireMinOneYear = false) => {
+            if (!rawDate) return null;
+            let parsed = dayjs(rawDate);
+            let hasYear = parsed.isValid();
+            if (!hasYear) {
+                const fallback = new Date(`${String(rawDate).trim()} ${currentYear}`);
+                if (!isNaN(fallback.getTime())) {
+                    parsed = dayjs(fallback);
+                    hasYear = false;
+                } else {
+                    return null;
+                }
+            }
+            if (parsed.month() !== currentMonth) return null;
+            if (parsed.date() < todayDay) return null;
+            const occ = today.date(parsed.date());
+            const years = hasYear ? (currentYear - parsed.year()) : 0;
+            if (requireMinOneYear && years < 1) return null;
+            const daysUntil = occ.diff(today, 'day');
+            return { occ, daysUntil, years };
+        };
+
+        const addEntry = (entry) => {
+            const nameKey = String(entry.name || '').trim().toLowerCase();
+            if (!nameKey) return;
+            const key = `${entry.type}_${nameKey}`;
+            if (!itemsMap.has(key)) {
+                itemsMap.set(key, entry);
+            }
+        };
+
+        // 1. /celebrations/summary (strictly only this month's upcoming birthdays & work anniversaries)
+        (apiCelebrations || []).forEach((c, idx) => {
+            const rawType = String(c?.type || '').toLowerCase();
+            if (rawType !== 'birthday' && rawType !== 'work_anniversary') return;
+            const evt = getThisMonthUpcoming(c?.date, false);
+            if (!evt) return;
+            addEntry({
+                id: `api_${rawType}_${c.id || idx}`,
+                name: c.name || 'Employee',
+                type: rawType,
+                label: c.label || (rawType === 'birthday' ? 'Birthday' : 'Work Anniversary'),
+                dateStr: evt.daysUntil === 0 ? 'Today' : evt.occ.format('DD MMM'),
+                daysUntil: evt.daysUntil,
+                image: c.image || null,
+            });
+        });
+
+        // 2. /employees/birthdays (strictly this month & upcoming only)
+        (birthdays || []).forEach((b, idx) => {
+            const evt = getThisMonthUpcoming(b?.dob || b?.date_of_birth, false);
+            if (!evt) return;
+            addEntry({
+                id: `bday_${b.id || idx}`,
+                name: b?.name || 'Employee',
+                type: 'birthday',
+                label: 'Birthday',
+                dateStr: evt.daysUntil === 0 ? 'Today' : evt.occ.format('DD MMM'),
+                daysUntil: evt.daysUntil,
+                image: b?.image || b?.avatar || null,
+            });
+        });
+
+        // 3. /employees?is_active=1 (Birthdays & Work Anniversaries in this month only)
+        (celebrationEmployees || []).forEach((emp, idx) => {
+            const dob = emp?.date_of_birth || emp?.dob;
+            const bdayEvt = getThisMonthUpcoming(dob, false);
+            if (bdayEvt) {
+                addEntry({
+                    id: `emp_bday_${emp.id || idx}`,
+                    name: emp?.name || 'Employee',
+                    type: 'birthday',
+                    label: 'Birthday',
+                    dateStr: bdayEvt.daysUntil === 0 ? 'Today' : bdayEvt.occ.format('DD MMM'),
+                    daysUntil: bdayEvt.daysUntil,
+                    image: emp?.image || emp?.profile_photo || emp?.avatar || null,
+                });
+            }
+
+            const doj = emp?.date_of_joining || emp?.joining_date;
+            const annivEvt = getThisMonthUpcoming(doj, true);
+            if (annivEvt) {
+                const yrLabel = annivEvt.years === 1 ? '1 Yr Work Anniversary' : `${annivEvt.years} Yrs Work Anniversary`;
+                addEntry({
+                    id: `emp_anniv_${emp.id || idx}`,
+                    name: emp?.name || 'Employee',
+                    type: 'work_anniversary',
+                    label: yrLabel,
+                    dateStr: annivEvt.daysUntil === 0 ? 'Today' : annivEvt.occ.format('DD MMM'),
+                    daysUntil: annivEvt.daysUntil,
+                    image: emp?.image || emp?.profile_photo || emp?.avatar || null,
+                });
+            }
+        });
+
+        return Array.from(itemsMap.values()).sort((a, b) => a.daysUntil - b.daysUntil);
+    }, [apiCelebrations, birthdays, celebrationEmployees]);
 
     const firstName = activeUser?.name ? activeUser.name.trim().split(/\s+/)[0] : '';
 
@@ -984,24 +1095,6 @@ export default function HomeScreen({ navigation }) {
                 {canViewAttendance && (
                     <View className="px-4 mt-4">
                         <View className="bg-white rounded-[20px] border border-slate-200/80 p-4">
-                            <View className="flex-row items-center justify-between mb-3.5">
-                                <View className="flex-row items-center gap-2 flex-1 mr-2">
-                                    <Text className="text-[15.5px] font-bold text-zinc-950" numberOfLines={1}>
-                                        {teamAttendanceSummary && attSlideIndex === 1
-                                            ? 'Team Attendance Today'
-                                            : 'My Active Hours Today'}
-                                    </Text>
-                                    {teamAttendanceSummary && (
-                                        <View className="px-2 py-0.5 rounded-full bg-slate-100">
-                                            <Text className="text-[10px] font-semibold text-slate-500">Swipe</Text>
-                                        </View>
-                                    )}
-                                </View>
-                                <TouchableOpacity onPress={() => navigation.navigate('attendance')}>
-                                    <Text className="text-xs font-semibold text-brand-indigo">View All →</Text>
-                                </TouchableOpacity>
-                            </View>
-
                             <View
                                 onLayout={(e) => {
                                     const w = e?.nativeEvent?.layout?.width;
@@ -1016,6 +1109,14 @@ export default function HomeScreen({ navigation }) {
                                     pagingEnabled
                                     showsHorizontalScrollIndicator={false}
                                     scrollEnabled={Boolean(teamAttendanceSummary)}
+                                    scrollEventThrottle={16}
+                                    onScroll={(e) => {
+                                        const offsetX = e?.nativeEvent?.contentOffset?.x || 0;
+                                        const idx = Math.round(offsetX / Math.max(1, attCardWidth));
+                                        if (idx !== attSlideIndex) {
+                                            setAttSlideIndex(idx);
+                                        }
+                                    }}
                                     onMomentumScrollEnd={(e) => {
                                         const offsetX = e?.nativeEvent?.contentOffset?.x || 0;
                                         const idx = Math.round(offsetX / Math.max(1, attCardWidth));
@@ -1023,77 +1124,40 @@ export default function HomeScreen({ navigation }) {
                                     }}
                                 >
                                     {/* Slide 1: My Active Hours Today */}
-                                    <View style={{ width: attCardWidth }} className="flex-row items-center gap-3">
-                                        <View className="items-center justify-center">
-                                            <DonutChart
-                                                size={104}
-                                                strokeWidth={12}
-                                                segments={[
-                                                    {
-                                                        value: hasOfficeActivity || hasFieldActivity ? 1 : 0,
-                                                        color: isMyPunchedIn ? '#10B981' : '#434AFA',
-                                                    },
-                                                ]}
-                                            >
-                                                <Text className="text-[14px] font-bold text-zinc-950" numberOfLines={1}>
-                                                    {workingHours || completedHours || '0h 0m'}
+                                    <View style={{ width: attCardWidth }}>
+                                        <View className="flex-row items-center justify-between mb-3.5">
+                                            <View className="flex-row items-center gap-2 flex-1 mr-2">
+                                                <Text className="text-[15.5px] font-bold text-zinc-950" numberOfLines={1}>
+                                                    My Active Hours Today
                                                 </Text>
-                                                <Text className="text-[10px] font-semibold text-zinc-500">
-                                                    {isMyPunchedIn ? 'Active' : (hasOfficeActivity || hasFieldActivity ? 'Logged' : 'Offline')}
-                                                </Text>
-                                            </DonutChart>
+                                                {teamAttendanceSummary && (
+                                                    <View className="px-2 py-0.5 rounded-full bg-slate-100">
+                                                        <Text className="text-[10px] font-semibold text-slate-500">Swipe</Text>
+                                                    </View>
+                                                )}
+                                            </View>
+                                            <TouchableOpacity onPress={() => navigation.navigate('attendance')}>
+                                                <Text className="text-xs font-semibold text-brand-indigo">View All →</Text>
+                                            </TouchableOpacity>
                                         </View>
 
-                                        <View className="flex-1 gap-1.5 bg-white/75 border border-slate-200/80 rounded-xl p-2.5">
-                                            <View className="flex-row items-center justify-between">
-                                                <View className="flex-row items-center gap-1.5">
-                                                    <View className={`w-2 h-2 rounded-full ${isMyPunchedIn ? 'bg-emerald-500' : 'bg-slate-400'}`} />
-                                                    <Text className="text-xs font-medium text-zinc-700">Status</Text>
-                                                </View>
-                                                <Text className="text-xs font-bold text-zinc-950">
-                                                    {isMyPunchedIn ? 'Punched In' : (hasOfficeActivity || hasFieldActivity ? 'Punched Out' : 'Not In')}
-                                                </Text>
-                                            </View>
-                                            <View className="flex-row items-center justify-between">
-                                                <View className="flex-row items-center gap-1.5">
-                                                    <View className="w-2 h-2 rounded-full bg-indigo-500" />
-                                                    <Text className="text-xs font-medium text-zinc-700">Worked</Text>
-                                                </View>
-                                                <Text className="text-xs font-bold text-zinc-950">{completedHours || '0h 0m'}</Text>
-                                            </View>
-                                            <View className="flex-row items-center justify-between">
-                                                <View className="flex-row items-center gap-1.5">
-                                                    <View className="w-2 h-2 rounded-full bg-emerald-500" />
-                                                    <Text className="text-xs font-medium text-zinc-700">Office Cycles</Text>
-                                                </View>
-                                                <Text className="text-xs font-bold text-zinc-950">{cycles?.office_cycles || 0}</Text>
-                                            </View>
-                                            <View className="flex-row items-center justify-between">
-                                                <View className="flex-row items-center gap-1.5">
-                                                    <View className="w-2 h-2 rounded-full bg-amber-500" />
-                                                    <Text className="text-xs font-medium text-zinc-700">Field Cycles</Text>
-                                                </View>
-                                                <Text className="text-xs font-bold text-zinc-950">{cycles?.field_cycles || 0}</Text>
-                                            </View>
-                                        </View>
-                                    </View>
-
-                                    {/* Slide 2: Total Present in Office (Team Attendance) */}
-                                    {teamAttendanceSummary && (
-                                        <View style={{ width: attCardWidth }} className="flex-row items-center gap-3">
+                                        <View className="flex-row items-center gap-3">
                                             <View className="items-center justify-center">
                                                 <DonutChart
                                                     size={104}
                                                     strokeWidth={12}
                                                     segments={[
-                                                        { value: Math.max(0, presentCount - fieldCount), color: '#10B981' },
-                                                        { value: fieldCount, color: '#F59E0B' },
-                                                        { value: absentCount, color: '#EF4444' },
+                                                        {
+                                                            value: hasOfficeActivity || hasFieldActivity ? 1 : 0,
+                                                            color: isMyPunchedIn ? '#10B981' : '#434AFA',
+                                                        },
                                                     ]}
                                                 >
-                                                    <Text className="text-xl font-bold text-zinc-950">{presentCount}</Text>
+                                                    <Text className="text-[14px] font-bold text-zinc-950" numberOfLines={1}>
+                                                        {workingHours || completedHours || '0h 0m'}
+                                                    </Text>
                                                     <Text className="text-[10px] font-semibold text-zinc-500">
-                                                        {totalTeamUsers > 0 ? `of ${totalTeamUsers} Present` : 'Present Today'}
+                                                        {isMyPunchedIn ? 'Active' : (hasOfficeActivity || hasFieldActivity ? 'Logged' : 'Offline')}
                                                     </Text>
                                                 </DonutChart>
                                             </View>
@@ -1101,38 +1165,111 @@ export default function HomeScreen({ navigation }) {
                                             <View className="flex-1 gap-1.5 bg-white/75 border border-slate-200/80 rounded-xl p-2.5">
                                                 <View className="flex-row items-center justify-between">
                                                     <View className="flex-row items-center gap-1.5">
-                                                        <View className="w-2 h-2 rounded-full bg-emerald-500" />
-                                                        <Text className="text-xs font-medium text-zinc-700">In Office</Text>
+                                                        <View className={`w-2 h-2 rounded-full ${isMyPunchedIn ? 'bg-emerald-500' : 'bg-slate-400'}`} />
+                                                        <Text className="text-xs font-medium text-zinc-700">Status</Text>
                                                     </View>
-                                                    <Text className="text-xs font-bold text-zinc-950">{officeCount}</Text>
+                                                    <Text className="text-xs font-bold text-zinc-950">
+                                                        {isMyPunchedIn ? 'Punched In' : (hasOfficeActivity || hasFieldActivity ? 'Punched Out' : 'Not In')}
+                                                    </Text>
                                                 </View>
                                                 <View className="flex-row items-center justify-between">
                                                     <View className="flex-row items-center gap-1.5">
-                                                        <View className="w-2 h-2 rounded-full bg-blue-600" />
-                                                        <Text className="text-xs font-medium text-zinc-700">Remote</Text>
+                                                        <View className="w-2 h-2 rounded-full bg-indigo-500" />
+                                                        <Text className="text-xs font-medium text-zinc-700">Worked</Text>
                                                     </View>
-                                                    <Text className="text-xs font-bold text-zinc-950">0</Text>
+                                                    <Text className="text-xs font-bold text-zinc-950">{completedHours || '0h 0m'}</Text>
+                                                </View>
+                                                <View className="flex-row items-center justify-between">
+                                                    <View className="flex-row items-center gap-1.5">
+                                                        <View className="w-2 h-2 rounded-full bg-emerald-500" />
+                                                        <Text className="text-xs font-medium text-zinc-700">Office Cycles</Text>
+                                                    </View>
+                                                    <Text className="text-xs font-bold text-zinc-950">{cycles?.office_cycles || 0}</Text>
                                                 </View>
                                                 <View className="flex-row items-center justify-between">
                                                     <View className="flex-row items-center gap-1.5">
                                                         <View className="w-2 h-2 rounded-full bg-amber-500" />
-                                                        <Text className="text-xs font-medium text-zinc-700">In Field</Text>
+                                                        <Text className="text-xs font-medium text-zinc-700">Field Cycles</Text>
                                                     </View>
-                                                    <Text className="text-xs font-bold text-zinc-950">{fieldCount}</Text>
-                                                </View>
-                                                <View className="flex-row items-center justify-between">
-                                                    <View className="flex-row items-center gap-1.5">
-                                                        <View className="w-2 h-2 rounded-full bg-violet-500" />
-                                                        <Text className="text-xs font-medium text-zinc-700">WFH</Text>
-                                                    </View>
-                                                    <Text className="text-xs font-bold text-zinc-950">0</Text>
+                                                    <Text className="text-xs font-bold text-zinc-950">{cycles?.field_cycles || 0}</Text>
                                                 </View>
                                             </View>
+                                        </View>
+                                    </View>
 
-                                            <View className="w-[68px] py-3 px-2 rounded-xl bg-red-50/90 border border-red-100 items-center justify-center gap-0.5">
-                                                <Ionicons name="people-outline" size={20} color="#EF4444" />
-                                                <Text className="text-lg font-bold text-red-700">{absentCount}</Text>
-                                                <Text className="text-[11px] font-semibold text-red-700">Absent</Text>
+                                    {/* Slide 2: Total Present in Office (Team Attendance) */}
+                                    {teamAttendanceSummary && (
+                                        <View style={{ width: attCardWidth }}>
+                                            <View className="flex-row items-center justify-between mb-3.5">
+                                                <View className="flex-row items-center gap-2 flex-1 mr-2">
+                                                    <Text className="text-[15.5px] font-bold text-zinc-950" numberOfLines={1}>
+                                                        Team Attendance Today
+                                                    </Text>
+                                                    <View className="px-2 py-0.5 rounded-full bg-slate-100">
+                                                        <Text className="text-[10px] font-semibold text-slate-500">Swipe</Text>
+                                                    </View>
+                                                </View>
+                                                {isAdmin && (
+                                                    <TouchableOpacity onPress={() => navigation.navigate('attendance.report')}>
+                                                        <Text className="text-xs font-semibold text-brand-indigo">View All →</Text>
+                                                    </TouchableOpacity>
+                                                )}
+                                            </View>
+
+                                            <View className="flex-row items-center gap-3">
+                                                <View className="items-center justify-center">
+                                                    <DonutChart
+                                                        size={104}
+                                                        strokeWidth={12}
+                                                        segments={[
+                                                            { value: Math.max(0, presentCount - fieldCount), color: '#10B981' },
+                                                            { value: fieldCount, color: '#F59E0B' },
+                                                            { value: absentCount, color: '#EF4444' },
+                                                        ]}
+                                                    >
+                                                        <Text className="text-xl font-bold text-zinc-950">{presentCount}</Text>
+                                                        <Text className="text-[10px] font-semibold text-zinc-500">
+                                                            {totalTeamUsers > 0 ? `of ${totalTeamUsers} Present` : 'Present Today'}
+                                                        </Text>
+                                                    </DonutChart>
+                                                </View>
+
+                                                <View className="flex-1 gap-1.5 bg-white/75 border border-slate-200/80 rounded-xl p-2.5">
+                                                    <View className="flex-row items-center justify-between">
+                                                        <View className="flex-row items-center gap-1.5">
+                                                            <View className="w-2 h-2 rounded-full bg-emerald-500" />
+                                                            <Text className="text-xs font-medium text-zinc-700">In Office</Text>
+                                                        </View>
+                                                        <Text className="text-xs font-bold text-zinc-950">{officeCount}</Text>
+                                                    </View>
+                                                    <View className="flex-row items-center justify-between">
+                                                        <View className="flex-row items-center gap-1.5">
+                                                            <View className="w-2 h-2 rounded-full bg-blue-600" />
+                                                            <Text className="text-xs font-medium text-zinc-700">Remote</Text>
+                                                        </View>
+                                                        <Text className="text-xs font-bold text-zinc-950">0</Text>
+                                                    </View>
+                                                    <View className="flex-row items-center justify-between">
+                                                        <View className="flex-row items-center gap-1.5">
+                                                            <View className="w-2 h-2 rounded-full bg-amber-500" />
+                                                            <Text className="text-xs font-medium text-zinc-700">In Field</Text>
+                                                        </View>
+                                                        <Text className="text-xs font-bold text-zinc-950">{fieldCount}</Text>
+                                                    </View>
+                                                    <View className="flex-row items-center justify-between">
+                                                        <View className="flex-row items-center gap-1.5">
+                                                            <View className="w-2 h-2 rounded-full bg-violet-500" />
+                                                            <Text className="text-xs font-medium text-zinc-700">WFH</Text>
+                                                        </View>
+                                                        <Text className="text-xs font-bold text-zinc-950">0</Text>
+                                                    </View>
+                                                </View>
+
+                                                <View className="w-[68px] py-3 px-2 rounded-xl bg-red-50/90 border border-red-100 items-center justify-center gap-0.5">
+                                                    <Ionicons name="people-outline" size={20} color="#EF4444" />
+                                                    <Text className="text-lg font-bold text-red-700">{absentCount}</Text>
+                                                    <Text className="text-[11px] font-semibold text-red-700">Absent</Text>
+                                                </View>
                                             </View>
                                         </View>
                                     )}
@@ -1148,9 +1285,8 @@ export default function HomeScreen({ navigation }) {
                                                 setAttSlideIndex(idx);
                                                 attScrollRef.current?.scrollTo({ x: idx * attCardWidth, animated: true });
                                             }}
-                                            className={`h-1.5 rounded-full ${
-                                                attSlideIndex === idx ? 'w-5 bg-[#434AFA]' : 'w-1.5 bg-slate-300'
-                                            }`}
+                                            className={`h-1.5 rounded-full ${attSlideIndex === idx ? 'w-5 bg-[#434AFA]' : 'w-1.5 bg-slate-300'
+                                                }`}
                                         />
                                     ))}
                                 </View>
@@ -1406,9 +1542,9 @@ export default function HomeScreen({ navigation }) {
                         <View className="bg-white rounded-[20px] border border-slate-200/80 p-4">
                             <View className="flex-row items-center justify-between mb-3.5">
                                 <Text className="text-[15.5px] font-bold text-zinc-950">Pending Approvals</Text>
-                                <TouchableOpacity onPress={() => navigation.navigate('leave.approvals')}>
+                                {/* <TouchableOpacity onPress={() => navigation.navigate('leave.approvals')}>
                                     <Text className="text-xs font-semibold text-brand-indigo">View All →</Text>
-                                </TouchableOpacity>
+                                </TouchableOpacity> */}
                             </View>
 
                             <View className="gap-2">
@@ -1453,11 +1589,11 @@ export default function HomeScreen({ navigation }) {
                             <View className="flex-row items-center justify-between mb-3.5">
                                 <Text className="text-[15.5px] font-bold text-zinc-950">Petty Cash</Text>
                                 <TouchableOpacity
-                                    className="flex-row items-center gap-1 px-2.5 py-1 rounded-lg bg-zinc-100 border border-slate-200"
+
                                     onPress={() => navigation.navigate('petty-cash.index')}
                                 >
-                                    <Text className="text-xs font-semibold text-zinc-700">{pcPeriodLabel}</Text>
-                                    <Ionicons name="chevron-down" size={13} color={COLORS.textMuted} />
+                                    <Text className="text-xs font-semibold text-brand-indigo">View All →</Text>
+
                                 </TouchableOpacity>
                             </View>
 
@@ -1505,48 +1641,48 @@ export default function HomeScreen({ navigation }) {
                 {/* 13. Upcoming Leaves */}
                 {canViewLeave && (
                     <View className="px-4 mt-4">
-                    <View className="bg-white rounded-[20px] border border-slate-200/80 p-4">
-                        <View className="flex-row items-center justify-between mb-3.5">
-                            <Text className="text-[15.5px] font-bold text-zinc-950">Upcoming Leaves</Text>
-                            <TouchableOpacity onPress={() => navigation.navigate('leave.index')}>
-                                <Text className="text-xs font-semibold text-brand-indigo">View All →</Text>
-                            </TouchableOpacity>
-                        </View>
-
-                        {Array.isArray(leaveHistory) && leaveHistory.length > 0 ? (
-                            <View className="gap-2">
-                                {leaveHistory.slice(0, 3).map((lv, idx) => (
-                                    <View key={lv.id || idx} className="flex-row items-center py-2.5 px-3 rounded-xl bg-white/85 border border-slate-100 gap-2.5">
-                                        <View className="w-8 h-8 rounded-lg bg-indigo-50 items-center justify-center">
-                                            <Ionicons name="calendar-outline" size={16} color={COLORS.primary} />
-                                        </View>
-                                        <View className="flex-1">
-                                            <Text className="text-[13px] font-semibold text-zinc-950" numberOfLines={1}>
-                                                {lv.leave_type?.name || lv.leave_type_name || 'Leave'}
-                                            </Text>
-                                            <Text className="text-[11.5px] text-zinc-500 mt-0.5" numberOfLines={1}>
-                                                {lv.start_date || lv.from_date || ''} {lv.status ? `• ${lv.status}` : ''}
-                                            </Text>
-                                        </View>
-                                    </View>
-                                ))}
+                        <View className="bg-white rounded-[20px] border border-slate-200/80 p-4">
+                            <View className="flex-row items-center justify-between mb-3.5">
+                                <Text className="text-[15.5px] font-bold text-zinc-950">Upcoming Leaves</Text>
+                                <TouchableOpacity onPress={() => navigation.navigate('leave.index')}>
+                                    <Text className="text-xs font-semibold text-brand-indigo">View All →</Text>
+                                </TouchableOpacity>
                             </View>
-                        ) : (
-                            <View className="items-center justify-center py-4 gap-1.5">
-                                <View className="w-11 h-11 rounded-full bg-zinc-100 items-center justify-center">
-                                    <Ionicons name="calendar-outline" size={20} color={COLORS.textMuted} />
+
+                            {Array.isArray(leaveHistory) && leaveHistory.length > 0 ? (
+                                <View className="gap-2">
+                                    {leaveHistory.slice(0, 3).map((lv, idx) => (
+                                        <View key={lv.id || idx} className="flex-row items-center py-2.5 px-3 rounded-xl bg-white/85 border border-slate-100 gap-2.5">
+                                            <View className="w-8 h-8 rounded-lg bg-indigo-50 items-center justify-center">
+                                                <Ionicons name="calendar-outline" size={16} color={COLORS.primary} />
+                                            </View>
+                                            <View className="flex-1">
+                                                <Text className="text-[13px] font-semibold text-zinc-950" numberOfLines={1}>
+                                                    {lv.leave_type?.name || lv.leave_type_name || 'Leave'}
+                                                </Text>
+                                                <Text className="text-[11.5px] text-zinc-500 mt-0.5" numberOfLines={1}>
+                                                    {lv.start_date || lv.from_date || ''} {lv.status ? `• ${lv.status}` : ''}
+                                                </Text>
+                                            </View>
+                                        </View>
+                                    ))}
                                 </View>
-                                <Text className="text-xs text-zinc-500">No upcoming leaves</Text>
-                            </View>
-                        )}
+                            ) : (
+                                <View className="items-center justify-center py-4 gap-1.5">
+                                    <View className="w-11 h-11 rounded-full bg-zinc-100 items-center justify-center">
+                                        <Ionicons name="calendar-outline" size={20} color={COLORS.textMuted} />
+                                    </View>
+                                    <Text className="text-xs text-zinc-500">No upcoming leaves</Text>
+                                </View>
+                            )}
 
-                        <View className="mt-3 py-2 px-3 rounded-xl bg-zinc-100/90 items-center">
-                            <Text className="text-xs text-zinc-500">
-                                New earned leave will be earned in days: <Text className="font-bold text-zinc-950">/ 45</Text>
-                            </Text>
+                            {/* <View className="mt-3 py-2 px-3 rounded-xl bg-zinc-100/90 items-center">
+                                <Text className="text-xs text-zinc-500">
+                                    New earned leave will be earned in days: <Text className="font-bold text-zinc-950">/ 45</Text>
+                                </Text>
+                            </View> */}
                         </View>
                     </View>
-                </View>
                 )}
 
                 {/* 14. Upcoming Holidays */}
@@ -1568,20 +1704,23 @@ export default function HomeScreen({ navigation }) {
                     </View>
                 </View>
 
-                {/* 15. Celebrations */}
+                {/* 15. Upcoming Celebrations (This Month's Upcoming Birthdays & Work Anniversaries) */}
                 <View className="px-4 mt-4">
                     <View className="bg-white rounded-[20px] border border-slate-200/80 p-4">
                         <View className="flex-row items-center justify-between mb-3.5">
-                            <Text className="text-[15.5px] font-bold text-zinc-950">Celebrations</Text>
+                            <Text className="text-[15.5px] font-bold text-zinc-950">Upcoming Celebrations</Text>
+                            <Text className="text-[11px] font-semibold text-zinc-400">
+                                {dayjs().format('MMMM')}
+                            </Text>
                         </View>
-                        {wishes.length > 0 ? (
-                            <WishThem wishes={wishes} title="" />
+                        {upcomingCelebrations.length > 0 ? (
+                            <WishThem wishes={upcomingCelebrations} title="" />
                         ) : (
                             <View className="items-center justify-center py-4 gap-1.5">
                                 <View className="w-11 h-11 rounded-full bg-zinc-100 items-center justify-center">
                                     <Ionicons name="sparkles-outline" size={20} color={COLORS.textMuted} />
                                 </View>
-                                <Text className="text-xs text-zinc-500">No upcoming celebrations</Text>
+                                <Text className="text-xs text-zinc-500">No upcoming celebrations this month</Text>
                             </View>
                         )}
                     </View>

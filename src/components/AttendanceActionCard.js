@@ -27,7 +27,7 @@ const AttendanceActionCard = () => {
     const [lateReason, setLateReason] = useState('');
     const [lateReasonOptions, setLateReasonOptions] = useState([]);
     const [pendingAction, setPendingAction] = useState(null);
-    const [loadingAction, setLoadingAction] = useState(null); // 'office' | 'field' | 'break' | 'emergency' | 'wfh'
+    const [loadingAction, setLoadingAction] = useState(null); // 'office' | 'field' | 'break' | 'emergency'
 
     // --- Effects ---
     useEffect(() => {
@@ -124,13 +124,13 @@ const AttendanceActionCard = () => {
                 dispatch(punchOut({ type, latitude: coords.latitude, longitude: coords.longitude }));
             } else {
                 // punch-in
-                setPendingAction({ type, isEmergency: type === 'emergency', isWFH: type === 'wfh' });
+                setPendingAction({ type, isEmergency: type === 'emergency' });
                 dispatch(punchIn({
-                    type: (type === 'emergency' || type === 'wfh') ? 'office' : type,
+                    type: type === 'emergency' ? 'office' : type,
                     latitude: coords.latitude,
                     longitude: coords.longitude,
                     emergency_attendance: type === 'emergency',
-                    work_from_home: type === 'wfh'
+                    work_from_home: false
                 }));
             }
         } catch (err) {
@@ -150,12 +150,12 @@ const AttendanceActionCard = () => {
         } catch (e) { }
 
         dispatch(punchIn({
-            type: (dispatchType === 'emergency' || dispatchType === 'wfh') ? 'office' : dispatchType,
+            type: dispatchType === 'emergency' ? 'office' : dispatchType,
             reason: lateReason,
             latitude: coords?.latitude,
             longitude: coords?.longitude,
             emergency_attendance: pendingAction?.isEmergency,
-            work_from_home: pendingAction?.isWFH
+            work_from_home: false
         }));
     };
 
@@ -355,7 +355,7 @@ const AttendanceActionCard = () => {
                 </View>
             </View>
 
-            {/* Quick Controls Row: Break + Emergency / WFH */}
+            {/* Quick Controls Row: Break + Emergency */}
             <View className="mt-3 gap-2.5">
                 <TouchableOpacity
                     className={`h-12 rounded-2xl flex-row items-center justify-center gap-2 border ${
@@ -384,26 +384,15 @@ const AttendanceActionCard = () => {
                 </TouchableOpacity>
 
                 {(!isLocked && officeStatus.can_start && fieldStatus.can_start && !isOnBreak && !officeStatus.last_action_time && !fieldStatus.last_action_time) && (
-                    <View className="flex-row gap-2.5">
-                        <TouchableOpacity
-                            className="flex-1 h-11 rounded-2xl bg-white border border-slate-200/80 flex-row items-center justify-center gap-2"
-                            onPress={() => performAction('emergency', 'punch-in')}
-                            disabled={actionLoading}
-                            activeOpacity={0.8}
-                        >
-                            <Ionicons name="medkit-outline" size={16} color="#EF4444" />
-                            <Text className="text-xs font-semibold text-slate-700">Emergency</Text>
-                        </TouchableOpacity>
-                        <TouchableOpacity
-                            className="flex-1 h-11 rounded-2xl bg-white border border-slate-200/80 flex-row items-center justify-center gap-2"
-                            onPress={() => performAction('wfh', 'punch-in')}
-                            disabled={actionLoading}
-                            activeOpacity={0.8}
-                        >
-                            <Ionicons name="home-outline" size={16} color="#434AFA" />
-                            <Text className="text-xs font-semibold text-slate-700">Work from Home</Text>
-                        </TouchableOpacity>
-                    </View>
+                    <TouchableOpacity
+                        className="h-11 rounded-2xl bg-white border border-slate-200/80 flex-row items-center justify-center gap-2"
+                        onPress={() => performAction('emergency', 'punch-in')}
+                        disabled={actionLoading}
+                        activeOpacity={0.8}
+                    >
+                        <Ionicons name="medkit-outline" size={16} color="#EF4444" />
+                        <Text className="text-xs font-semibold text-slate-700">Emergency</Text>
+                    </TouchableOpacity>
                 )}
             </View>
 

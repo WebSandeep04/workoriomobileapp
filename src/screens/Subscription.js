@@ -24,7 +24,6 @@ import {
     fetchSubscriptions,
     fetchSubscriptionStats,
     createSubscription,
-    updateSubscriptionStatus,
     fetchSubscriptionHistory,
     fetchSubscriptionFormOptions,
     clearSubscriptionMessages,
@@ -121,8 +120,6 @@ const Subscription = () => {
     // Other Modals
     const [historyModalVisible, setHistoryModalVisible] = useState(false);
     const [selectedSub, setSelectedSub] = useState(null);
-    const [renewModalVisible, setRenewModalVisible] = useState(false);
-    const [renewalStatus, setRenewalStatus] = useState('Payment Received');
 
     const [customerSearchText, setCustomerSearchText] = useState('');
     const [showCustomerDropdown, setShowCustomerDropdown] = useState(false);
@@ -188,7 +185,6 @@ const Subscription = () => {
         if (successMessage) {
             Alert.alert('Success', successMessage);
             setAddModalVisible(false);
-            setRenewModalVisible(false);
             dispatch(clearSubscriptionMessages());
             resetForm();
             fetchAllDashboardData();
@@ -221,27 +217,11 @@ const Subscription = () => {
         dispatch(createSubscription(formData));
     };
 
-    const handleStatusRenewal = () => {
-        if (!selectedSub) return;
-        dispatch(
-            updateSubscriptionStatus({
-                id: selectedSub.id,
-                data: { status: renewalStatus },
-            })
-        );
-    };
-
     const viewHistoryDetails = (sub) => {
         setSelectedSub(sub);
         dispatch(resetHistory());
         dispatch(fetchSubscriptionHistory({ id: sub.id }));
         setHistoryModalVisible(true);
-    };
-
-    const openRenewalView = (sub) => {
-        setSelectedSub(sub);
-        setRenewalStatus('Payment Received');
-        setRenewModalVisible(true);
     };
 
     const handleFormChange = (name, val) => {
@@ -737,24 +717,15 @@ const Subscription = () => {
                     </View>
                 ) : null}
 
-                {/* Dual-Action Footer */}
-                <View className="flex-row items-center gap-2.5 mt-3.5 pt-3 border-t border-slate-100">
+                {/* History Footer */}
+                <View className="mt-3.5 pt-3 border-t border-slate-100">
                     <TouchableOpacity
-                        className="flex-1 flex-row items-center justify-center gap-1.5 h-10 rounded-2xl bg-slate-100 border border-slate-200/70"
+                        className="flex-row items-center justify-center gap-1.5 h-10 rounded-2xl bg-slate-100 border border-slate-200/70"
                         activeOpacity={0.75}
                         onPress={() => viewHistoryDetails(item)}
                     >
                         <Ionicons name="time-outline" size={15} color="#3F3F46" />
                         <Text className="text-[12.5px] font-bold text-zinc-700">History</Text>
-                    </TouchableOpacity>
-
-                    <TouchableOpacity
-                        className="flex-1 flex-row items-center justify-center gap-1.5 h-10 rounded-2xl bg-[#434AFA]"
-                        activeOpacity={0.8}
-                        onPress={() => openRenewalView(item)}
-                    >
-                        <Ionicons name="checkmark-done-circle-outline" size={16} color="#FFFFFF" />
-                        <Text className="text-[12.5px] font-bold text-white">Renew</Text>
                     </TouchableOpacity>
                 </View>
             </View>
@@ -871,18 +842,12 @@ const Subscription = () => {
                 <Text className="w-[100px] pr-2 text-[12px] text-zinc-600">
                     {item.billing_type || 'Prepaid'}
                 </Text>
-                <View className="w-[120px] flex-row gap-3 justify-center">
+                <View className="w-[120px] flex-row justify-center">
                     <TouchableOpacity
                         className="w-8 h-8 rounded-lg bg-slate-100 items-center justify-center"
                         onPress={() => viewHistoryDetails(item)}
                     >
                         <Ionicons name="time-outline" size={16} color="#475569" />
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                        className="w-8 h-8 rounded-lg bg-indigo-50 items-center justify-center"
-                        onPress={() => openRenewalView(item)}
-                    >
-                        <Ionicons name="checkmark-done-circle-outline" size={16} color="#434AFA" />
                     </TouchableOpacity>
                 </View>
             </View>
@@ -1492,81 +1457,6 @@ const Subscription = () => {
                                 }
                             />
                         )}
-                    </View>
-                </View>
-            </Modal>
-
-            {/* ========================================================== */}
-            {/* MODAL: RENEWAL COLLECT */}
-            {/* ========================================================== */}
-            <Modal
-                visible={renewModalVisible}
-                transparent
-                animationType="fade"
-                onRequestClose={() => setRenewModalVisible(false)}
-            >
-                <View className="flex-1 bg-slate-900/55 justify-center px-5">
-                    <View className="bg-white rounded-3xl p-5 shadow-lg">
-                        <View className="flex-row items-center gap-2.5 mb-1">
-                            <View className="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-100 items-center justify-center">
-                                <Ionicons name="checkmark-done-circle-outline" size={20} color="#10B981" />
-                            </View>
-                            <View className="flex-1">
-                                <Text className="text-[16px] font-bold text-zinc-950">
-                                    Confirm Payment &amp; Renew
-                                </Text>
-                                <Text className="text-[11.5px] text-zinc-500">
-                                    Advances the billing cycle automatically
-                                </Text>
-                            </View>
-                        </View>
-
-                        <View className="my-5">
-                            <Text className="text-[12px] font-bold text-zinc-700 mb-2">Resolution Status</Text>
-                            <View className="flex-row gap-2.5">
-                                {['Payment Received', 'Paid'].map((s) => {
-                                    const active = renewalStatus === s;
-                                    return (
-                                        <TouchableOpacity
-                                            key={s}
-                                            className={`flex-1 py-2.5 px-3 rounded-2xl border items-center ${active
-                                                ? 'bg-emerald-50 border-emerald-500'
-                                                : 'bg-slate-50 border-slate-200'
-                                                }`}
-                                            onPress={() => setRenewalStatus(s)}
-                                        >
-                                            <Text
-                                                className={`text-[12.5px] font-bold ${active ? 'text-emerald-700' : 'text-zinc-600'
-                                                    }`}
-                                            >
-                                                {s}
-                                            </Text>
-                                        </TouchableOpacity>
-                                    );
-                                })}
-                            </View>
-                        </View>
-
-                        <View className="flex-row gap-2.5">
-                            <TouchableOpacity
-                                className="flex-1 h-11 rounded-2xl bg-slate-100 items-center justify-center"
-                                onPress={() => setRenewModalVisible(false)}
-                            >
-                                <Text className="text-[13px] font-bold text-zinc-700">Cancel</Text>
-                            </TouchableOpacity>
-                            <TouchableOpacity
-                                className={`flex-1 h-11 rounded-2xl bg-emerald-500 items-center justify-center ${actionLoading ? 'opacity-60' : ''
-                                    }`}
-                                onPress={handleStatusRenewal}
-                                disabled={actionLoading}
-                            >
-                                {actionLoading ? (
-                                    <ActivityIndicator size="small" color="#FFFFFF" />
-                                ) : (
-                                    <Text className="text-[13px] font-bold text-white">Confirm</Text>
-                                )}
-                            </TouchableOpacity>
-                        </View>
                     </View>
                 </View>
             </Modal>

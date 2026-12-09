@@ -5,34 +5,57 @@ import { COLORS, SPACING, RADIUS, BORDER_WIDTH, SHADOWS } from '../theme';
 
 const { width } = Dimensions.get('window');
 
-const WishItem = ({ name, image, dob, onPress }) => {
-    let formattedDob = '';
-    if (dob) {
+const WishItem = ({ name, image, dob, dateStr, type, label, onPress }) => {
+    const isWorkAnniv = type === 'work_anniversary';
+    let formattedDate = dateStr || '';
+    if (!formattedDate && dob) {
         try {
             const date = new Date(dob);
             if (!isNaN(date.getTime())) {
-                formattedDob = date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+                formattedDate = date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
             }
         } catch (e) {}
     }
 
+    const shortBadge = isWorkAnniv
+        ? (label && /\d+\s*Yr/i.test(label) ? label.replace(/\s*Work Anniversary/i, ' Work') : 'Work Anniv')
+        : "B'Day";
+
     return (
         <TouchableOpacity style={styles.itemContainer} onPress={onPress} activeOpacity={0.75}>
-            <View style={styles.avatarWrapper}>
-                {image ? (
-                    <Image
-                        source={{ uri: image }}
-                        style={styles.avatar}
-                        resizeMode="cover"
+            <View style={styles.avatarOuter}>
+                <View style={[styles.avatarWrapper, isWorkAnniv && styles.avatarWrapperWork]}>
+                    {image ? (
+                        <Image
+                            source={{ uri: image }}
+                            style={styles.avatar}
+                            resizeMode="cover"
+                        />
+                    ) : (
+                        <View style={[styles.iconAvatar, isWorkAnniv && styles.iconAvatarWork]}>
+                            <Ionicons
+                                name={isWorkAnniv ? 'briefcase-outline' : 'gift-outline'}
+                                size={20}
+                                color={isWorkAnniv ? '#434AFA' : '#EC4899'}
+                            />
+                        </View>
+                    )}
+                </View>
+                <View style={[styles.typeDotBadge, isWorkAnniv ? styles.typeDotWork : styles.typeDotBday]}>
+                    <Ionicons
+                        name={isWorkAnniv ? 'briefcase' : 'gift'}
+                        size={9}
+                        color="#FFFFFF"
                     />
-                ) : (
-                    <View style={styles.iconAvatar}>
-                        <Ionicons name="gift-outline" size={20} color="#EC4899" />
-                    </View>
-                )}
+                </View>
             </View>
-            <Text style={styles.name} numberOfLines={1}>{name.trim().split(/\s+/)[0]}</Text>
-            {!!formattedDob && <Text style={styles.dobText}>{formattedDob}</Text>}
+            <Text style={styles.name} numberOfLines={1}>{String(name || '').trim().split(/\s+/)[0]}</Text>
+            {!!formattedDate && <Text style={styles.dobText}>{formattedDate}</Text>}
+            <View style={[styles.typePill, isWorkAnniv ? styles.typePillWork : styles.typePillBday]}>
+                <Text style={[styles.typePillTxt, isWorkAnniv ? styles.typePillTxtWork : styles.typePillTxtBday]} numberOfLines={1}>
+                    {shortBadge}
+                </Text>
+            </View>
         </TouchableOpacity>
     );
 };
@@ -59,6 +82,9 @@ const WishThem = ({ title = "Wish Them :", wishes = [] }) => {
                         name={item.name}
                         image={item.image}
                         dob={item.dob}
+                        dateStr={item.dateStr}
+                        type={item.type}
+                        label={item.label}
                         onPress={() => {
                             if (item.image) {
                                 setSelectedImage(item.image);
@@ -112,13 +138,17 @@ const styles = StyleSheet.create({
     listContainer: {
         flexDirection: 'row',
         alignItems: 'flex-start',
-        paddingHorizontal: SPACING.lg,
+        paddingHorizontal: SPACING.xs,
         paddingVertical: 2,
     },
     itemContainer: {
         alignItems: 'center',
-        marginRight: SPACING.lg,
-        width: 64,
+        marginRight: SPACING.md,
+        width: 74,
+    },
+    avatarOuter: {
+        position: 'relative',
+        marginBottom: 6,
     },
     avatarWrapper: {
         width: 52,
@@ -128,8 +158,28 @@ const styles = StyleSheet.create({
         borderWidth: BORDER_WIDTH.medium,
         borderColor: '#FBCFE8',
         padding: 2,
-        marginBottom: 6,
         ...SHADOWS.sm,
+    },
+    avatarWrapperWork: {
+        borderColor: '#C7D2FE',
+    },
+    typeDotBadge: {
+        position: 'absolute',
+        right: -1,
+        bottom: -1,
+        width: 18,
+        height: 18,
+        borderRadius: 9,
+        alignItems: 'center',
+        justifyContent: 'center',
+        borderWidth: 1.5,
+        borderColor: '#FFFFFF',
+    },
+    typeDotBday: {
+        backgroundColor: '#EC4899',
+    },
+    typeDotWork: {
+        backgroundColor: '#434AFA',
     },
     avatar: {
         width: '100%',
@@ -144,6 +194,9 @@ const styles = StyleSheet.create({
         justifyContent: 'center',
         alignItems: 'center',
     },
+    iconAvatarWork: {
+        backgroundColor: '#EEF2FF',
+    },
     name: {
         fontSize: 12,
         color: COLORS.textPrimary,
@@ -156,6 +209,28 @@ const styles = StyleSheet.create({
         fontWeight: '600',
         textAlign: 'center',
         marginTop: 1,
+    },
+    typePill: {
+        marginTop: 3,
+        paddingHorizontal: 6,
+        paddingVertical: 1.5,
+        borderRadius: 999,
+    },
+    typePillBday: {
+        backgroundColor: '#FCE7F3',
+    },
+    typePillWork: {
+        backgroundColor: '#EEF2FF',
+    },
+    typePillTxt: {
+        fontSize: 9,
+        fontWeight: '700',
+    },
+    typePillTxtBday: {
+        color: '#BE185D',
+    },
+    typePillTxtWork: {
+        color: '#434AFA',
     },
     modalOverlay: {
         flex: 1,
