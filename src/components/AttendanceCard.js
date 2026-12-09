@@ -8,16 +8,23 @@ import { useNavigation, useIsFocused } from '@react-navigation/native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { punchIn, punchOut, clearMessages } from '../store/slices/attendanceSlice';
 import Toast from 'react-native-toast-message';
+import {
+    COLORS as THEME_COLORS,
+    SPACING,
+    RADIUS,
+    BORDER_WIDTH,
+    SHADOWS,
+} from '../theme';
 
 const COLORS = {
-    cardBg: '#434AFA', // Vibrant Blue/Purple from design
-    primary: '#434AFA',
-    textWhite: '#FFFFFF',
-    textGray: '#E0E7FF', // Light blue-ish white for subtitles
-    buttonBg: '#FFFFFF',
-    buttonText: '#434AFA', // Blue text for button
-    inputBg: '#F9FAFB',
-    textDark: '#1F2937'
+    cardBg: THEME_COLORS.primary,
+    primary: THEME_COLORS.primary,
+    textWhite: THEME_COLORS.textInverse,
+    textGray: THEME_COLORS.primaryMuted,
+    buttonBg: THEME_COLORS.surface,
+    buttonText: THEME_COLORS.primary,
+    inputBg: THEME_COLORS.backgroundAlt,
+    textDark: THEME_COLORS.textPrimary,
 };
 
 const AttendanceCard = () => {
@@ -228,16 +235,33 @@ const AttendanceCard = () => {
 
     return (
         <View style={styles.card}>
-            {/* Header: Shift Info */}
+            {/* Subtle decorative accent */}
+            <View style={styles.cardGlow} pointerEvents="none" />
+
+            {/* Header: Shift Info + Live Status Pill */}
             <View style={styles.headerRow}>
-                <Text style={styles.headerLabel}>
-                    Shift Today : <Text style={styles.headerValue}>{shiftName} {shiftTiming}</Text>
-                </Text>
+                <View style={styles.shiftPill}>
+                    <Ionicons name="time-outline" size={13} color={COLORS.textWhite} style={{ marginRight: 5 }} />
+                    <Text style={styles.headerLabel} numberOfLines={1}>
+                        {shiftName} <Text style={styles.headerValue}>{shiftTiming}</Text>
+                    </Text>
+                </View>
+                <View style={[
+                    styles.livePill,
+                    officeStatus.can_end ? styles.livePillIn : styles.livePillReady
+                ]}>
+                    <View style={[
+                        styles.liveDot,
+                        { backgroundColor: officeStatus.can_end ? '#10B981' : '#FCD34D' }
+                    ]} />
+                    <Text style={styles.livePillText}>
+                        {officeStatus.can_end ? 'In Office' : officeStatus.can_start ? 'Ready' : 'Offline'}
+                    </Text>
+                </View>
             </View>
 
             {/* User Profile Row */}
             <View style={styles.profileRow}>
-                {/* Avatar fix */}
                 <View style={styles.avatarContainer}>
                     {user?.image ? (
                         <Image
@@ -245,19 +269,21 @@ const AttendanceCard = () => {
                             style={styles.avatar}
                         />
                     ) : (
-                        <Ionicons name="person" size={24} color={COLORS.primary} />
+                        <Ionicons name="person" size={22} color={COLORS.primary} />
                     )}
                 </View>
 
-                {/* Name & Time */}
                 <View style={styles.userInfo}>
-                    <Text style={styles.userName}>{user?.name || "Sasha Sh."}</Text>
-                    <Text style={styles.userDate}>{formatDate(new Date())}{workingHours}</Text>
+                    <Text style={styles.userName} numberOfLines={1}>{user?.name || "Sasha Sh."}</Text>
+                    <Text style={styles.userDate} numberOfLines={1}>{formatDate(new Date())}{workingHours}</Text>
                 </View>
 
-                {/* Arrow */}
-                <TouchableOpacity onPress={() => navigation.navigate('attendance')}>
-                    <Ionicons name="chevron-forward" size={24} color={COLORS.textWhite} />
+                <TouchableOpacity
+                    style={styles.arrowBtn}
+                    onPress={() => navigation.navigate('attendance')}
+                    activeOpacity={0.75}
+                >
+                    <Ionicons name="chevron-forward" size={18} color={COLORS.textWhite} />
                 </TouchableOpacity>
             </View>
 
@@ -266,12 +292,20 @@ const AttendanceCard = () => {
                 style={[styles.button, !isActionable && styles.disabledBtn]}
                 onPress={handlePress}
                 disabled={!isActionable || actionLoading}
-                activeOpacity={0.9}
+                activeOpacity={0.85}
             >
                 {actionLoading ? (
                     <ActivityIndicator color={COLORS.primary} />
                 ) : (
-                    <Text style={styles.buttonText}>{getButtonLabel()}</Text>
+                    <View style={styles.buttonInner}>
+                        <Ionicons
+                            name={officeStatus.can_end ? 'log-out-outline' : 'finger-print-outline'}
+                            size={18}
+                            color={COLORS.buttonText}
+                            style={{ marginRight: 8 }}
+                        />
+                        <Text style={styles.buttonText}>{getButtonLabel()}</Text>
+                    </View>
                 )}
             </TouchableOpacity>
 
@@ -354,44 +388,90 @@ const AttendanceCard = () => {
 const styles = StyleSheet.create({
     card: {
         backgroundColor: COLORS.cardBg,
-        borderRadius: 12,
-        padding: 20,
-        marginHorizontal: 16,
-        marginVertical: 12,
-        shadowColor: '#434AFA',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.3,
-        shadowRadius: 10,
-        elevation: 8,
+        borderRadius: RADIUS.xl,
+        padding: SPACING.xl,
+        marginHorizontal: SPACING.lg,
+        marginVertical: SPACING.sm,
+        overflow: 'hidden',
+        position: 'relative',
+        ...SHADOWS.md,
+    },
+    cardGlow: {
+        position: 'absolute',
+        top: -40,
+        right: -40,
+        width: 140,
+        height: 140,
+        borderRadius: 70,
+        backgroundColor: 'rgba(255, 255, 255, 0.08)',
     },
     headerRow: {
-        marginBottom: 20,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        marginBottom: SPACING.lg,
+        gap: SPACING.sm,
+    },
+    shiftPill: {
+        flex: 1,
+        flexDirection: 'row',
+        alignItems: 'center',
+        backgroundColor: 'rgba(255, 255, 255, 0.14)',
+        paddingHorizontal: SPACING.sm + 2,
+        paddingVertical: 5,
+        borderRadius: RADIUS.pill,
     },
     headerLabel: {
         color: COLORS.textGray,
-        fontSize: 13,
-        fontWeight: '500',
+        fontSize: 11.5,
+        fontWeight: '600',
+        flex: 1,
     },
     headerValue: {
         color: COLORS.textWhite,
         fontWeight: '700',
     },
+    livePill: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        paddingHorizontal: 10,
+        paddingVertical: 5,
+        borderRadius: RADIUS.pill,
+        backgroundColor: 'rgba(255, 255, 255, 0.16)',
+    },
+    livePillIn: {
+        backgroundColor: 'rgba(16, 185, 129, 0.24)',
+    },
+    livePillReady: {
+        backgroundColor: 'rgba(255, 255, 255, 0.16)',
+    },
+    liveDot: {
+        width: 6,
+        height: 6,
+        borderRadius: 3,
+        marginRight: 5,
+    },
+    livePillText: {
+        color: COLORS.textWhite,
+        fontSize: 11,
+        fontWeight: '700',
+    },
     profileRow: {
         flexDirection: 'row',
         alignItems: 'center',
-        marginBottom: 24,
+        marginBottom: SPACING.lg + 2,
     },
     avatarContainer: {
-        width: 50,
-        height: 50,
-        borderRadius: 25,
-        backgroundColor: '#fff',
+        width: 46,
+        height: 46,
+        borderRadius: RADIUS.lg,
+        backgroundColor: THEME_COLORS.surface,
         justifyContent: 'center',
         alignItems: 'center',
-        marginRight: 12,
+        marginRight: SPACING.md,
         overflow: 'hidden',
-        borderWidth: 2,
-        borderColor: 'rgba(255,255,255,0.2)'
+        borderWidth: BORDER_WIDTH.medium,
+        borderColor: 'rgba(255,255,255,0.28)'
     },
     avatar: {
         width: '100%',
@@ -403,70 +483,120 @@ const styles = StyleSheet.create({
     },
     userName: {
         color: COLORS.textWhite,
-        fontSize: 18,
-        fontWeight: 'bold',
-        marginBottom: 4,
+        fontSize: 17,
+        fontWeight: '700',
+        marginBottom: 2,
+        letterSpacing: -0.2,
     },
     userDate: {
         color: COLORS.textGray,
-        fontSize: 13,
+        fontSize: 12.5,
+        fontWeight: '500',
+    },
+    arrowBtn: {
+        width: 34,
+        height: 34,
+        borderRadius: RADIUS.md,
+        backgroundColor: 'rgba(255, 255, 255, 0.15)',
+        alignItems: 'center',
+        justifyContent: 'center',
     },
     button: {
         backgroundColor: COLORS.buttonBg,
-        paddingVertical: 14,
-        borderRadius: 8,
+        minHeight: 46,
+        paddingVertical: 12,
+        borderRadius: RADIUS.md,
         alignItems: 'center',
         justifyContent: 'center',
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.1,
-        shadowRadius: 4,
-        elevation: 2,
+        ...SHADOWS.sm,
+    },
+    buttonInner: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
     },
     disabledBtn: {
-        opacity: 0.8,
-        backgroundColor: '#f0f0f0',
+        opacity: 0.75,
+        backgroundColor: THEME_COLORS.surfaceSoft,
     },
     buttonText: {
         color: COLORS.buttonText,
-        fontSize: 16,
+        fontSize: 15,
         fontWeight: '700',
     },
 
     // Modal
-    modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', padding: 24 },
-    modalContent: { backgroundColor: '#fff', padding: 20, borderRadius: 12 },
-    modalTitle: { fontSize: 18, fontWeight: 'bold', marginBottom: 12 },
-    input: { borderWidth: 1, borderColor: '#ddd', borderRadius: 8, padding: 12, marginBottom: 16 },
-    modalButtons: { flexDirection: 'row', justifyContent: 'flex-end', gap: 12 },
-    modalBtn: { padding: 10, borderRadius: 6 },
-    cancelBtn: { backgroundColor: '#eee' },
-    submitBtn: { backgroundColor: COLORS.primary },
+    modalOverlay: {
+        flex: 1,
+        backgroundColor: THEME_COLORS.overlay,
+        justifyContent: 'center',
+        padding: SPACING.xxl,
+    },
+    modalContent: {
+        backgroundColor: THEME_COLORS.surface,
+        padding: SPACING.xl,
+        borderRadius: RADIUS.xl,
+        borderWidth: BORDER_WIDTH.hairline,
+        borderColor: THEME_COLORS.border,
+        ...SHADOWS.lg,
+    },
+    modalTitle: {
+        fontSize: 18,
+        fontWeight: '700',
+        color: THEME_COLORS.textPrimary,
+        marginBottom: SPACING.sm,
+    },
+    input: {
+        borderWidth: BORDER_WIDTH.hairline,
+        borderColor: THEME_COLORS.borderStrong,
+        borderRadius: RADIUS.md,
+        padding: SPACING.md,
+        marginBottom: SPACING.lg,
+        color: THEME_COLORS.textPrimary,
+        backgroundColor: THEME_COLORS.surface,
+    },
+    modalButtons: {
+        flexDirection: 'row',
+        justifyContent: 'flex-end',
+        gap: SPACING.md,
+        marginTop: SPACING.sm,
+    },
+    modalBtn: {
+        paddingVertical: 10,
+        paddingHorizontal: 18,
+        borderRadius: RADIUS.md,
+    },
+    cancelBtn: {
+        backgroundColor: THEME_COLORS.surfaceMuted,
+    },
+    submitBtn: {
+        backgroundColor: COLORS.primary,
+    },
     reasonItem: {
         flexDirection: 'row',
         justifyContent: 'space-between',
         alignItems: 'center',
         paddingVertical: 12,
-        paddingHorizontal: 16,
-        borderRadius: 8,
-        borderWidth: 1,
-        borderColor: '#E5E7EB',
-        marginBottom: 8,
-        backgroundColor: '#F9FAFB'
+        paddingHorizontal: 14,
+        borderRadius: RADIUS.md,
+        borderWidth: BORDER_WIDTH.hairline,
+        borderColor: THEME_COLORS.border,
+        marginBottom: SPACING.sm,
+        backgroundColor: THEME_COLORS.backgroundAlt,
     },
     selectedReasonItem: {
         borderColor: COLORS.primary,
-        backgroundColor: '#EFF6FF'
+        backgroundColor: THEME_COLORS.primaryLight,
     },
     reasonText: {
         fontSize: 14,
-        color: '#374151',
+        color: THEME_COLORS.textSecondary,
         flex: 1,
-        marginRight: 8
+        marginRight: 8,
     },
     selectedReasonText: {
         color: COLORS.primary,
-        fontWeight: 'bold'
+        fontWeight: '700',
     }
 });
 

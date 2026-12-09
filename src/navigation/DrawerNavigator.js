@@ -11,12 +11,10 @@ import ProfileScreen from '../screens/ProfileScreen';
 import TimeSheet from '../screens/TimeSheet';
 import Task from '../screens/Task';
 import LeadScreen from '../screens/LeadScreen';
+import QuotationScreen from '../screens/QuotationScreen';
 import Subscription from '../screens/Subscription';
 import IndiaMartLeadScreen from '../screens/IndiaMartLeadScreen';
 import CallingAllScreen from '../screens/Calling/CallingAllScreen';
-import CallingListScreen from '../screens/Calling/CallingListScreen';
-import CallingCampaignScreen from '../screens/Calling/CallingCampaignScreen';
-import CallingLockScreen from '../screens/Calling/CallingLockScreen';
 import MyCallingScreen from '../screens/Calling/MyCallingScreen';
 import TodaysCallingScreen from '../screens/Calling/TodaysCallingScreen';
 import JunkCallingScreen from '../screens/Calling/JunkCallingScreen';
@@ -103,15 +101,12 @@ export default function DrawerNavigator() {
         component={LeadScreen} 
         initialParams={{ filterType: 'today_followups' }} 
       />
-      <Drawer.Screen name="quotation" component={LeadScreen} />
+      <Drawer.Screen name="quotation" component={QuotationScreen} />
       <Drawer.Screen name="payment-followup" component={LeadScreen} />
       <Drawer.Screen name="formbuilder.index" component={LeadScreen} />
       <Drawer.Screen name="indiamart.index" component={IndiaMartLeadScreen} />
       <Drawer.Screen name="indiamart.junk.index" component={IndiaMartLeadScreen} />
       <Drawer.Screen name="calling.all" component={CallingAllScreen} />
-      <Drawer.Screen name="calling.list.index" component={CallingListScreen} />
-      <Drawer.Screen name="calling" component={CallingCampaignScreen} />
-      <Drawer.Screen name="calling.lock" component={CallingLockScreen} />
       <Drawer.Screen name="calling.my" component={MyCallingScreen} />
       <Drawer.Screen name="calling.todays" component={TodaysCallingScreen} />
       <Drawer.Screen name="calling.junk" component={JunkCallingScreen} />

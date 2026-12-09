@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Send Notifications - Workorio</title>
+    <link rel="icon" type="image/png" href="../../img/w.png">
+    <link rel="shortcut icon" type="image/png" href="../../img/w.png">
+    <link rel="apple-touch-icon" href="../../img/w.png">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Montserrat:wght@400;500;600;700&family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/layout.css">
+    <link rel="stylesheet" href="../../css/modern-ui.css">
+    <link rel="stylesheet" href="../../css/nexora-select.css">
+    <link rel="stylesheet" href="../../css/nexora-date.css">
+
+<!-- Toastr CSS -->
+<link href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css" rel="stylesheet">
+<style>
+  .container-fluid {
+    padding: 0.5rem;
+    padding-right: 0.5rem;
+    margin-right: 0;
+  }
+  
+  .modern-card {
+    border-radius: 5px;
+    border: 1px solid #f2f4f7;
+    background: #fff;
+    box-shadow: 0px 10px 30px rgba(15, 23, 42, 0.05);
+    padding: 1.5rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .form-label-modern {
+    color: #434AFA;
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    font-size: 0.95rem;
+  }
+  
+  .form-control-modern {
+    border: 1px solid #e0e0e0;
+    border-radius: 4px;
+    padding: 0.75rem 1rem;
+    transition: all 0.3s ease;
+    font-size: 0.95rem;
+    width: 100%;
+  }
+  
+  .form-control-modern:focus {
+    border-color: #434AFA;
+    box-shadow: 0 0 0 4px rgba(67, 74, 250, 0.1);
+    outline: none;
+  }
+
+  .btn-modern-primary {
+    background: #434AFA;
+    color: white;
+    padding: 0.6rem 1.5rem;
+    border-radius: 4px;
+    font-weight: 600;
+    transition: all 0.3s ease;
+    border: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.9rem;
+    cursor: pointer;
+  }
+  
+  .btn-modern-primary:hover:not(:disabled) {
+    background: #3538d4;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(67, 74, 250, 0.2);
+    color: white;
+  }
+
+  .btn-modern-primary:disabled {
+    opacity: 0.7;
+    cursor: not-allowed;
+  }
+
+  .info-alert {
+    background-color: #e0f2fe;
+    border-left: 4px solid #0284c7;
+    padding: 1rem;
+    margin-bottom: 1.5rem;
+    border-radius: 0 4px 4px 0;
+    color: #0c4a6e;
+    font-size: 0.9rem;
+  }
+</style>
+
+  <link rel="stylesheet" href="../../css/mobile-app.css">
+</head>
+<body>
+
+<div class="app-shell">
+  <header class="app-topbar">
+    <div class="app-topbar-left">
+      <button type="button" class="app-hamburger-btn" id="appHamburgerBtn" aria-label="Open menu">
+        <i class="bi bi-list"></i>
+      </button>
+      <a href="../../dashboard.html" class="d-flex align-items-center gap-2 text-decoration-none">
+        <div class="app-brand-box">
+          <img src="../../img/w.png" alt="W">
+        </div>
+        <div>
+          <div class="app-brand-title">Workorio</div>
+          <div class="app-brand-sub">CRM &amp; Workspace</div>
+        </div>
+      </a>
+    </div>
+    <div class="app-topbar-right">
+      <button type="button" class="app-att-pill" id="appAttPill">
+        <span class="app-att-dot"></span>
+        <span class="app-att-text">In 09:32 AM</span>
+      </button>
+      <a href="../../software-setup/notifications/index.html" class="app-bell-btn" aria-label="Notifications">
+        <i class="bi bi-bell"></i>
+        <span class="app-bell-dot"></span>
+      </a>
+    </div>
+  </header>
+  <main class="app-content">
+
+<div class="main p-3">
+                <div class="alert-container" id="alertBox"></div>
+                
+<div class="container-fluid px-2">
+  <div class="row justify-content-center">
+    <div class="col-md-8">
+      
+      <div class="modern-card">
+        <h5 class="mb-4" style="color: #333; font-weight: 600;">
+          <i class="bi bi-bell-fill me-2 text-primary"></i> Broadcast Notification
+        </h5>
+        
+        <div class="info-alert">
+          <i class="bi bi-info-circle-fill me-1"></i>
+          This will send a push notification to all users who have logged into the mobile app and allowed notification permissions.
+        </div>
+
+        <form id="notificationForm">
+          
+          <div class="mb-4">
+            <label for="title" class="form-label-modern">Notification Title <span class="text-danger">*</span></label>
+            <input type="text" class="form-control-modern" id="title" name="title" required placeholder="e.g. New Feature Update!">
+          </div>
+
+          <div class="mb-4">
+            <label for="body" class="form-label-modern">Notification Message <span class="text-danger">*</span></label>
+            <textarea class="form-control-modern" id="body" name="body" rows="4" required placeholder="Type your message here..."></textarea>
+          </div>
+
+          <div class="d-flex justify-content-end">
+            <button type="submit" id="sendBtn" class="btn-modern-primary">
+              <i class="bi bi-send-fill"></i> Send Notification
+            </button>
+          </div>
+        </form>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+            </div>
+        </div>
+    </div>
+</div>
+<script src="../../js/layout.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="../../js/notifications.js"></script>
+<script src="../../js/nexora-select.js"></script>
+<script src="../../js/nexora-date.js"></script>
+
+<!-- Toastr JS -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
+<script>
+$(document).ready(function() {
+    toastr.options = {
+        "closeButton": true,
+        "progressBar": true,
+        "positionClass": "toast-top-right",
+        "timeOut": "5000",
+    };
+
+    $('#notificationForm').on('submit', function(e) {
+        e.preventDefault();
+        
+        const $btn = $('#sendBtn');
+        const originalText = $btn.html();
+        
+        $btn.prop('disabled', true).html('<i class="bi bi-arrow-repeat spin"></i> Sending...');
+        
+        $.ajax({
+            url: "#",
+            type: "POST",
+            data: $(this).serialize(),
+            success: function(response) {
+                if(response.success) {
+                    toastr.success(response.message, 'Success');
+                    $('#notificationForm')[0].reset();
+                } else {
+                    toastr.error(response.message || 'Error sending notification', 'Error');
+                }
+            },
+            error: function(xhr) {
+                let errorMsg = 'Something went wrong';
+                if(xhr.responseJSON) {
+                    if (xhr.responseJSON.errors) {
+                        errorMsg = Object.values(xhr.responseJSON.errors).join('<br>');
+                    } else if (xhr.responseJSON.message) {
+                        errorMsg = xhr.responseJSON.message;
+                    }
+                }
+                toastr.error(errorMsg, 'Error');
+            },
+            complete: function() {
+                $btn.prop('disabled', false).html(originalText);
+            }
+        });
+    });
+});
+</script>
+
+  </main>
+</div>
+<script>window.__APP_ROOT__ = '../../';</script>
+<script src="../../js/mobile-app.js"></script>
+</body>
+</html>

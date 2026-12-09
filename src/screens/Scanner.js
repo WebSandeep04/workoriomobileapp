@@ -1,48 +1,77 @@
-import React, { useState, useEffect } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, Platform, ActivityIndicator, Alert, StyleSheet, PermissionsAndroid, TextInput, KeyboardAvoidingView, FlatList } from 'react-native';
+import React, { useState, useEffect, useMemo } from 'react';
+import {
+    View,
+    Text,
+    TouchableOpacity,
+    ScrollView,
+    Platform,
+    ActivityIndicator,
+    Alert,
+    PermissionsAndroid,
+    TextInput,
+    KeyboardAvoidingView,
+    FlatList,
+    Linking,
+    RefreshControl,
+    StatusBar,
+} from 'react-native';
 import Toast from 'react-native-toast-message';
 import { useDispatch, useSelector } from 'react-redux';
-import { saveBusinessCard, fetchBusinessCards, updateBusinessCard, deleteBusinessCard } from '../store/slices/businessCardSlice';
+import {
+    saveBusinessCard,
+    fetchBusinessCards,
+    updateBusinessCard,
+    deleteBusinessCard,
+} from '../store/slices/businessCardSlice';
 import { launchCamera } from 'react-native-image-picker';
 import TextRecognition from '@react-native-ml-kit/text-recognition';
 import Header from '../components/Header';
+import { GlassBackground } from '../components/ui';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import api from '../api/client';
 
+const INITIAL_FORM_STATE = {
+    name: null,
+    designation: null,
+    company_name: null,
+    email: null,
+    phone_primary: null,
+    phone_secondary: null,
+    website: null,
+    address: null,
+    city: null,
+    state: null,
+    pincode: null,
+    country: null,
+    social_links: {
+        linkedin: null,
+        twitter: null,
+        facebook: null,
+        instagram: null,
+        other: [],
+    },
+    raw_text: null,
+    card_image_url: null,
+    raw_ai_response: null,
+};
+
+const getInitials = (name) => {
+    if (!name) return 'BC';
+    const parts = name.trim().split(/\s+/);
+    if (parts.length >= 2) {
+        return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+    }
+    return name.substring(0, 2).toUpperCase();
+};
+
 const Scanner = () => {
     const dispatch = useDispatch();
-    const { cards, loading: cardsLoading } = useSelector(state => state.businessCard);
+    const { cards = [], loading: cardsLoading = false } = useSelector((state) => state.businessCard || {});
 
-    const [scannedText, setScannedText] = useState('');
     const [loading, setLoading] = useState(false);
-    const [viewMode, setViewMode] = useState('list'); // 'list' (default) or 'edit'
-
-    const initialFormState = {
-        name: null,
-        designation: null,
-        company_name: null,
-        email: null,
-        phone_primary: null,
-        phone_secondary: null,
-        website: null,
-        address: null,
-        city: null,
-        state: null,
-        pincode: null,
-        country: null,
-        social_links: {
-            linkedin: null,
-            twitter: null,
-            facebook: null,
-            instagram: null,
-            other: []
-        },
-        raw_text: null,
-        card_image_url: null,
-        raw_ai_response: null
-    };
-
-    const [formData, setFormData] = useState(initialFormState);
+    const [viewMode, setViewMode] = useState('list'); // 'list' | 'edit'
+    const [searchQuery, setSearchQuery] = useState('');
+    const [formData, setFormData] = useState(INITIAL_FORM_STATE);
 
     useEffect(() => {
         if (viewMode === 'list') {
@@ -50,26 +79,26 @@ const Scanner = () => {
         }
     }, [viewMode, dispatch]);
 
-    // Function to handle new scan initiation
     const startNewScan = () => {
-        setScannedText('');
-        setFormData(initialFormState);
+        setFormData(INITIAL_FORM_STATE);
         scanVisitingCard();
+    };
+
+    const startManualEntry = () => {
+        setFormData(INITIAL_FORM_STATE);
+        setViewMode('edit');
     };
 
     const requestCameraPermission = async () => {
         if (Platform.OS === 'android') {
             try {
-                const granted = await PermissionsAndroid.request(
-                    PermissionsAndroid.PERMISSIONS.CAMERA,
-                    {
-                        title: "Camera Permission",
-                        message: "Workorio needs access to your camera to scan visiting cards.",
-                        buttonNeutral: "Ask Me Later",
-                        buttonNegative: "Cancel",
-                        buttonPositive: "OK"
-                    }
-                );
+                const granted = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.CAMERA, {
+                    title: 'Camera Permission',
+                    message: 'Workorio needs access to your camera to scan visiting cards.',
+                    buttonNeutral: 'Ask Me Later',
+                    buttonNegative: 'Cancel',
+                    buttonPositive: 'OK',
+                });
                 return granted === PermissionsAndroid.RESULTS.GRANTED;
             } catch (err) {
                 console.warn(err);
@@ -81,7 +110,6 @@ const Scanner = () => {
 
     const scanVisitingCard = async () => {
         setLoading(true);
-        setScannedText('');
 
         try {
             if (Platform.OS === 'android') {
@@ -90,7 +118,7 @@ const Scanner = () => {
                     Toast.show({
                         type: 'error',
                         text1: 'Permission Denied',
-                        text2: 'Camera permission is required to scan cards.'
+                        text2: 'Camera permission is required to scan cards.',
                     });
                     setLoading(false);
                     return;
@@ -104,7 +132,6 @@ const Scanner = () => {
             });
 
             if (result.didCancel) {
-                console.log('Camera cancelled by user');
                 setLoading(false);
                 return;
             }
@@ -113,40 +140,26 @@ const Scanner = () => {
                 Toast.show({
                     type: 'error',
                     text1: 'Camera Error',
-                    text2: result.errorMessage || 'Unknown error'
+                    text2: result.errorMessage || 'Unknown error',
                 });
                 setLoading(false);
                 return;
             }
 
             if (!result.assets || !result.assets.length) {
-                console.log('No image captured');
                 setLoading(false);
                 return;
             }
 
-            // Get URI and prepare for ML Kit
-            // Note: On Android, passing the URI directly usually works with react-native-ml-kit
             const imageUri = result.assets[0].uri;
-
-            // Perform OCR
             const ocrResult = await TextRecognition.recognize(imageUri);
-
-            console.log('----- OCR RESULT START -----');
-            console.log(ocrResult.text);
-            console.log('----- OCR RESULT END -----');
-
-            setScannedText(ocrResult.text);
-
-            // Process with Gemini
             await processCardWithGemini(ocrResult.text);
-
         } catch (error) {
             console.error('OCR Error:', error);
             Toast.show({
                 type: 'error',
                 text1: 'Scan Failed',
-                text2: error.message
+                text2: error.message,
             });
         } finally {
             setLoading(false);
@@ -155,88 +168,80 @@ const Scanner = () => {
 
     const processCardWithGemini = async (text) => {
         try {
-            // Uncomment to use real API
             const response = await api.post('/gemini/parse-card', { text });
             if (response.data) {
                 const mergedData = {
-                    ...initialFormState,
+                    ...INITIAL_FORM_STATE,
                     ...response.data,
-                    raw_text: text, // Ensure raw text is preserved
+                    raw_text: text,
                     social_links: {
-                        ...initialFormState.social_links,
-                        ...(response.data.social_links || {})
-                    }
+                        ...INITIAL_FORM_STATE.social_links,
+                        ...(response.data.social_links || {}),
+                    },
                 };
                 setFormData(mergedData);
                 setViewMode('edit');
             }
         } catch (error) {
             console.error('Gemini API Error:', error);
-            // Fallback for demo if API fails/is 404
-            const mockData = {
-                ...initialFormState,
+            setFormData({
+                ...INITIAL_FORM_STATE,
                 raw_text: text,
-                name: "Extracted Name", // Placeholder to show form works
-            };
-            setFormData(mockData);
+                name: 'Extracted Name',
+            });
             setViewMode('edit');
-
             Toast.show({
                 type: 'info',
                 text1: 'Processing Note',
-                text2: 'API call failed (likely 404), switched to manual edit mode.'
+                text2: 'Switched to manual edit mode.',
             });
         }
     };
 
     const handleInputChange = (field, value) => {
-        setFormData(prev => ({ ...prev, [field]: value }));
+        setFormData((prev) => ({ ...prev, [field]: value }));
     };
 
     const handleSocialChange = (platform, value) => {
-        setFormData(prev => ({
+        setFormData((prev) => ({
             ...prev,
             social_links: {
                 ...prev.social_links,
-                [platform]: value
-            }
+                [platform]: value,
+            },
         }));
     };
 
     const handleSave = async () => {
-        // Basic validation
         if (!formData.name) {
             Toast.show({
                 type: 'error',
                 text1: 'Validation Error',
-                text2: 'Name is required'
+                text2: 'Name is required',
             });
             return;
         }
 
         try {
             if (formData.id) {
-                // Update existing
                 await dispatch(updateBusinessCard({ id: formData.id, data: formData })).unwrap();
                 Toast.show({
                     type: 'success',
                     text1: 'Success',
-                    text2: 'Business card updated successfully!'
+                    text2: 'Business card updated successfully!',
                 });
             } else {
-                // Create new
                 await dispatch(saveBusinessCard(formData)).unwrap();
                 Toast.show({
                     type: 'success',
                     text1: 'Success',
-                    text2: 'Business card saved successfully!'
+                    text2: 'Business card saved successfully!',
                 });
             }
             setViewMode('list');
-            setFormData(initialFormState);
+            setFormData(INITIAL_FORM_STATE);
         } catch (error) {
             console.error('Save Error:', error);
-            // Alert is already handled in slice, but strictly validaiton errors might come here
         }
     };
 
@@ -246,442 +251,520 @@ const Scanner = () => {
     };
 
     const handleDeleteCard = (id) => {
-        Alert.alert(
-            'Confirm Delete',
-            'Are you sure you want to delete this card?',
-            [
-                { text: 'Cancel', style: 'cancel' },
-                {
-                    text: 'Delete',
-                    style: 'destructive',
-                    onPress: async () => {
-                        await dispatch(deleteBusinessCard(id));
-                    }
-                }
-            ]
-        );
+        Alert.alert('Confirm Delete', 'Are you sure you want to delete this card?', [
+            { text: 'Cancel', style: 'cancel' },
+            {
+                text: 'Delete',
+                style: 'destructive',
+                onPress: async () => {
+                    await dispatch(deleteBusinessCard(id));
+                },
+            },
+        ]);
     };
 
+    const filteredCards = useMemo(() => {
+        if (!searchQuery.trim()) return cards;
+        const q = searchQuery.trim().toLowerCase();
+        return cards.filter(
+            (c) =>
+                (c.name || '').toLowerCase().includes(q) ||
+                (c.company_name || '').toLowerCase().includes(q) ||
+                (c.designation || '').toLowerCase().includes(q) ||
+                (c.phone_primary || '').toLowerCase().includes(q) ||
+                (c.email || '').toLowerCase().includes(q)
+        );
+    }, [cards, searchQuery]);
 
-    const renderListing = () => (
-        <View style={styles.listContainer}>
-            {cardsLoading && <ActivityIndicator size="large" color="#434AFA" style={{ marginVertical: 20 }} />}
-            <FlatList
-                data={cards}
-                keyExtractor={(item) => item.id?.toString() || Math.random().toString()}
-                renderItem={({ item }) => (
-                    <View style={styles.cardItem}>
-                        <View style={styles.cardItemContent}>
-                            <Text style={styles.cardItemName}>{item.name}</Text>
-                            <Text style={styles.cardItemSub}>{item.designation} {item.company_name ? `at ${item.company_name}` : ''}</Text>
-
-                            <View style={styles.cardItemRow}>
-                                {item.phone_primary && (
-                                    <View style={styles.iconRow}>
-                                        <Ionicons name="call-outline" size={14} color="#6B7280" />
-                                        <Text style={styles.cardItemDetail}>{item.phone_primary}</Text>
-                                    </View>
-                                )}
-                                {item.email && (
-                                    <View style={styles.iconRow}>
-                                        <Ionicons name="mail-outline" size={14} color="#6B7280" />
-                                        <Text style={styles.cardItemDetail}>{item.email}</Text>
-                                    </View>
-                                )}
+    const renderVaultBento = () => (
+        <View className="px-4 pt-3.5 pb-2">
+            {/* Smart Card Vault Hero */}
+            <View className="bg-white rounded-3xl p-4 border border-slate-200/80 mb-3">
+                <View className="flex-row items-center justify-between">
+                    <View className="flex-row items-center gap-3 flex-1 mr-2">
+                        <View className="w-11 h-11 rounded-2xl bg-[#434AFA] items-center justify-center">
+                            <Ionicons name="scan-outline" size={20} color="#FFFFFF" />
+                        </View>
+                        <View className="flex-1">
+                            <View className="flex-row items-center gap-1.5">
+                                <Text className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+                                    Card Vault
+                                </Text>
+                                <View className="flex-row items-center gap-1 px-2 py-0.5 rounded-full bg-indigo-50 border border-indigo-100">
+                                    <Ionicons name="sparkles" size={10} color="#434AFA" />
+                                    <Text className="text-[9.5px] font-bold text-[#434AFA]">AI OCR</Text>
+                                </View>
+                            </View>
+                            <View className="flex-row items-baseline gap-2 mt-0.5">
+                                <Text className="text-[24px] font-bold text-zinc-950 tracking-tight">
+                                    {cards.length}
+                                </Text>
+                                <Text className="text-[12px] font-medium text-zinc-500">Saved Contacts</Text>
                             </View>
                         </View>
-                        <View style={styles.cardActions}>
-                            <TouchableOpacity onPress={() => handleEditCard(item)} style={styles.actionButton}>
-                                <Ionicons name="create-outline" size={20} color="#434AFA" />
-                            </TouchableOpacity>
-                            <TouchableOpacity onPress={() => handleDeleteCard(item.id)} style={styles.actionButton}>
-                                <Ionicons name="trash-outline" size={20} color="#EF4444" />
-                            </TouchableOpacity>
-                        </View>
                     </View>
+                </View>
+
+                <View className="flex-row gap-2.5 mt-3.5 pt-3 border-t border-slate-100">
+                    <TouchableOpacity
+                        className="flex-1 h-10 rounded-2xl bg-[#434AFA] flex-row items-center justify-center gap-1.5"
+                        activeOpacity={0.85}
+                        onPress={startNewScan}
+                        disabled={loading}
+                    >
+                        {loading ? (
+                            <ActivityIndicator size="small" color="#FFFFFF" />
+                        ) : (
+                            <>
+                                <Ionicons name="camera-outline" size={16} color="#FFFFFF" />
+                                <Text className="text-[12.5px] font-bold text-white">Scan Card</Text>
+                            </>
+                        )}
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                        className="flex-1 h-10 rounded-2xl bg-indigo-50 border border-indigo-200 flex-row items-center justify-center gap-1.5"
+                        activeOpacity={0.8}
+                        onPress={startManualEntry}
+                    >
+                        <Ionicons name="person-add-outline" size={15} color="#434AFA" />
+                        <Text className="text-[12.5px] font-bold text-[#434AFA]">Add Manual</Text>
+                    </TouchableOpacity>
+                </View>
+            </View>
+
+            {/* Search Bar */}
+            <View className="bg-white rounded-2xl px-3 h-11 border border-slate-200/80 flex-row items-center">
+                <Ionicons name="search-outline" size={16} color="#94A3B8" />
+                <TextInput
+                    className="flex-1 ml-2 text-[13px] text-zinc-950 py-0"
+                    placeholder="Search contacts, companies, phones..."
+                    placeholderTextColor="#94A3B8"
+                    value={searchQuery}
+                    onChangeText={setSearchQuery}
+                />
+                {searchQuery.length > 0 && (
+                    <TouchableOpacity onPress={() => setSearchQuery('')}>
+                        <Ionicons name="close-circle" size={16} color="#94A3B8" />
+                    </TouchableOpacity>
                 )}
-                ListEmptyComponent={<Text style={styles.emptyText}>No saved business cards found. Tap the scan button to add one.</Text>}
-            />
+            </View>
         </View>
     );
 
     if (viewMode === 'edit') {
         return (
-            <View style={styles.container}>
-                <Header title="Edit Details" />
-                <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={{ flex: 1 }}>
-                    <ScrollView contentContainerStyle={styles.formContainer}>
-                        <Text style={styles.sectionTitle}>Basic Info</Text>
-                        <View style={styles.inputGroup}>
-                            <Text style={styles.label}>Name</Text>
-                            <TextInput style={styles.input} value={formData.name || ''} onChangeText={(t) => handleInputChange('name', t)} placeholder="Full Name" />
-                        </View>
-                        <View style={styles.inputGroup}>
-                            <Text style={styles.label}>Designation</Text>
-                            <TextInput style={styles.input} value={formData.designation || ''} onChangeText={(t) => handleInputChange('designation', t)} placeholder="Job Title" />
-                        </View>
-                        <View style={styles.inputGroup}>
-                            <Text style={styles.label}>Company</Text>
-                            <TextInput style={styles.input} value={formData.company_name || ''} onChangeText={(t) => handleInputChange('company_name', t)} placeholder="Company Name" />
+            <GlassBackground>
+                <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
+                <Header
+                    title={formData.id ? 'Edit Contact' : 'New Contact'}
+                    subtitle="Verify & Save Card Details"
+                />
+                <KeyboardAvoidingView
+                    behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+                    className="flex-1"
+                >
+                    <ScrollView
+                        className="flex-1 px-4 pt-3.5"
+                        contentContainerStyle={{ paddingBottom: 40 }}
+                        showsVerticalScrollIndicator={false}
+                        keyboardShouldPersistTaps="handled"
+                    >
+                        {/* 1. Basic Info */}
+                        <View className="bg-white rounded-3xl p-4 border border-slate-200/80 mb-3.5">
+                            <View className="flex-row items-center gap-2 mb-3">
+                                <View className="w-8 h-8 rounded-xl bg-indigo-50 items-center justify-center">
+                                    <Ionicons name="person-outline" size={16} color="#434AFA" />
+                                </View>
+                                <Text className="text-[14.5px] font-bold text-zinc-950">Basic Identity</Text>
+                            </View>
+
+                            <View className="mb-3">
+                                <Text className="text-[11.5px] font-semibold text-slate-600 mb-1.5">
+                                    Full Name <Text className="text-rose-500">*</Text>
+                                </Text>
+                                <TextInput
+                                    className="h-11 rounded-xl border border-slate-200 bg-slate-50 px-3 text-[13px] text-zinc-950"
+                                    value={formData.name || ''}
+                                    onChangeText={(t) => handleInputChange('name', t)}
+                                    placeholder="Full Name"
+                                    placeholderTextColor="#A1A1AA"
+                                />
+                            </View>
+
+                            <View className="mb-3">
+                                <Text className="text-[11.5px] font-semibold text-slate-600 mb-1.5">
+                                    Designation
+                                </Text>
+                                <TextInput
+                                    className="h-11 rounded-xl border border-slate-200 bg-slate-50 px-3 text-[13px] text-zinc-950"
+                                    value={formData.designation || ''}
+                                    onChangeText={(t) => handleInputChange('designation', t)}
+                                    placeholder="Job Title"
+                                    placeholderTextColor="#A1A1AA"
+                                />
+                            </View>
+
+                            <View>
+                                <Text className="text-[11.5px] font-semibold text-slate-600 mb-1.5">
+                                    Company
+                                </Text>
+                                <TextInput
+                                    className="h-11 rounded-xl border border-slate-200 bg-slate-50 px-3 text-[13px] text-zinc-950"
+                                    value={formData.company_name || ''}
+                                    onChangeText={(t) => handleInputChange('company_name', t)}
+                                    placeholder="Company Name"
+                                    placeholderTextColor="#A1A1AA"
+                                />
+                            </View>
                         </View>
 
-                        <Text style={styles.sectionTitle}>Contact Details</Text>
-                        <View style={styles.inputGroup}>
-                            <Text style={styles.label}>Email</Text>
-                            <TextInput style={styles.input} value={formData.email || ''} onChangeText={(t) => handleInputChange('email', t)} keyboardType="email-address" placeholder="email@example.com" />
-                        </View>
-                        <View style={styles.rowInputs}>
-                            <View style={[styles.inputGroup, { flex: 1, marginRight: 8 }]}>
-                                <Text style={styles.label}>Primary Phone</Text>
-                                <TextInput style={styles.input} value={formData.phone_primary || ''} onChangeText={(t) => handleInputChange('phone_primary', t)} keyboardType="phone-pad" />
+                        {/* 2. Contact Details */}
+                        <View className="bg-white rounded-3xl p-4 border border-slate-200/80 mb-3.5">
+                            <View className="flex-row items-center gap-2 mb-3">
+                                <View className="w-8 h-8 rounded-xl bg-sky-50 items-center justify-center">
+                                    <Ionicons name="call-outline" size={16} color="#0284C7" />
+                                </View>
+                                <Text className="text-[14.5px] font-bold text-zinc-950">Contact Channels</Text>
                             </View>
-                            <View style={[styles.inputGroup, { flex: 1 }]}>
-                                <Text style={styles.label}>Secondary Phone</Text>
-                                <TextInput style={styles.input} value={formData.phone_secondary || ''} onChangeText={(t) => handleInputChange('phone_secondary', t)} keyboardType="phone-pad" />
+
+                            <View className="mb-3">
+                                <Text className="text-[11.5px] font-semibold text-slate-600 mb-1.5">Email</Text>
+                                <TextInput
+                                    className="h-11 rounded-xl border border-slate-200 bg-slate-50 px-3 text-[13px] text-zinc-950"
+                                    value={formData.email || ''}
+                                    onChangeText={(t) => handleInputChange('email', t)}
+                                    keyboardType="email-address"
+                                    placeholder="email@example.com"
+                                    placeholderTextColor="#A1A1AA"
+                                />
                             </View>
-                        </View>
-                        <View style={styles.inputGroup}>
-                            <Text style={styles.label}>Website</Text>
-                            <TextInput style={styles.input} value={formData.website || ''} onChangeText={(t) => handleInputChange('website', t)} autoCapitalize="none" />
+
+                            <View className="flex-row gap-2.5 mb-3">
+                                <View className="flex-1">
+                                    <Text className="text-[11.5px] font-semibold text-slate-600 mb-1.5">
+                                        Primary Phone
+                                    </Text>
+                                    <TextInput
+                                        className="h-11 rounded-xl border border-slate-200 bg-slate-50 px-3 text-[13px] text-zinc-950"
+                                        value={formData.phone_primary || ''}
+                                        onChangeText={(t) => handleInputChange('phone_primary', t)}
+                                        keyboardType="phone-pad"
+                                        placeholder="Phone 1"
+                                        placeholderTextColor="#A1A1AA"
+                                    />
+                                </View>
+                                <View className="flex-1">
+                                    <Text className="text-[11.5px] font-semibold text-slate-600 mb-1.5">
+                                        Secondary Phone
+                                    </Text>
+                                    <TextInput
+                                        className="h-11 rounded-xl border border-slate-200 bg-slate-50 px-3 text-[13px] text-zinc-950"
+                                        value={formData.phone_secondary || ''}
+                                        onChangeText={(t) => handleInputChange('phone_secondary', t)}
+                                        keyboardType="phone-pad"
+                                        placeholder="Phone 2"
+                                        placeholderTextColor="#A1A1AA"
+                                    />
+                                </View>
+                            </View>
+
+                            <View>
+                                <Text className="text-[11.5px] font-semibold text-slate-600 mb-1.5">Website</Text>
+                                <TextInput
+                                    className="h-11 rounded-xl border border-slate-200 bg-slate-50 px-3 text-[13px] text-zinc-950"
+                                    value={formData.website || ''}
+                                    onChangeText={(t) => handleInputChange('website', t)}
+                                    autoCapitalize="none"
+                                    placeholder="https://"
+                                    placeholderTextColor="#A1A1AA"
+                                />
+                            </View>
                         </View>
 
-                        <Text style={styles.sectionTitle}>Address</Text>
-                        <View style={styles.inputGroup}>
-                            <Text style={styles.label}>Full Address</Text>
-                            <TextInput style={styles.input} value={formData.address || ''} onChangeText={(t) => handleInputChange('address', t)} multiline />
-                        </View>
-                        <View style={styles.rowInputs}>
-                            <View style={[styles.inputGroup, { flex: 1, marginRight: 8 }]}>
-                                <Text style={styles.label}>City</Text>
-                                <TextInput style={styles.input} value={formData.city || ''} onChangeText={(t) => handleInputChange('city', t)} />
+                        {/* 3. Address */}
+                        <View className="bg-white rounded-3xl p-4 border border-slate-200/80 mb-3.5">
+                            <View className="flex-row items-center gap-2 mb-3">
+                                <View className="w-8 h-8 rounded-xl bg-emerald-50 items-center justify-center">
+                                    <Ionicons name="location-outline" size={16} color="#10B981" />
+                                </View>
+                                <Text className="text-[14.5px] font-bold text-zinc-950">Location &amp; Address</Text>
                             </View>
-                            <View style={[styles.inputGroup, { flex: 1 }]}>
-                                <Text style={styles.label}>State</Text>
-                                <TextInput style={styles.input} value={formData.state || ''} onChangeText={(t) => handleInputChange('state', t)} />
+
+                            <View className="mb-3">
+                                <Text className="text-[11.5px] font-semibold text-slate-600 mb-1.5">
+                                    Full Address
+                                </Text>
+                                <TextInput
+                                    className="h-16 rounded-xl border border-slate-200 bg-slate-50 p-3 text-[13px] text-zinc-950"
+                                    style={{ textAlignVertical: 'top' }}
+                                    value={formData.address || ''}
+                                    onChangeText={(t) => handleInputChange('address', t)}
+                                    multiline
+                                    placeholder="Street, suite, area..."
+                                    placeholderTextColor="#A1A1AA"
+                                />
                             </View>
-                        </View>
-                        <View style={styles.rowInputs}>
-                            <View style={[styles.inputGroup, { flex: 1, marginRight: 8 }]}>
-                                <Text style={styles.label}>Pincode</Text>
-                                <TextInput style={styles.input} value={formData.pincode || ''} onChangeText={(t) => handleInputChange('pincode', t)} keyboardType="numeric" />
+
+                            <View className="flex-row gap-2.5 mb-3">
+                                <View className="flex-1">
+                                    <Text className="text-[11.5px] font-semibold text-slate-600 mb-1.5">City</Text>
+                                    <TextInput
+                                        className="h-11 rounded-xl border border-slate-200 bg-slate-50 px-3 text-[13px] text-zinc-950"
+                                        value={formData.city || ''}
+                                        onChangeText={(t) => handleInputChange('city', t)}
+                                    />
+                                </View>
+                                <View className="flex-1">
+                                    <Text className="text-[11.5px] font-semibold text-slate-600 mb-1.5">State</Text>
+                                    <TextInput
+                                        className="h-11 rounded-xl border border-slate-200 bg-slate-50 px-3 text-[13px] text-zinc-950"
+                                        value={formData.state || ''}
+                                        onChangeText={(t) => handleInputChange('state', t)}
+                                    />
+                                </View>
                             </View>
-                            <View style={[styles.inputGroup, { flex: 1 }]}>
-                                <Text style={styles.label}>Country</Text>
-                                <TextInput style={styles.input} value={formData.country || ''} onChangeText={(t) => handleInputChange('country', t)} />
+
+                            <View className="flex-row gap-2.5">
+                                <View className="flex-1">
+                                    <Text className="text-[11.5px] font-semibold text-slate-600 mb-1.5">Pincode</Text>
+                                    <TextInput
+                                        className="h-11 rounded-xl border border-slate-200 bg-slate-50 px-3 text-[13px] text-zinc-950"
+                                        value={formData.pincode || ''}
+                                        onChangeText={(t) => handleInputChange('pincode', t)}
+                                        keyboardType="numeric"
+                                    />
+                                </View>
+                                <View className="flex-1">
+                                    <Text className="text-[11.5px] font-semibold text-slate-600 mb-1.5">Country</Text>
+                                    <TextInput
+                                        className="h-11 rounded-xl border border-slate-200 bg-slate-50 px-3 text-[13px] text-zinc-950"
+                                        value={formData.country || ''}
+                                        onChangeText={(t) => handleInputChange('country', t)}
+                                    />
+                                </View>
                             </View>
                         </View>
 
-                        <Text style={styles.sectionTitle}>Social Links</Text>
-                        <View style={styles.inputGroup}>
-                            <Text style={styles.label}>LinkedIn</Text>
-                            <TextInput style={styles.input} value={formData.social_links?.linkedin || ''} onChangeText={(t) => handleSocialChange('linkedin', t)} autoCapitalize="none" />
-                        </View>
-                        <View style={styles.inputGroup}>
-                            <Text style={styles.label}>Twitter</Text>
-                            <TextInput style={styles.input} value={formData.social_links?.twitter || ''} onChangeText={(t) => handleSocialChange('twitter', t)} autoCapitalize="none" />
+                        {/* 4. Social Links */}
+                        <View className="bg-white rounded-3xl p-4 border border-slate-200/80 mb-5">
+                            <View className="flex-row items-center gap-2 mb-3">
+                                <View className="w-8 h-8 rounded-xl bg-violet-50 items-center justify-center">
+                                    <Ionicons name="share-social-outline" size={16} color="#8B5CF6" />
+                                </View>
+                                <Text className="text-[14.5px] font-bold text-zinc-950">Social Profiles</Text>
+                            </View>
+
+                            <View className="mb-3">
+                                <Text className="text-[11.5px] font-semibold text-slate-600 mb-1.5">LinkedIn</Text>
+                                <TextInput
+                                    className="h-11 rounded-xl border border-slate-200 bg-slate-50 px-3 text-[13px] text-zinc-950"
+                                    value={formData.social_links?.linkedin || ''}
+                                    onChangeText={(t) => handleSocialChange('linkedin', t)}
+                                    autoCapitalize="none"
+                                    placeholder="linkedin.com/in/..."
+                                    placeholderTextColor="#A1A1AA"
+                                />
+                            </View>
+
+                            <View>
+                                <Text className="text-[11.5px] font-semibold text-slate-600 mb-1.5">Twitter</Text>
+                                <TextInput
+                                    className="h-11 rounded-xl border border-slate-200 bg-slate-50 px-3 text-[13px] text-zinc-950"
+                                    value={formData.social_links?.twitter || ''}
+                                    onChangeText={(t) => handleSocialChange('twitter', t)}
+                                    autoCapitalize="none"
+                                    placeholder="@handle"
+                                    placeholderTextColor="#A1A1AA"
+                                />
+                            </View>
                         </View>
 
-                        <TouchableOpacity style={styles.saveButton} onPress={handleSave}>
-                            <Text style={styles.saveButtonText}>{formData.id ? 'Update' : 'Save'} Details</Text>
-                        </TouchableOpacity>
-                        <TouchableOpacity style={styles.cancelButton} onPress={() => setViewMode('list')}>
-                            <Text style={styles.cancelButtonText}>Cancel</Text>
-                        </TouchableOpacity>
+                        {/* Save / Cancel Actions */}
+                        <View className="flex-row gap-3">
+                            <TouchableOpacity
+                                className="flex-1 h-12 rounded-2xl bg-white border border-slate-200 items-center justify-center"
+                                onPress={() => setViewMode('list')}
+                            >
+                                <Text className="text-[13.5px] font-bold text-zinc-700">Cancel</Text>
+                            </TouchableOpacity>
+                            <TouchableOpacity
+                                className="flex-1 h-12 rounded-2xl bg-[#434AFA] items-center justify-center"
+                                onPress={handleSave}
+                            >
+                                <Text className="text-[13.5px] font-bold text-white">
+                                    {formData.id ? 'Update' : 'Save'} Details
+                                </Text>
+                            </TouchableOpacity>
+                        </View>
                     </ScrollView>
                 </KeyboardAvoidingView>
-            </View>
+            </GlassBackground>
         );
     }
 
-    // Default View: List of Saved Cards + Scan Button
     return (
-        <View style={styles.container}>
-            <Header title="Business Cards" />
-            {renderListing()}
+        <GlassBackground>
+            <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
+            <Header title="Contact Management" subtitle="Smart Card Vault & AI OCR" />
 
+            {cardsLoading && cards.length === 0 ? (
+                <View className="flex-1">
+                    {renderVaultBento()}
+                    <View className="flex-1 justify-center items-center pb-16">
+                        <View className="w-14 h-14 rounded-2xl bg-white border border-slate-200/80 items-center justify-center">
+                            <ActivityIndicator size="large" color="#434AFA" />
+                        </View>
+                        <Text className="mt-3 text-[13px] font-semibold text-zinc-500">
+                            Loading business cards...
+                        </Text>
+                    </View>
+                </View>
+            ) : (
+                <FlatList
+                    data={filteredCards}
+                    keyExtractor={(item, idx) => (item?.id != null ? String(item.id) : String(idx))}
+                    ListHeaderComponent={renderVaultBento()}
+                    contentContainerStyle={{ paddingBottom: 100 }}
+                    showsVerticalScrollIndicator={false}
+                    refreshControl={
+                        <RefreshControl
+                            refreshing={cardsLoading}
+                            onRefresh={() => dispatch(fetchBusinessCards())}
+                            colors={['#434AFA']}
+                        />
+                    }
+                    renderItem={({ item }) => {
+                        const geo = [item.city, item.state].filter(Boolean).join(', ');
+                        return (
+                            <View className="mx-4 bg-white rounded-3xl p-4 mb-3.5 border border-slate-200/80">
+                                {/* Top Identity Row */}
+                                <View className="flex-row items-start justify-between gap-2.5">
+                                    <View className="flex-row items-center gap-3 flex-1">
+                                        <View className="w-12 h-12 rounded-2xl bg-indigo-50 border border-indigo-100 items-center justify-center">
+                                            <Text className="text-[15px] font-bold text-[#434AFA]">
+                                                {getInitials(item.name)}
+                                            </Text>
+                                        </View>
+                                        <View className="flex-1">
+                                            <Text className="text-[15.5px] font-bold text-zinc-950" numberOfLines={1}>
+                                                {item.name}
+                                            </Text>
+                                            {(item.designation || item.company_name) && (
+                                                <View className="flex-row items-center gap-1 mt-0.5">
+                                                    <Ionicons name="briefcase-outline" size={12} color="#71717A" />
+                                                    <Text className="text-[12px] text-zinc-500 flex-1" numberOfLines={1}>
+                                                        {[item.designation, item.company_name]
+                                                            .filter(Boolean)
+                                                            .join(' at ')}
+                                                    </Text>
+                                                </View>
+                                            )}
+                                        </View>
+                                    </View>
+
+                                    <View className="flex-row items-center gap-1.5">
+                                        <TouchableOpacity
+                                            className="w-8 h-8 rounded-xl bg-indigo-50 border border-indigo-100 items-center justify-center"
+                                            onPress={() => handleEditCard(item)}
+                                        >
+                                            <Ionicons name="create-outline" size={16} color="#434AFA" />
+                                        </TouchableOpacity>
+                                        <TouchableOpacity
+                                            className="w-8 h-8 rounded-xl bg-rose-50 border border-rose-100 items-center justify-center"
+                                            onPress={() => handleDeleteCard(item.id)}
+                                        >
+                                            <Ionicons name="trash-outline" size={16} color="#EF4444" />
+                                        </TouchableOpacity>
+                                    </View>
+                                </View>
+
+                                {/* Interactive Contact Pills */}
+                                {(item.phone_primary || item.email || geo || item.website) && (
+                                    <View className="mt-3 pt-3 border-t border-slate-100 gap-2">
+                                        <View className="flex-row flex-wrap gap-2">
+                                            {item.phone_primary && (
+                                                <TouchableOpacity
+                                                    className="flex-row items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-blue-50 border border-blue-200/80"
+                                                    onPress={() => Linking.openURL(`tel:${item.phone_primary}`)}
+                                                >
+                                                    <Ionicons name="call" size={12} color="#1D74F9" />
+                                                    <Text className="text-[12px] font-bold text-[#1D74F9]">
+                                                        {item.phone_primary}
+                                                    </Text>
+                                                </TouchableOpacity>
+                                            )}
+
+                                            {item.email && (
+                                                <TouchableOpacity
+                                                    className="flex-row items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-indigo-50 border border-indigo-100"
+                                                    onPress={() => Linking.openURL(`mailto:${item.email}`)}
+                                                >
+                                                    <Ionicons name="mail-outline" size={13} color="#434AFA" />
+                                                    <Text
+                                                        className="text-[12px] font-semibold text-[#434AFA]"
+                                                        numberOfLines={1}
+                                                    >
+                                                        {item.email}
+                                                    </Text>
+                                                </TouchableOpacity>
+                                            )}
+                                        </View>
+
+                                        {(geo || item.website) && (
+                                            <View className="flex-row items-center gap-3 mt-0.5">
+                                                {geo ? (
+                                                    <View className="flex-row items-center gap-1 flex-1">
+                                                        <Ionicons name="location-outline" size={12} color="#71717A" />
+                                                        <Text className="text-[11.5px] text-zinc-500" numberOfLines={1}>
+                                                            {geo}
+                                                        </Text>
+                                                    </View>
+                                                ) : null}
+                                                {item.website ? (
+                                                    <View className="flex-row items-center gap-1 flex-1">
+                                                        <Ionicons name="globe-outline" size={12} color="#71717A" />
+                                                        <Text className="text-[11.5px] text-zinc-500" numberOfLines={1}>
+                                                            {item.website}
+                                                        </Text>
+                                                    </View>
+                                                ) : null}
+                                            </View>
+                                        )}
+                                    </View>
+                                )}
+                            </View>
+                        );
+                    }}
+                    ListEmptyComponent={
+                        <View className="mx-4 mt-2 bg-white rounded-3xl p-8 items-center border border-slate-200/80">
+                            <View className="w-16 h-16 rounded-2xl bg-indigo-50 border border-indigo-100 items-center justify-center mb-4">
+                                <Ionicons name="scan-outline" size={30} color="#434AFA" />
+                            </View>
+                            <Text className="text-[16px] font-bold text-zinc-950">No Saved Cards</Text>
+                            <Text className="text-[12.5px] text-zinc-500 text-center mt-1.5 leading-5">
+                                Scan a visiting card with AI OCR or add a contact manually.
+                            </Text>
+                        </View>
+                    }
+                />
+            )}
+
+            {/* Floating Scan FAB */}
             <TouchableOpacity
-                style={styles.scanButton}
+                className="absolute right-5 bottom-6 w-14 h-14 rounded-2xl bg-[#434AFA] items-center justify-center border-2 border-indigo-300/50"
+                style={{ elevation: 8 }}
                 onPress={startNewScan}
                 disabled={loading}
             >
                 {loading ? (
-                    <ActivityIndicator color="#fff" />
+                    <ActivityIndicator color="#FFFFFF" />
                 ) : (
-                    <Ionicons name="scan-outline" size={30} color="#fff" />
+                    <Ionicons name="scan-outline" size={26} color="#FFFFFF" />
                 )}
             </TouchableOpacity>
-        </View>
+        </GlassBackground>
     );
 };
-
-const styles = StyleSheet.create({
-    container: {
-        flex: 1,
-        backgroundColor: '#fff',
-    },
-    content: {
-        flex: 1,
-        padding: 20,
-    },
-    cardContainer: {
-        backgroundColor: '#F9FAFB',
-        padding: 24,
-        borderRadius: 12,
-        alignItems: 'center',
-        borderWidth: 1,
-        borderColor: '#E5E7EB',
-        marginBottom: 20,
-    },
-    instructions: {
-        fontSize: 16,
-        color: '#4B5563',
-        marginBottom: 20,
-        textAlign: 'center',
-    },
-    scanButton: {
-        position: 'absolute',
-        bottom: 60,
-        right: 30,
-        width: 60,
-        height: 60,
-        borderRadius: 30,
-        backgroundColor: '#434AFA',
-        justifyContent: 'center',
-        alignItems: 'center',
-        elevation: 4,
-        shadowColor: '#434AFA',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.3,
-        shadowRadius: 5,
-    },
-    resultContainer: {
-        flex: 1,
-        backgroundColor: '#FFF',
-        borderWidth: 1,
-        borderColor: '#E5E7EB',
-        borderRadius: 12,
-        padding: 16,
-    },
-    resultTitle: {
-        fontSize: 16,
-        fontWeight: '700',
-        color: '#111827',
-        marginBottom: 12,
-    },
-    resultScroll: {
-        flex: 1,
-    },
-    resultText: {
-        fontSize: 14,
-        color: '#374151',
-        lineHeight: 22,
-    },
-    cardResult: {
-        backgroundColor: '#fff',
-        borderRadius: 16,
-        padding: 20,
-        elevation: 3,
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.1,
-        shadowRadius: 4,
-        borderWidth: 1,
-        borderColor: '#E5E7EB',
-    },
-    cardHeader: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        marginBottom: 20,
-        paddingBottom: 20,
-        borderBottomWidth: 1,
-        borderBottomColor: '#F3F4F6',
-    },
-    avatarPlaceholder: {
-        width: 50,
-        height: 50,
-        borderRadius: 25,
-        backgroundColor: '#EEF2FF',
-        justifyContent: 'center',
-        alignItems: 'center',
-        marginRight: 15,
-    },
-    avatarText: {
-        fontSize: 20,
-        fontWeight: '700',
-        color: '#434AFA',
-    },
-    cardName: {
-        fontSize: 18,
-        fontWeight: '700',
-        color: '#111827',
-    },
-    cardRole: {
-        fontSize: 14,
-        color: '#6B7280',
-        marginTop: 2,
-    },
-    cardBody: {
-        gap: 12,
-    },
-    row: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 12,
-    },
-    rowText: {
-        fontSize: 15,
-        color: '#374151',
-        flex: 1,
-    },
-    // Form Styles
-    formContainer: {
-        padding: 20,
-        paddingBottom: 40,
-    },
-    sectionTitle: {
-        fontSize: 18,
-        fontWeight: 'bold',
-        color: '#111827',
-        marginTop: 10,
-        marginBottom: 15,
-        paddingBottom: 8,
-        borderBottomWidth: 1,
-        borderBottomColor: '#E5E7EB',
-    },
-    inputGroup: {
-        marginBottom: 15,
-    },
-    rowInputs: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-    },
-    label: {
-        fontSize: 14,
-        fontWeight: '600',
-        color: '#374151',
-        marginBottom: 6,
-    },
-    input: {
-        backgroundColor: '#F9FAFB',
-        borderWidth: 1,
-        borderColor: '#D1D5DB',
-        borderRadius: 8,
-        paddingHorizontal: 12,
-        paddingVertical: 10,
-        fontSize: 16,
-        color: '#111827',
-    },
-    saveButton: {
-        backgroundColor: '#434AFA',
-        paddingVertical: 14,
-        borderRadius: 10,
-        alignItems: 'center',
-        marginTop: 20,
-        marginBottom: 10,
-    },
-    saveButtonText: {
-        color: '#fff',
-        fontSize: 16,
-        fontWeight: 'bold',
-    },
-    cancelButton: {
-        paddingVertical: 14,
-        borderRadius: 10,
-        alignItems: 'center',
-        backgroundColor: '#F3F4F6',
-    },
-    cancelButtonText: {
-        color: '#4B5563',
-        fontSize: 16,
-        fontWeight: '600',
-    },
-    // Tab Styles
-    tabContainer: {
-        flexDirection: 'row',
-        backgroundColor: '#fff',
-        paddingHorizontal: 16,
-        borderBottomWidth: 1,
-        borderBottomColor: '#E5E7EB',
-        marginBottom: 10,
-    },
-    tabButton: {
-        flex: 1,
-        paddingVertical: 16,
-        alignItems: 'center',
-        borderBottomWidth: 2,
-        borderBottomColor: 'transparent',
-    },
-    activeTab: {
-        borderBottomColor: '#434AFA',
-        backgroundColor: 'transparent',
-        elevation: 0,
-        shadowOpacity: 0,
-    },
-    tabText: {
-        fontSize: 15,
-        fontWeight: '600',
-        color: '#6B7280',
-    },
-    activeTabText: {
-        color: '#434AFA',
-    },
-    // List Styles
-    listContainer: {
-        flex: 1,
-        paddingHorizontal: 20,
-        marginTop: 20
-    },
-    cardItem: {
-        backgroundColor: '#fff',
-        padding: 16,
-        marginBottom: 12,
-        borderRadius: 12,
-        borderWidth: 1,
-        borderColor: '#E5E7EB',
-        flexDirection: 'row',
-        alignItems: 'center',
-        elevation: 1,
-    },
-    cardItemContent: {
-        flex: 1,
-    },
-    cardItemName: {
-        fontSize: 16,
-        fontWeight: 'bold',
-        color: '#111827',
-    },
-    cardItemSub: {
-        fontSize: 14,
-        color: '#6B7280',
-        marginBottom: 6,
-    },
-    cardItemRow: {
-        marginTop: 4,
-        gap: 6
-    },
-    iconRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 6,
-    },
-    cardItemDetail: {
-        fontSize: 13,
-        color: '#4B5563',
-    },
-    cardActions: {
-        flexDirection: 'row',
-        gap: 10,
-        paddingLeft: 10,
-    },
-    actionButton: {
-        padding: 8,
-    },
-    emptyText: {
-        textAlign: 'center',
-        marginTop: 40,
-        fontSize: 16,
-        color: '#9CA3AF',
-    }
-});
 
 export default Scanner;

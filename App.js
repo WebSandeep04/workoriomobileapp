@@ -1,3 +1,4 @@
+import './global.css';
 import React, { useEffect } from 'react';
 import Toast from 'react-native-toast-message';
 import { Provider } from 'react-redux';

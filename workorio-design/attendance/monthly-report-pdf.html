@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Monthly Attendance Report</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            font-size: 9px;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .header h2 {
+            margin: 0;
+            padding: 0;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 3px;
+            text-align: center;
+        }
+        th {
+            background-color: #f4f5f7;
+            font-weight: bold;
+        }
+        .user-col {
+            text-align: left;
+            white-space: nowrap;
+        }
+        .sunday {
+            background-color: #fff0f0;
+            color: red;
+        }
+        .holiday {
+            background-color: #e0f7fa;
+        }
+        .text-success { color: #10b981; }
+        .text-warning { color: #f59e0b; }
+        .text-danger { color: #ef4444; }
+        .text-info { color: #0ea5e9; }
+        .text-secondary { color: #64748b; }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h2>Monthly Attendance Report</h2>
+    <p>Period: </p>
+</div>
+
+<table>
+    <thead>
+        <tr>
+            <th class="user-col" rowspan="2">User</th>
+            
+                
+                <th class="date-col "></th>
+            
+            <th colspan="14">Summary</th>
+        </tr>
+        <tr>
+            
+                
+                <th class="date-col " style="font-size: 8px;"></th>
+            
+            <th class="summary-col">WD</th>
+            <th class="summary-col">TP</th>
+            <th class="summary-col">FD</th>
+            <th class="summary-col">HD</th>
+            <th class="summary-col">SL</th>
+            <th class="summary-col">SW</th>
+            <th class="summary-col">HW</th>
+            <th class="summary-col">L</th>
+            <th class="summary-col">UL</th>
+            <th class="summary-col">A</th>
+            <th class="summary-col">&lt;Shift</th>
+            <th class="summary-col">&gt;Shift</th>
+            <th class="summary-col">Late</th>
+            <th class="summary-col" title="Late Minutes">LM</th>
+        </tr>
+    </thead>
+    <tbody>
+        
+            
+                
+                <tr>
+                    <td class="user-col"><strong></strong></td>
+                    
+                    
+                        
+                            
+                            <td class="date-col  ">
+                                <strong></strong>
+                            </td>
+                        
+                    
+                    
+                    <td></td>
+                    <td class="text-success"><strong></strong></td>
+                    <td class="text-success"></td>
+                    <td class="text-warning"></td>
+                    <td class="text-primary"></td>
+                    <td class="text-info"></td>
+                    <td class="text-info"></td>
+                    <td class="text-secondary"></td>
+                    <td class="text-danger"></td>
+                    <td class="text-danger"></td>
+                    <td></td>
+                    <td></td>
+                    <td class="text-danger"></td>
+                    <td class="text-danger"></td>
+                </tr>
+            
+        
+            <tr>
+                <td colspan="100%">No data found for this month.</td>
+            </tr>
+        
+    </tbody>
+</table>
+
+</body>
+</html>

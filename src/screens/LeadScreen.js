@@ -38,7 +38,7 @@ const LeadScreen = ({ route }) => {
     const [modalVisible, setModalVisible] = useState(false);
     const [prospectModalVisible, setProspectModalVisible] = useState(false);
     const [assignModalVisible, setAssignModalVisible] = useState(false);
-    const [viewMode, setViewMode] = useState('card'); // 'card' or 'table'
+    const [viewMode, setViewMode] = useState(route?.params?.viewMode || 'card'); // 'card' or 'table'
     const [filterModalVisible, setFilterModalVisible] = useState(false);
     const [filters, setFilters] = useState({});
 
@@ -49,16 +49,18 @@ const LeadScreen = ({ route }) => {
 
     const [selectedLead, setSelectedLead] = useState(null);
 
-    // Initial Fetch
+    // Initial Fetch & Route Param Sync (re-runs on every card click via ts)
     useEffect(() => {
         const initialFilterType = route?.params?.filterType || null;
-        if (initialFilterType) {
-            setActiveFilterType(initialFilterType);
+        if (route?.params?.viewMode) {
+            setViewMode(route.params.viewMode);
         }
+        setActiveFilterType(initialFilterType);
+        setActiveStatusId(null);
         loadLeads(1, false, null, initialFilterType, null);
         fetchDashboardStats();
         dispatch(fetchFilterOptions());
-    }, [dispatch, route?.params?.filterType, route.name]);
+    }, [dispatch, route?.params?.filterType, route?.params?.ts, route?.params?.viewMode, route.name]);
 
     const fetchDashboardStats = async () => {
         try {
@@ -85,10 +87,10 @@ const LeadScreen = ({ route }) => {
         }
     };
 
-    const loadLeads = (page, refresh = false, newFilters = null, filterType = null, statusId = null) => {
+    const loadLeads = (page, refresh = false, newFilters = null, filterType = undefined, statusId = undefined) => {
         const activeFilters = newFilters || filters;
-        const currentFilterType = filterType !== null ? filterType : activeFilterType;
-        const currentStatusId = statusId !== null ? statusId : activeStatusId;
+        const currentFilterType = filterType !== undefined ? filterType : activeFilterType;
+        const currentStatusId = statusId !== undefined ? statusId : activeStatusId;
 
         const queryParams = {
             page,
@@ -156,79 +158,143 @@ const LeadScreen = ({ route }) => {
 
     // Helper to render Status Badge (reused)
     const renderStatusBadge = (status, mini = false) => {
-        const color = '#434AFA';
-        const backgroundColor = '#EEF2FF';
+        const statusName = status?.status_name || 'Unknown';
         return (
-            <View style={[styles.badge, { backgroundColor }, mini && { paddingHorizontal: 6, paddingVertical: 2 }]}>
-                <Text style={[styles.badgeText, { color }, mini && { fontSize: 10 }]}>{status?.status_name || 'Unknown'}</Text>
+            <View
+                className={`flex-row items-center gap-1.5 rounded-full bg-indigo-50 border border-indigo-100 ${
+                    mini ? 'px-2 py-0.5' : 'px-3 py-1'
+                }`}
+            >
+                <View className="w-1.5 h-1.5 rounded-full bg-[#434AFA]" />
+                <Text
+                    className={`font-semibold text-[#434AFA] ${mini ? 'text-[10px]' : 'text-[11.5px]'}`}
+                    numberOfLines={1}
+                >
+                    {statusName}
+                </Text>
             </View>
         );
     };
 
+    const getLeadInitials = (name) => {
+        if (!name) return 'L';
+        const parts = name.trim().split(/\s+/);
+        if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+        return name.substring(0, 2).toUpperCase();
+    };
+
     const navigation = useNavigation(); // Hook for navigation
 
-    // ... existing hooks
+    const renderCardItem = ({ item }) => {
+        const followUpDate = item.next_follow_up_date
+            ? item.next_follow_up_date.split('T')[0].split(' ')[0]
+            : 'Not set';
 
-    const renderCardItem = ({ item }) => (
-        <TouchableOpacity
-            activeOpacity={0.9}
-            style={styles.card}
-            onPress={() => navigation.navigate('LeadRemark', { leadId: item.id, isAllData, isAssignedLeads, isTeamLeads })}
-        >
-            <View style={styles.cardHeader}>
-                <Text style={styles.leadName}>{item.leads_name || 'No Name'}</Text>
-                {renderStatusBadge(item.status)}
-            </View>
-
-            <View style={styles.cardBody}>
-                {/* ... fields ... */}
-                <View style={styles.row}>
-                    <Ionicons name="person-outline" size={16} color="#666" style={styles.icon} />
-                    <Text style={styles.infoText}>{item.contact_person || 'N/A'}</Text>
-                </View>
-                <View style={styles.row}>
-                    <Ionicons name="call-outline" size={16} color="#666" style={styles.icon} />
-                    <Text style={styles.infoText}>{item.contact_number || 'N/A'}</Text>
-                </View>
-                <View style={styles.row}>
-                    <Ionicons name="mail-outline" size={16} color="#666" style={styles.icon} />
-                    <Text style={styles.infoText}>{item.email || 'N/A'}</Text>
-                </View>
-                <View style={styles.row}>
-                    <Ionicons name="calendar-outline" size={16} color="#666" style={styles.icon} />
-                    <Text style={styles.infoText}>Next Follow Up: {item.next_follow_up_date ? item.next_follow_up_date.split('T')[0].split(' ')[0] : 'N/A'}</Text>
-                </View>
-                {isAllData && item.user && (
-                    <View style={styles.row}>
-                        <Ionicons name="person-circle-outline" size={16} color="#666" style={styles.icon} />
-                        <Text style={styles.infoText}>Sales Person: {item.user.name}</Text>
+        return (
+            <TouchableOpacity
+                activeOpacity={0.88}
+                className="bg-white rounded-3xl p-4 mb-3.5 border border-slate-200/80 shadow-sm"
+                onPress={() => navigation.navigate('LeadRemark', { leadId: item.id, isAllData, isAssignedLeads, isTeamLeads })}
+            >
+                {/* Top Header: Initials Avatar + Name + Status Pill */}
+                <View className="flex-row items-start justify-between gap-2.5 mb-3">
+                    <View className="flex-row items-center gap-3 flex-1">
+                        <View className="w-11 h-11 rounded-2xl bg-indigo-50 border border-indigo-100 items-center justify-center">
+                            <Text className="text-sm font-bold text-[#434AFA]">
+                                {getLeadInitials(item.leads_name)}
+                            </Text>
+                        </View>
+                        <View className="flex-1">
+                            <Text className="text-[16px] font-bold text-slate-900" numberOfLines={1}>
+                                {item.leads_name || 'No Name'}
+                            </Text>
+                            <View className="flex-row items-center gap-1 mt-0.5">
+                                <Ionicons name="person-outline" size={12} color="#64748B" />
+                                <Text className="text-xs font-medium text-slate-500" numberOfLines={1}>
+                                    {item.contact_person || 'No contact person'}
+                                </Text>
+                            </View>
+                        </View>
                     </View>
-                )}
+                    {renderStatusBadge(item.status)}
+                </View>
 
+                {/* Quick Highlight Chips: Phone & Follow-up */}
+                <View className="flex-row flex-wrap gap-2 mb-2.5">
+                    <View className="flex-row items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-50/80 border border-emerald-100">
+                        <Ionicons name="call" size={13} color="#059669" />
+                        <Text className="text-xs font-semibold text-emerald-800">
+                            {item.contact_number || 'N/A'}
+                        </Text>
+                    </View>
+
+                    <View className="flex-row items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-amber-50/80 border border-amber-100">
+                        <Ionicons name="calendar" size={13} color="#D97706" />
+                        <Text className="text-xs font-semibold text-amber-800">
+                            {followUpDate}
+                        </Text>
+                    </View>
+                </View>
+
+                {/* Secondary Details: Email & Sales Person */}
+                <View className="gap-1.5">
+                    {!!item.email && (
+                        <View className="flex-row items-center gap-2">
+                            <Ionicons name="mail-outline" size={14} color="#94A3B8" />
+                            <Text className="text-xs text-slate-600 flex-1" numberOfLines={1}>
+                                {item.email}
+                            </Text>
+                        </View>
+                    )}
+                    {isAllData && item.user && (
+                        <View className="flex-row items-center gap-2">
+                            <Ionicons name="briefcase-outline" size={14} color="#94A3B8" />
+                            <Text className="text-xs text-slate-600 flex-1" numberOfLines={1}>
+                                Owner: <Text className="font-semibold text-slate-800">{item.user.name}</Text>
+                            </Text>
+                        </View>
+                    )}
+                </View>
+
+                {/* Latest Remark Box */}
                 {item.latest_remark && (
-                    <View style={styles.remarkContainer}>
-                        <Text style={styles.remarkLabel}>Latest Remark:</Text>
-                        <Text style={styles.remarkText}>{item.latest_remark.remark}</Text>
+                    <View className="mt-3 p-3 rounded-2xl bg-slate-50 border border-slate-100">
+                        <View className="flex-row items-center gap-1.5 mb-1">
+                            <Ionicons name="chatbubble-ellipses-outline" size={13} color="#434AFA" />
+                            <Text className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                                Latest Remark
+                            </Text>
+                        </View>
+                        <Text className="text-[12.5px] text-slate-700 leading-4" numberOfLines={2}>
+                            {item.latest_remark.remark}
+                        </Text>
                     </View>
                 )}
-            </View>
 
-            {!isAllData && !isAssignedLeads && (
-                <View style={styles.cardFooter}>
-                    <TouchableOpacity
-                        style={styles.assignButton}
-                        onPress={(e) => {
-                            setSelectedLead(item);
-                            setAssignModalVisible(true);
-                        }}
-                    >
-                        <Ionicons name="person-add-outline" size={16} color="#434AFA" />
-                        <Text style={styles.assignButtonText}>Assign</Text>
-                    </TouchableOpacity>
+                {/* Card Footer */}
+                <View className="flex-row items-center justify-between mt-3 pt-3 border-t border-slate-100">
+                    <View className="flex-row items-center gap-1">
+                        <Text className="text-xs font-semibold text-slate-400">View remarks</Text>
+                        <Ionicons name="chevron-forward" size={13} color="#94A3B8" />
+                    </View>
+
+                    {!isAllData && !isAssignedLeads && (
+                        <TouchableOpacity
+                            className="flex-row items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-indigo-50 border border-indigo-100"
+                            activeOpacity={0.8}
+                            onPress={() => {
+                                setSelectedLead(item);
+                                setAssignModalVisible(true);
+                            }}
+                        >
+                            <Ionicons name="person-add-outline" size={14} color="#434AFA" />
+                            <Text className="text-xs font-bold text-[#434AFA]">Assign</Text>
+                        </TouchableOpacity>
+                    )}
                 </View>
-            )}
-        </TouchableOpacity>
-    );
+            </TouchableOpacity>
+        );
+    };
 
     const renderTableItem = ({ item }) => (
         <TouchableOpacity
@@ -246,11 +312,9 @@ const LeadScreen = ({ route }) => {
             </Text>
 
             {/* 3. Remark */}
-            <View style={[styles.tableCell, { width: 200 }]}>
-                <Text style={{ color: '#434AFA', textDecorationLine: 'underline' }} numberOfLines={1}>
-                    {item.latest_remark?.remark || '-'}
-                </Text>
-            </View>
+            <Text style={[styles.tableCell, { width: 200 }]} numberOfLines={1}>
+                {item.latest_remark?.remark || '-'}
+            </Text>
 
             {/* 4. Next Follow */}
             <Text style={[styles.tableCell, { width: 120 }]} numberOfLines={1}>
@@ -258,7 +322,7 @@ const LeadScreen = ({ route }) => {
             </Text>
 
             {/* 5. Lead */}
-            <Text style={[styles.tableCell, { width: 150, color: '#434AFA', fontWeight: '500' }]} numberOfLines={1}>
+            <Text style={[styles.tableCell, { width: 150, fontWeight: '500' }]} numberOfLines={1}>
                 {item.leads_name || '-'}
             </Text>
 
@@ -336,61 +400,92 @@ const LeadScreen = ({ route }) => {
         if (!summaryStats) return null;
 
         const cards = [
-            { label: "Today's Follow Ups", key: 'today_followups', count: summaryStats.today_followups, color: '#434AFA', icon: 'calendar' },
-            { label: "Under Process", key: 'under_process', count: summaryStats.under_process, color: '#F59E0B', icon: 'time' },
-            { label: "Completed", key: 'today_completed', count: summaryStats.today_completed, color: '#10B981', icon: 'checkmark-circle' },
-            { label: "Pending", key: 'today_pending', count: summaryStats.today_pending, color: '#EF4444', icon: 'alert-circle' },
-            { label: "New Leads", key: 'today_new', count: summaryStats.today_new, color: '#3B82F6', icon: 'star' },
+            { label: "Today's Follow Ups", key: 'today_followups', count: summaryStats.today_followups, color: '#434AFA', bg: '#EEF2FF', icon: 'calendar' },
+            { label: 'Under Process', key: 'under_process', count: summaryStats.under_process, color: '#F59E0B', bg: '#FFFBEB', icon: 'pulse' },
+            { label: 'Completed', key: 'today_completed', count: summaryStats.today_completed, color: '#10B981', bg: '#ECFDF5', icon: 'checkmark-done-circle' },
+            { label: 'Pending', key: 'today_pending', count: summaryStats.today_pending, color: '#EF4444', bg: '#FEF2F2', icon: 'hourglass' },
+            { label: 'New Leads', key: 'today_new', count: summaryStats.today_new, color: '#8B5CF6', bg: '#F5F3FF', icon: 'sparkles' },
         ];
 
         return (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.statsScroll} contentContainerStyle={{ paddingHorizontal: 16 }}>
-                {cards.map((card) => (
-                    <TouchableOpacity
-                        key={card.key}
-                        style={[
-                            styles.statsCard,
-                            activeFilterType === card.key && { borderColor: card.color, borderWidth: 2 }
-                        ]}
-                        onPress={() => handleDashboardFilter(card.key)}
-                    >
-                        <View style={[styles.statsIcon, { backgroundColor: card.color + '20' }]}>
-                            <Ionicons name={card.icon} size={20} color={card.color} />
-                        </View>
-                        <View>
-                            <Text style={styles.statsCount}>{card.count || 0}</Text>
-                            <Text style={styles.statsLabel}>{card.label}</Text>
-                        </View>
-                    </TouchableOpacity>
-                ))}
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 10 }}>
+                {cards.map((card) => {
+                    const isSelected = activeFilterType === card.key;
+                    return (
+                        <TouchableOpacity
+                            key={card.key}
+                            style={[
+                                styles.statsCardModern,
+                                isSelected && { borderColor: card.color, borderWidth: 1.5 }
+                            ]}
+                            className="w-[144px] bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-sm justify-between"
+                            activeOpacity={0.85}
+                            onPress={() => handleDashboardFilter(card.key)}
+                        >
+                            <View className="flex-row items-center justify-between mb-2">
+                                <View style={[styles.statsIcon, { backgroundColor: card.bg }]}>
+                                    <Ionicons name={card.icon} size={18} color={card.color} />
+                                </View>
+                                {isSelected && (
+                                    <View style={[styles.selectedDot, { backgroundColor: card.color }]} />
+                                )}
+                            </View>
+                            <Text className="text-[22px] font-bold text-slate-900 tracking-tight">
+                                {card.count || 0}
+                            </Text>
+                            <Text className="text-[11.5px] font-semibold text-slate-500 mt-0.5" numberOfLines={1}>
+                                {card.label}
+                            </Text>
+                        </TouchableOpacity>
+                    );
+                })}
             </ScrollView>
         );
     };
 
     const renderStatusFilters = () => {
+        const isAllActive = !activeStatusId && !activeFilterType;
         return (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.statusScroll} contentContainerStyle={{ paddingHorizontal: 16 }}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
                 <TouchableOpacity
-                    style={[styles.statusPill, !activeStatusId && !activeFilterType && styles.activePill]}
+                    className={`px-4 py-2 rounded-full border ${
+                        isAllActive
+                            ? 'bg-[#434AFA] border-[#434AFA] shadow-sm'
+                            : 'bg-white border-slate-200'
+                    }`}
                     onPress={() => {
                         setActiveStatusId(null);
                         setActiveFilterType(null);
-                        loadLeads(1);
+                        loadLeads(1, false, null, null, null);
                     }}
                 >
-                    <Text style={[styles.statusPillText, !activeStatusId && !activeFilterType && styles.activePillText]}>All</Text>
+                    <Text className={`text-xs font-bold ${isAllActive ? 'text-white' : 'text-slate-600'}`}>
+                        All
+                    </Text>
                 </TouchableOpacity>
-                {statusCounts.map((status) => (
-                    <TouchableOpacity
-                        key={status.id}
-                        style={[styles.statusPill, activeStatusId === status.id && styles.activePill]}
-                        onPress={() => handleStatusFilter(status.id)}
-                    >
-                        <Text style={[styles.statusPillText, activeStatusId === status.id && styles.activePillText]}>
-                            {status.status_name} ({status.count})
-                        </Text>
-                    </TouchableOpacity>
-                ))}
+                {statusCounts.map((status) => {
+                    const isActive = activeStatusId === status.id;
+                    return (
+                        <TouchableOpacity
+                            key={status.id}
+                            className={`flex-row items-center gap-1.5 px-3.5 py-2 rounded-full border ${
+                                isActive
+                                    ? 'bg-[#434AFA] border-[#434AFA] shadow-sm'
+                                    : 'bg-white border-slate-200'
+                            }`}
+                            onPress={() => handleStatusFilter(status.id)}
+                        >
+                            <Text className={`text-xs font-semibold ${isActive ? 'text-white' : 'text-slate-700'}`}>
+                                {status.status_name}
+                            </Text>
+                            <View className={`px-1.5 py-0.5 rounded-full ${isActive ? 'bg-white/20' : 'bg-slate-100'}`}>
+                                <Text className={`text-[10.5px] font-bold ${isActive ? 'text-white' : 'text-slate-600'}`}>
+                                    {status.count}
+                                </Text>
+                            </View>
+                        </TouchableOpacity>
+                    );
+                })}
             </ScrollView>
         );
     };
@@ -491,48 +586,87 @@ const LeadScreen = ({ route }) => {
         }
     };
 
+    const hasActiveFilters = Object.keys(filters).length > 0;
+
+    const FILTER_TITLES = {
+        today_followups: "Today's Followups",
+        under_process: 'Under Process',
+        today_completed: 'Today Completed',
+        today_pending: 'Today Pending',
+        today_new: 'New Followups',
+    };
+    const baseTitle = isAllData
+        ? 'All Data'
+        : isAssignedLeads
+            ? 'Assigned Leads'
+            : isTeamLeads
+                ? 'Team Leads'
+                : isFollowup
+                    ? 'Follow Up'
+                    : 'Lead';
+    const headerTitle =
+        activeFilterType && FILTER_TITLES[activeFilterType]
+            ? (isAllData || isTeamLeads
+                ? `${baseTitle} • ${FILTER_TITLES[activeFilterType]}`
+                : FILTER_TITLES[activeFilterType])
+            : baseTitle;
+
     return (
-        <View style={styles.container}>
-            <Header title={isAllData ? "All Data" : (isAssignedLeads ? "Assigned Leads" : (isTeamLeads ? "Team Leads" : (isFollowup ? "Follow Up" : "Lead")))} />
-            {/* Search Bar & View Toggle */}
-            <View style={{ flexDirection: 'row', alignItems: 'center', margin: 16 }}>
-                <View style={[styles.searchContainer, { margin: 0, flex: 1 }]}>
-                    <Ionicons name="search" size={20} color="#999" />
+        <View className="flex-1 bg-white">
+            <Header title={headerTitle} />
+
+            {/* Modern Search Bar, View Switcher & Filter Dock */}
+            <View className="flex-row items-center gap-2.5 px-4 pt-3.5 pb-1">
+                <View className="flex-1 flex-row items-center h-12 bg-white rounded-2xl border border-slate-200/80 px-3.5 shadow-sm">
+                    <Ionicons name="search" size={18} color="#434AFA" />
                     <TextInput
-                        style={styles.searchInput}
-                        placeholder="Search leads..."
+                        className="flex-1 ml-2.5 text-[14px] text-slate-900 py-0"
+                        placeholder="Search leads, phone, company..."
+                        placeholderTextColor="#94A3B8"
                         value={searchQuery}
                         onChangeText={setSearchQuery}
                         onSubmitEditing={handleSearch}
                     />
+                    {searchQuery.length > 0 && (
+                        <TouchableOpacity onPress={() => setSearchQuery('')}>
+                            <Ionicons name="close-circle" size={17} color="#CBD5E1" />
+                        </TouchableOpacity>
+                    )}
                 </View>
 
                 {/* View Toggles */}
-                <View style={styles.toggleContainer}>
+                <View className="flex-row bg-white p-1 rounded-2xl border border-slate-200/80 shadow-sm">
                     <TouchableOpacity
-                        style={[styles.toggleButton, viewMode === 'card' && styles.activeToggle]}
+                        className={`w-10 h-10 rounded-xl items-center justify-center ${viewMode === 'card' ? 'bg-[#434AFA]' : ''}`}
                         onPress={() => setViewMode('card')}
                     >
-                        <Ionicons name="grid-outline" size={20} color={viewMode === 'card' ? '#fff' : '#666'} />
+                        <Ionicons name="grid-outline" size={18} color={viewMode === 'card' ? '#FFFFFF' : '#64748B'} />
                     </TouchableOpacity>
                     <TouchableOpacity
-                        style={[styles.toggleButton, viewMode === 'table' && styles.activeToggle]}
+                        className={`w-10 h-10 rounded-xl items-center justify-center ${viewMode === 'table' ? 'bg-[#434AFA]' : ''}`}
                         onPress={() => setViewMode('table')}
                     >
-                        <Ionicons name="list-outline" size={20} color={viewMode === 'table' ? '#fff' : '#666'} />
+                        <Ionicons name="list-outline" size={18} color={viewMode === 'table' ? '#FFFFFF' : '#64748B'} />
                     </TouchableOpacity>
                 </View>
 
                 {/* Filter Button */}
                 <TouchableOpacity
-                    style={[styles.toggleContainer, { padding: 8, backgroundColor: Object.keys(filters).length > 0 ? '#EEF2FF' : '#fff' }]}
+                    className={`w-12 h-12 rounded-2xl border items-center justify-center shadow-sm relative ${
+                        hasActiveFilters
+                            ? 'bg-indigo-50 border-indigo-200'
+                            : 'bg-white border-slate-200/80'
+                    }`}
                     onPress={() => setFilterModalVisible(true)}
                 >
-                    <Ionicons name="filter" size={20} color={Object.keys(filters).length > 0 ? '#434AFA' : '#666'} />
+                    <Ionicons name="options-outline" size={20} color={hasActiveFilters ? '#434AFA' : '#64748B'} />
+                    {hasActiveFilters && (
+                        <View className="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-[#434AFA]" />
+                    )}
                 </TouchableOpacity>
             </View>
 
-            {/* Action Buttons */}
+            {/* List / Table */}
             {renderList()}
 
             <AddLeadModal
@@ -558,11 +692,13 @@ const LeadScreen = ({ route }) => {
                 isAllData={isAllData}
             />
 
+            {/* Modern Floating Action Button */}
             <TouchableOpacity
-                style={styles.fab}
+                className="absolute right-5 bottom-6 w-14 h-14 rounded-2xl bg-[#434AFA] items-center justify-center shadow-lg"
+                activeOpacity={0.85}
                 onPress={() => setModalVisible(true)}
             >
-                <Ionicons name="add" size={30} color="#fff" />
+                <Ionicons name="add" size={28} color="#FFFFFF" />
             </TouchableOpacity>
         </View>
     );
@@ -725,9 +861,17 @@ const styles = StyleSheet.create({
     statsIcon: {
         width: 36,
         height: 36,
-        borderRadius: 18,
+        borderRadius: 10,
         justifyContent: 'center',
         alignItems: 'center',
+    },
+    statsCardModern: {
+        minHeight: 110,
+    },
+    selectedDot: {
+        width: 8,
+        height: 8,
+        borderRadius: 4,
     },
     statsCount: {
         fontSize: 18,

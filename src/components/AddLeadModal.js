@@ -1,8 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
     View,
     Text,
-    StyleSheet,
     Modal,
     TextInput,
     TouchableOpacity,
@@ -16,6 +15,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { addLead, fetchCities, resetCityOptions, clearLeadMessages } from '../store/slices/leadSlice';
 import { fetchProspects } from '../store/slices/prospectSlice';
 import Ionicons from 'react-native-vector-icons/Ionicons';
+import FormPickerModal from './FormPickerModal';
 
 const AddLeadModal = ({ visible, onClose, onAddProspect }) => {
     const dispatch = useDispatch();
@@ -44,18 +44,11 @@ const AddLeadModal = ({ visible, onClose, onAddProspect }) => {
     const [prospectSearch, setProspectSearch] = useState('');
     const [showProspectDropdown, setShowProspectDropdown] = useState(false);
 
-    // Dropdown visibility states
-    const [activeDropdown, setActiveDropdown] = useState(null); // 'status', 'state', 'city', etc.
+    // Dropdown picker state (uses FormPickerModal for reliable mobile touch/scroll)
+    const [pickerConfig, setPickerConfig] = useState(null);
+    const [pickerSearch, setPickerSearch] = useState('');
 
-    useEffect(() => {
-        if (successMessage) {
-            resetForm();
-            dispatch(clearLeadMessages()); // Clear message to prevent loop
-            onClose();
-        }
-    }, [successMessage, onClose, dispatch]);
-
-    const resetForm = () => {
+    const resetForm = useCallback(() => {
         setFormData({
             leads_name: '',
             contact_person: '',
@@ -74,14 +67,23 @@ const AddLeadModal = ({ visible, onClose, onAddProspect }) => {
         });
         setProspectSearch('');
         dispatch(resetCityOptions());
-        setActiveDropdown(null);
-    };
+        setPickerConfig(null);
+        setPickerSearch('');
+    }, [dispatch]);
+
+    useEffect(() => {
+        if (successMessage) {
+            resetForm();
+            dispatch(clearLeadMessages()); // Clear message to prevent loop
+            onClose();
+        }
+    }, [successMessage, onClose, dispatch, resetForm]);
 
     // Fetch cities when state changes
     const handleStateChange = (id) => {
         setFormData(prev => ({ ...prev, state_id: id, city_id: null }));
         dispatch(fetchCities(id));
-        setActiveDropdown(null);
+        setPickerConfig(null);
     };
 
     const handleChange = (name, value) => {
@@ -136,300 +138,256 @@ const AddLeadModal = ({ visible, onClose, onAddProspect }) => {
         dispatch(addLead(formData));
     };
 
-    const toggleDropdown = (name) => {
-        setActiveDropdown(activeDropdown === name ? null : name);
+    const getOptionLabel = (opt, labelKey = 'name') => {
+        if (!opt) return 'Unknown';
+        return opt[labelKey] || opt.name || opt.status_name || opt.state_name || opt.city_name || opt.business_name || opt.source_name || opt.product_name || 'Unknown';
+    };
+
+    const openPicker = (label, valueKey, options, labelKey = 'name', onSelect) => {
+        setPickerSearch('');
+        setPickerConfig({
+            title: label.replace(' *', ''),
+            valueKey,
+            options: Array.isArray(options) ? options : [],
+            labelKey,
+            onSelect,
+        });
     };
 
     const renderInlineDropdown = (label, valueKey, options, labelKey = 'name', onSelect, placeholder = 'Select') => {
         const selectedOption = options && Array.isArray(options) ? options.find(opt => String(opt.id) === String(formData[valueKey])) : null;
-        const displayText = selectedOption
-            ? (selectedOption[labelKey] || selectedOption.name || selectedOption.status_name || selectedOption.state_name || selectedOption.city_name || selectedOption.business_name || selectedOption.source_name || selectedOption.product_name || "Selected")
-            : placeholder;
-        const isOpen = activeDropdown === valueKey;
+        const displayText = selectedOption ? getOptionLabel(selectedOption, labelKey) : placeholder;
 
         return (
-            <View style={{ marginBottom: 12, zIndex: isOpen ? 1000 : 1 }}>
-                <Text style={styles.formLabel}>{label}</Text>
+            <View className="mb-3.5">
+                <Text className="text-xs font-semibold text-slate-700 mb-1.5">{label}</Text>
                 <TouchableOpacity
-                    style={[styles.formInput, { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }]}
-                    onPress={() => toggleDropdown(valueKey)}
+                    className="h-11 bg-slate-50 border border-slate-200 rounded-xl px-3 flex-row justify-between items-center"
+                    activeOpacity={0.75}
+                    onPress={() => openPicker(label, valueKey, options, labelKey, onSelect)}
                 >
-                    <Text style={{ color: formData[valueKey] ? '#000' : '#999' }}>{displayText}</Text>
-                    <Ionicons name={isOpen ? "chevron-up" : "chevron-down"} size={20} color="#999" />
+                    <Text className={`text-[13.5px] flex-1 mr-2 ${formData[valueKey] ? 'text-slate-900 font-medium' : 'text-slate-400'}`} numberOfLines={1}>
+                        {displayText}
+                    </Text>
+                    <Ionicons name="chevron-down" size={18} color="#94A3B8" />
                 </TouchableOpacity>
-
-                {isOpen && (
-                    <ScrollView
-                        style={styles.dropdownList}
-                        nestedScrollEnabled={true}
-                        keyboardShouldPersistTaps="handled"
-                    >
-                        {options && options.length > 0 ? options.map(opt => {
-                            const optLabel = opt[labelKey] || opt.name || opt.status_name || opt.state_name || opt.city_name || opt.business_name || opt.source_name || opt.product_name || "Unknown";
-                            return (
-                                <TouchableOpacity
-                                    key={opt.id}
-                                    style={styles.dropdownItem}
-                                    onPress={() => {
-                                        onSelect ? onSelect(opt.id) : handleChange(valueKey, opt.id);
-                                        if (!onSelect) setActiveDropdown(null);
-                                    }}
-                                >
-                                    <Text style={styles.dropdownItemText}>{optLabel}</Text>
-                                </TouchableOpacity>
-                            );
-                        }) : (
-                            <View style={styles.dropdownItem}>
-                                <Text style={styles.dropdownItemText}>No options available</Text>
-                            </View>
-                        )}
-                    </ScrollView>
-                )}
             </View>
         );
     };
 
     return (
         <Modal visible={visible} animationType="slide" transparent={true} onRequestClose={onClose}>
-            <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-                <View style={styles.ovlWrapper}>
-                    <View style={[styles.ovlSheet, { height: '90%', maxHeight: '90%' }]}>
-                        <View style={[styles.popupHeader, { backgroundColor: '#6366F1', margin: 0, borderTopLeftRadius: 16, borderTopRightRadius: 16, padding: 16 }]}>
-                            <Text style={[styles.popupTitle, { color: '#FFF' }]}>Add New Lead</Text>
-                            <TouchableOpacity onPress={onClose}>
-                                <Ionicons name="close" size={24} color="#FFF" />
+            <KeyboardAvoidingView
+                className="flex-1"
+                behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+            >
+                <View className="flex-1 bg-slate-900/50 justify-end">
+                    <View className="bg-white rounded-t-3xl max-h-[92%] h-[90%] overflow-hidden">
+                        {/* Header */}
+                        <View className="bg-[#434AFA] px-5 py-4 flex-row justify-between items-center">
+                            <View>
+                                <Text className="text-base font-bold text-white">Add New Lead</Text>
+                                <Text className="text-xs text-indigo-100">Fill in prospect and follow-up details</Text>
+                            </View>
+                            <TouchableOpacity
+                                className="w-8 h-8 rounded-full bg-white/20 items-center justify-center"
+                                onPress={onClose}
+                            >
+                                <Ionicons name="close" size={20} color="#FFF" />
                             </TouchableOpacity>
                         </View>
 
-                        <ScrollView style={{ flex: 1, padding: 16 }} keyboardShouldPersistTaps="handled">
-
+                        <ScrollView
+                            className="flex-1 px-4 pt-4"
+                            contentContainerClassName="pb-7"
+                            keyboardShouldPersistTaps="handled"
+                            showsVerticalScrollIndicator={false}
+                        >
                             {/* Prospect Search */}
-                            <View style={[styles.inputGroupBlock, { zIndex: 2000 }]}>
-                                <Text style={styles.formLabel}>Select Prospect <Text style={{ color: '#EF4444' }}>*</Text></Text>
-                                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                                    <View style={{ flex: 1 }}>
-                                        <TextInput
-                                            style={styles.formInput}
-                                            placeholder="Search Company Name..."
-                                            value={prospectSearch}
-                                            onChangeText={handleProspectSearch}
-                                        />
-
-                                        {showProspectDropdown && (
-                                            <View style={styles.searchDropdown}>
-                                                {prospectLoading ? (
-                                                    <ActivityIndicator size="small" color="#6366F1" style={{ padding: 10 }} />
-                                                ) : (
-                                                    <ScrollView nestedScrollEnabled={true} keyboardShouldPersistTaps="handled" style={{ maxHeight: 200 }}>
-                                                        {prospects.length > 0 ? (
-                                                            prospects.map((item) => (
-                                                                <TouchableOpacity
-                                                                    key={item.id}
-                                                                    style={styles.searchItem}
-                                                                    onPress={() => handleSelectProspect(item)}
-                                                                >
-                                                                    <Text style={styles.searchItemText}>{item.prospectus_name}</Text>
-                                                                    <Text style={styles.searchItemSubResponse}>{item.contact_person}</Text>
-                                                                </TouchableOpacity>
-                                                            ))
-                                                        ) : (
-                                                            <Text style={{ padding: 10, color: '#999' }}>No prospects found</Text>
-                                                        )}
-                                                    </ScrollView>
-                                                )}
-                                            </View>
-                                        )}
-                                    </View>
-
+                            <View className="mb-3.5">
+                                <Text className="text-xs font-semibold text-slate-700 mb-1.5">
+                                    Select Prospect <Text className="text-red-500">*</Text>
+                                </Text>
+                                <View className="flex-row items-center gap-2">
+                                    <TextInput
+                                        className="flex-1 h-11 bg-slate-50 border border-slate-200 rounded-xl px-3.5 text-[13.5px] text-slate-900"
+                                        placeholder="Search Company Name..."
+                                        placeholderTextColor="#94A3B8"
+                                        value={prospectSearch}
+                                        onChangeText={handleProspectSearch}
+                                    />
                                     <TouchableOpacity
-                                        style={styles.quickAddProspectBtn}
+                                        className="w-11 h-11 bg-[#434AFA] rounded-xl items-center justify-center"
                                         onPress={() => {
                                             if (onAddProspect) onAddProspect();
                                         }}
                                     >
-                                        <Ionicons name="add-circle-outline" size={22} color="#FFF" />
+                                        <Ionicons name="add" size={22} color="#FFF" />
                                     </TouchableOpacity>
                                 </View>
+
+                                {/* In-flow Search Dropdown (never clipped on Android) */}
+                                {showProspectDropdown && (
+                                    <View className="mt-2 bg-white border border-indigo-200 rounded-xl overflow-hidden shadow-sm">
+                                        {prospectLoading ? (
+                                            <View className="p-3">
+                                                <ActivityIndicator size="small" color="#434AFA" />
+                                            </View>
+                                        ) : (
+                                            <ScrollView nestedScrollEnabled={true} keyboardShouldPersistTaps="handled" className="max-h-[180px]">
+                                                {prospects.length > 0 ? (
+                                                    prospects.map((item) => (
+                                                        <TouchableOpacity
+                                                            key={item.id}
+                                                            className="p-3 border-b border-slate-100"
+                                                            onPress={() => handleSelectProspect(item)}
+                                                        >
+                                                            <Text className="text-[13.5px] font-bold text-slate-900">{item.prospectus_name}</Text>
+                                                            <Text className="text-xs text-slate-500 mt-0.5">{item.contact_person}</Text>
+                                                        </TouchableOpacity>
+                                                    ))
+                                                ) : (
+                                                    <Text className="p-3 text-xs text-slate-400">No prospects found</Text>
+                                                )}
+                                            </ScrollView>
+                                        )}
+                                    </View>
+                                )}
                             </View>
 
-                            <View style={styles.inputGroupBlock}>
-                                <Text style={styles.formLabel}>Lead Name (Auto-populated)</Text>
+                            <View className="mb-3.5">
+                                <Text className="text-xs font-semibold text-slate-700 mb-1.5">Lead Name (Auto-populated)</Text>
                                 <TextInput
-                                    style={styles.formInput}
+                                    className="h-11 bg-slate-50 border border-slate-200 rounded-xl px-3.5 text-[13.5px] text-slate-900"
                                     placeholder="e.g. Acme Corp"
+                                    placeholderTextColor="#94A3B8"
                                     value={formData.leads_name}
                                     onChangeText={(text) => handleChange('leads_name', text)}
                                 />
                             </View>
 
-                            <View style={styles.rowInputsGrid}>
-                                <View style={[styles.inputGroupBlock, { flex: 1 }]}>
-                                    <Text style={styles.formLabel}>Contact Person</Text>
-                                    <TextInput
-                                        style={styles.formInput}
-                                        placeholder="Contact Name"
-                                        value={formData.contact_person}
-                                        onChangeText={(text) => handleChange('contact_person', text)}
-                                    />
-                                </View>
-                                <View style={[styles.inputGroupBlock, { flex: 1 }]}>
-                                    <Text style={styles.formLabel}>Contact Number</Text>
-                                    <TextInput
-                                        style={styles.formInput}
-                                        placeholder="Phone number"
-                                        keyboardType="phone-pad"
-                                        value={formData.contact_number}
-                                        onChangeText={(text) => handleChange('contact_number', text)}
-                                    />
-                                </View>
-                            </View>
-
-                            <View style={styles.rowInputsGrid}>
-                                <View style={{ flex: 1, zIndex: 11 }}>
-                                    {renderInlineDropdown('Status *', 'status_id', filterOptions.statuses || [], 'status_name')}
-                                </View>
-                                <View style={[styles.inputGroupBlock, { flex: 1 }]}>
-                                    <Text style={styles.formLabel}>Follow-up Date <Text style={{ color: '#EF4444' }}>*</Text></Text>
-                                    <TextInput
-                                        style={styles.formInput}
-                                        placeholder="YYYY-MM-DD"
-                                        value={formData.next_follow_up_date}
-                                        onChangeText={(text) => handleChange('next_follow_up_date', text)}
-                                    />
-                                </View>
-                            </View>
-
-                            <View style={styles.inputGroupBlock}>
-                                <Text style={styles.formLabel}>Full Street Address</Text>
+                            <View className="mb-3.5">
+                                <Text className="text-xs font-semibold text-slate-700 mb-1.5">Contact Person</Text>
                                 <TextInput
-                                    style={styles.formInput}
+                                    className="h-11 bg-slate-50 border border-slate-200 rounded-xl px-3.5 text-[13.5px] text-slate-900"
+                                    placeholder="Contact Name"
+                                    placeholderTextColor="#94A3B8"
+                                    value={formData.contact_person}
+                                    onChangeText={(text) => handleChange('contact_person', text)}
+                                />
+                            </View>
+
+                            <View className="mb-3.5">
+                                <Text className="text-xs font-semibold text-slate-700 mb-1.5">Contact Number</Text>
+                                <TextInput
+                                    className="h-11 bg-slate-50 border border-slate-200 rounded-xl px-3.5 text-[13.5px] text-slate-900"
+                                    placeholder="Phone number"
+                                    placeholderTextColor="#94A3B8"
+                                    keyboardType="phone-pad"
+                                    value={formData.contact_number}
+                                    onChangeText={(text) => handleChange('contact_number', text)}
+                                />
+                            </View>
+
+                            {renderInlineDropdown('Status *', 'status_id', filterOptions.statuses || [], 'status_name')}
+
+                            <View className="mb-3.5">
+                                <Text className="text-xs font-semibold text-slate-700 mb-1.5">
+                                    Follow-up Date <Text className="text-red-500">*</Text>
+                                </Text>
+                                <TextInput
+                                    className="h-11 bg-slate-50 border border-slate-200 rounded-xl px-3.5 text-[13.5px] text-slate-900"
+                                    placeholder="YYYY-MM-DD"
+                                    placeholderTextColor="#94A3B8"
+                                    value={formData.next_follow_up_date}
+                                    onChangeText={(text) => handleChange('next_follow_up_date', text)}
+                                />
+                            </View>
+
+                            <View className="mb-3.5">
+                                <Text className="text-xs font-semibold text-slate-700 mb-1.5">Full Street Address</Text>
+                                <TextInput
+                                    className="h-11 bg-slate-50 border border-slate-200 rounded-xl px-3.5 text-[13.5px] text-slate-900"
                                     placeholder="Physical Location"
+                                    placeholderTextColor="#94A3B8"
                                     value={formData.address}
                                     onChangeText={(text) => handleChange('address', text)}
                                 />
                             </View>
 
-                            <View style={styles.rowInputsGrid}>
-                                <View style={{ flex: 1, zIndex: 10 }}>
-                                    {renderInlineDropdown('State', 'state_id', filterOptions.states || [], 'name', handleStateChange)}
-                                </View>
-                                <View style={{ flex: 1, zIndex: 9 }}>
-                                    {renderInlineDropdown('City', 'city_id', cityOptions || [], 'name', null, formData.state_id ? 'Select City' : 'Select State First')}
-                                </View>
-                            </View>
+                            {renderInlineDropdown('State', 'state_id', filterOptions.states || [], 'name', handleStateChange)}
+                            {renderInlineDropdown('City', 'city_id', cityOptions || [], 'name', null, formData.state_id ? 'Select City' : 'Select State First')}
 
-                            <View style={styles.rowInputsGrid}>
-                                <View style={[styles.inputGroupBlock, { flex: 1 }]}>
-                                    <Text style={styles.formLabel}>Email ID</Text>
-                                    <TextInput
-                                        style={styles.formInput}
-                                        placeholder="client@company.com"
-                                        keyboardType="email-address"
-                                        value={formData.email}
-                                        onChangeText={(text) => handleChange('email', text)}
-                                    />
-                                </View>
-                                <View style={{ flex: 1, zIndex: 8 }}>
-                                    {renderInlineDropdown('Business Type', 'business_type_id', filterOptions.business_types || [], 'business_name')}
-                                </View>
-                            </View>
-
-                            <View style={styles.rowInputsGrid}>
-                                <View style={{ flex: 1, zIndex: 7 }}>
-                                    {renderInlineDropdown('Lead Source', 'lead_source_id', filterOptions.lead_sources || [], 'source_name')}
-                                </View>
-                                <View style={{ flex: 1, zIndex: 6 }}>
-                                    {renderInlineDropdown('Interested Product', 'products_id', filterOptions.products || [], 'product_name')}
-                                </View>
-                            </View>
-
-                            <View style={[styles.inputGroupBlock, { marginBottom: 32 }]}>
-                                <Text style={styles.formLabel}>Initialization Remarks <Text style={{ color: '#EF4444' }}>*</Text></Text>
+                            <View className="mb-3.5">
+                                <Text className="text-xs font-semibold text-slate-700 mb-1.5">Email ID</Text>
                                 <TextInput
-                                    style={[styles.formInput, { height: 60, textAlignVertical: 'top' }]}
+                                    className="h-11 bg-slate-50 border border-slate-200 rounded-xl px-3.5 text-[13.5px] text-slate-900"
+                                    placeholder="client@company.com"
+                                    placeholderTextColor="#94A3B8"
+                                    keyboardType="email-address"
+                                    value={formData.email}
+                                    onChangeText={(text) => handleChange('email', text)}
+                                />
+                            </View>
+
+                            {renderInlineDropdown('Business Type', 'business_type_id', filterOptions.business_types || [], 'business_name')}
+                            {renderInlineDropdown('Lead Source', 'lead_source_id', filterOptions.lead_sources || [], 'source_name')}
+                            {renderInlineDropdown('Interested Product', 'products_id', filterOptions.products || [], 'product_name')}
+
+                            <View className="mb-4">
+                                <Text className="text-xs font-semibold text-slate-700 mb-1.5">
+                                    Initialization Remarks <Text className="text-red-500">*</Text>
+                                </Text>
+                                <TextInput
+                                    className="min-h-[84px] bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-[13.5px] text-slate-900"
+                                    textAlignVertical="top"
                                     placeholder="Enter initial remarks..."
+                                    placeholderTextColor="#94A3B8"
                                     multiline={true}
                                     numberOfLines={3}
                                     value={formData.remark}
                                     onChangeText={(text) => handleChange('remark', text)}
                                 />
                             </View>
-
                         </ScrollView>
 
-                        <View style={styles.ovlFooter}>
-                            <TouchableOpacity 
-                                style={[styles.sheetBtn, styles.sheetBtnApply, actionLoading && { opacity: 0.7 }]} 
-                                onPress={handleSubmit} 
+                        {/* Footer CTA */}
+                        <View className="p-4 border-t border-slate-100 bg-white">
+                            <TouchableOpacity
+                                className={`h-12 rounded-xl bg-[#434AFA] items-center justify-center ${actionLoading ? 'opacity-70' : ''}`}
+                                onPress={handleSubmit}
                                 disabled={actionLoading}
                             >
                                 {actionLoading ? (
                                     <ActivityIndicator size="small" color="#FFF" />
                                 ) : (
-                                    <Text style={styles.sheetBtnApplyTxt}>Commit Lead</Text>
+                                    <Text className="text-sm font-bold text-white">Commit Lead</Text>
                                 )}
                             </TouchableOpacity>
                         </View>
                     </View>
                 </View>
             </KeyboardAvoidingView>
+
+            <FormPickerModal
+                visible={!!pickerConfig}
+                title={pickerConfig ? `Select ${pickerConfig.title}` : 'Select'}
+                data={pickerConfig?.options || []}
+                searchQuery={pickerSearch}
+                onSearchChange={setPickerSearch}
+                labelExtractor={(item) => getOptionLabel(item, pickerConfig?.labelKey)}
+                onClose={() => setPickerConfig(null)}
+                onSelect={(item) => {
+                    if (pickerConfig?.onSelect) {
+                        pickerConfig.onSelect(item.id);
+                    } else if (pickerConfig?.valueKey) {
+                        handleChange(pickerConfig.valueKey, item.id);
+                    }
+                    setPickerConfig(null);
+                }}
+            />
         </Modal>
     );
 };
-
-const styles = StyleSheet.create({
-    ovlWrapper: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end' },
-    ovlSheet: { backgroundColor: '#FFF', borderTopLeftRadius: 16, borderTopRightRadius: 16 },
-    popupHeader: { flexDirection: 'row', justifyContent: 'space-between', padding: 16, borderBottomWidth: 1, borderBottomColor: '#F1F5F9', alignItems: 'center' },
-    popupTitle: { fontSize: 15, fontWeight: '800', color: '#1E293B' },
-    
-    inputGroupBlock: { marginBottom: 12 },
-    rowInputsGrid: { flexDirection: 'row', gap: 10 },
-    formLabel: { fontSize: 11, fontWeight: '700', color: '#475569', marginBottom: 5 },
-    formInput: { height: 38, borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 6, paddingHorizontal: 10, color: '#1E293B', backgroundColor: '#FAFAFA', fontSize: 13 },
-    quickAddProspectBtn: { width: 38, height: 38, backgroundColor: '#0F172A', borderRadius: 6, justifyContent: 'center', alignItems: 'center', marginLeft: 10 },
-
-    searchDropdown: {
-        position: 'absolute',
-        top: 45, 
-        left: 0,
-        right: 0,
-        borderWidth: 1,
-        borderColor: '#6366F1',
-        borderRadius: 8,
-        backgroundColor: '#fff',
-        elevation: 10,
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.3,
-        shadowRadius: 5,
-        zIndex: 2000,
-    },
-    searchItem: { padding: 12, borderBottomWidth: 1, borderBottomColor: '#eee' },
-    searchItemText: { fontWeight: 'bold', color: '#333' },
-    searchItemSubResponse: { fontSize: 12, color: '#666' },
-
-    dropdownList: {
-        marginTop: 5,
-        borderWidth: 1,
-        borderColor: '#CBD5E1',
-        borderRadius: 8,
-        backgroundColor: '#FFF',
-        maxHeight: 200,
-        elevation: 5,
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.1,
-        shadowRadius: 4,
-        zIndex: 1000,
-    },
-    dropdownItem: { padding: 12, borderBottomWidth: 1, borderBottomColor: '#F1F5F9' },
-    dropdownItemText: { fontSize: 13, color: '#1E293B' },
-
-    ovlFooter: { flexDirection: 'row', padding: 16, borderTopWidth: 1, borderTopColor: '#F1F5F9', gap: 10, backgroundColor: '#FFF' },
-    sheetBtn: { flex: 1, height: 40, borderRadius: 6, justifyContent: 'center', alignItems: 'center' },
-    sheetBtnApply: { backgroundColor: '#6366F1' },
-    sheetBtnApplyTxt: { color: '#FFF', fontWeight: '700', fontSize: 12.5 },
-});
 
 export default AddLeadModal;

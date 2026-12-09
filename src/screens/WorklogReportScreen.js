@@ -11,9 +11,11 @@ import {
     TextInput, 
     Platform, 
     Dimensions,
-    Switch
+    Switch,
+    StatusBar
 } from 'react-native';
 import Header from '../components/Header';
+import { GlassBackground } from '../components/ui';
 import Toast from 'react-native-toast-message';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import api from '../api/client';
@@ -752,26 +754,64 @@ const WorklogReportScreen = () => {
     };
 
     return (
-        <View style={styles.primeContainer}>
-            <Header title="Timesheet Reports" />
+        <GlassBackground>
+            <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
+            <Header title="Timesheet Reports" subtitle="Effort & Project Utilization" />
 
-            {/* Master Top Tab Switch */}
-            <View style={styles.tabRow}>
-                <TouchableOpacity style={[styles.tabBtn, activeTab === 'timesheet' && styles.tabBtnActive]} onPress={() => setActiveTab('timesheet')}>
-                    <Ionicons name="albums" size={16} color={activeTab === 'timesheet' ? '#434AFA' : '#64748B'} />
-                    <Text style={[styles.tabBtnTxt, activeTab === 'timesheet' && styles.tabBtnTxtActive]}>General Analytics</Text>
-                </TouchableOpacity>
+            {/* Glass Segmented Tab Switcher */}
+            <View className="px-4 pt-3.5 pb-1">
+                <View className="flex-row bg-white p-1 rounded-2xl border border-slate-200/80">
+                    <TouchableOpacity
+                        className={`flex-1 py-2.5 rounded-xl flex-row items-center justify-center gap-1.5 ${
+                            activeTab === 'timesheet' ? 'bg-[#434AFA]' : 'bg-transparent'
+                        }`}
+                        onPress={() => setActiveTab('timesheet')}
+                    >
+                        <Ionicons
+                            name="albums-outline"
+                            size={15}
+                            color={activeTab === 'timesheet' ? '#FFFFFF' : '#52525B'}
+                        />
+                        <Text
+                            className={`text-[12.5px] font-bold ${
+                                activeTab === 'timesheet' ? 'text-white' : 'text-zinc-600'
+                            }`}
+                        >
+                            General Analytics
+                        </Text>
+                    </TouchableOpacity>
 
-                <TouchableOpacity style={[styles.tabBtn, activeTab === 'userwise' && styles.tabBtnActive]} onPress={() => setActiveTab('userwise')}>
-                    <Ionicons name="person-circle" size={16} color={activeTab === 'userwise' ? '#434AFA' : '#64748B'} />
-                    <Text style={[styles.tabBtnTxt, activeTab === 'userwise' && styles.tabBtnTxtActive]}>Employee Log</Text>
-                </TouchableOpacity>
+                    <TouchableOpacity
+                        className={`flex-1 py-2.5 rounded-xl flex-row items-center justify-center gap-1.5 ${
+                            activeTab === 'userwise' ? 'bg-[#434AFA]' : 'bg-transparent'
+                        }`}
+                        onPress={() => setActiveTab('userwise')}
+                    >
+                        <Ionicons
+                            name="person-circle-outline"
+                            size={15}
+                            color={activeTab === 'userwise' ? '#FFFFFF' : '#52525B'}
+                        />
+                        <Text
+                            className={`text-[12.5px] font-bold ${
+                                activeTab === 'userwise' ? 'text-white' : 'text-zinc-600'
+                            }`}
+                        >
+                            Employee Log
+                        </Text>
+                    </TouchableOpacity>
+                </View>
             </View>
 
             {metaLoading ? (
-                <View style={styles.centerHold}><ActivityIndicator color="#434AFA" /><Text style={styles.centerHoldTxt}>Caching directories...</Text></View>
+                <View className="flex-1 justify-center items-center">
+                    <ActivityIndicator color="#434AFA" />
+                    <Text className="mt-2.5 text-[13px] font-semibold text-zinc-500">
+                        Caching directories...
+                    </Text>
+                </View>
             ) : (
-                <ScrollView style={styles.bodyScroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+                <ScrollView className="flex-1 px-4 pt-3" keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
                     {renderFilterBox()}
                     {renderContentSection()}
                 </ScrollView>
@@ -782,7 +822,7 @@ const WorklogReportScreen = () => {
             {renderCustomerSelectorModal()}
             {renderProjectSelectorModal()}
             {renderCalendarGridModal()}
-        </View>
+        </GlassBackground>
     );
 };
 

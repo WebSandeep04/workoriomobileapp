@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import {
     View, Text, StyleSheet, FlatList, TouchableOpacity,
-    ActivityIndicator, ScrollView, RefreshControl, Modal, TextInput, Alert
+    ActivityIndicator, ScrollView, RefreshControl, Modal, TextInput, Alert, StatusBar
 } from 'react-native';
 import { useDispatch, useSelector } from 'react-redux';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import Header from '../components/Header';
+import { GlassBackground } from '../components/ui';
 import {
     fetchLeaveApprovals,
     approveLeave,
@@ -392,30 +393,51 @@ const LeaveApprovalsScreen = () => {
     };
 
     return (
-        <View style={styles.screenContainer}>
-            <Header title="Leave Approvals" />
+        <GlassBackground>
+            <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
+            <Header title="Leave Approvals" subtitle="Team Absence & Time-Off Queue" />
 
-            {/* Tab selectors bar */}
-            <View style={styles.tabContainer}>
-                {['pending', 'approved', 'rejected'].map(tab => (
-                    <TouchableOpacity
-                        key={tab}
-                        style={[styles.tabItem, activeTab === tab && styles.tabItemActive]}
-                        onPress={() => setActiveTab(tab)}
-                    >
-                        <Text style={[styles.tabText, activeTab === tab && styles.tabTextActive]}>
-                            {tab.charAt(0).toUpperCase() + tab.slice(1)}
-                        </Text>
-                    </TouchableOpacity>
-                ))}
+            {/* Segmented Glass Tabs */}
+            <View className="px-4 pt-3.5 pb-1">
+                <View className="flex-row bg-white p-1 rounded-2xl border border-slate-200/80">
+                    {[
+                        { key: 'pending', label: 'Pending', icon: 'hourglass-outline' },
+                        { key: 'approved', label: 'Approved', icon: 'checkmark-circle-outline' },
+                        { key: 'rejected', label: 'Rejected', icon: 'close-circle-outline' },
+                    ].map((tab) => {
+                        const isActive = activeTab === tab.key;
+                        return (
+                            <TouchableOpacity
+                                key={tab.key}
+                                className={`flex-1 py-2.5 rounded-xl flex-row items-center justify-center gap-1.5 ${
+                                    isActive ? 'bg-[#434AFA]' : 'bg-transparent'
+                                }`}
+                                onPress={() => setActiveTab(tab.key)}
+                            >
+                                <Ionicons
+                                    name={tab.icon}
+                                    size={14}
+                                    color={isActive ? '#FFFFFF' : '#52525B'}
+                                />
+                                <Text
+                                    className={`text-[12px] font-bold ${
+                                        isActive ? 'text-white' : 'text-zinc-600'
+                                    }`}
+                                >
+                                    {tab.label}
+                                </Text>
+                            </TouchableOpacity>
+                        );
+                    })}
+                </View>
             </View>
 
-            {/* Wide Search filters input */}
-            <View style={styles.utilityDockBar}>
-                <View style={styles.searchFormDock}>
-                    <Ionicons name="search" size={16} color="#94A3B8" style={{ marginRight: 6 }} />
+            {/* Search & View Switcher */}
+            <View className="flex-row items-center gap-2 px-4 py-2.5">
+                <View className="flex-1 flex-row items-center h-11 bg-white rounded-xl border border-slate-200/80 px-3">
+                    <Ionicons name="search-outline" size={16} color="#94A3B8" style={{ marginRight: 6 }} />
                     <TextInput
-                        style={styles.textInputControl}
+                        className="flex-1 text-[13px] text-zinc-950 py-0"
                         placeholder="Search Employee, Reason, Type..."
                         placeholderTextColor="#94A3B8"
                         value={searchQuery}
@@ -428,15 +450,19 @@ const LeaveApprovalsScreen = () => {
                     )}
                 </View>
 
-                <View style={styles.viewModeSelectBlock}>
-                    <TouchableOpacity 
-                        style={[styles.viewModeBtn, viewMode === 'card' && styles.viewModeBtnActive]} 
+                <View className="flex-row bg-white p-1 rounded-xl border border-slate-200/80">
+                    <TouchableOpacity
+                        className={`w-9 h-9 rounded-lg items-center justify-center ${
+                            viewMode === 'card' ? 'bg-[#434AFA]' : 'bg-transparent'
+                        }`}
                         onPress={() => setViewMode('card')}
                     >
                         <Ionicons name="grid-outline" size={15} color={viewMode === 'card' ? '#FFF' : '#64748B'} />
                     </TouchableOpacity>
-                    <TouchableOpacity 
-                        style={[styles.viewModeBtn, viewMode === 'table' && styles.viewModeBtnActive]} 
+                    <TouchableOpacity
+                        className={`w-9 h-9 rounded-lg items-center justify-center ${
+                            viewMode === 'table' ? 'bg-[#434AFA]' : 'bg-transparent'
+                        }`}
                         onPress={() => setViewMode('table')}
                     >
                         <Ionicons name="list-outline" size={15} color={viewMode === 'table' ? '#FFF' : '#64748B'} />
@@ -657,7 +683,7 @@ const LeaveApprovalsScreen = () => {
                     </View>
                 </View>
             </Modal>
-        </View>
+        </GlassBackground>
     );
 };
 

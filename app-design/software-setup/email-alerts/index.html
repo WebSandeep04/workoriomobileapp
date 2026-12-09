@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Email Alerts &amp; Recipient Mapping - Workorio</title>
+    <link rel="icon" type="image/png" href="../../img/w.png">
+    <link rel="shortcut icon" type="image/png" href="../../img/w.png">
+    <link rel="apple-touch-icon" href="../../img/w.png">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Montserrat:wght@400;500;600;700&family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../css/layout.css">
+    <link rel="stylesheet" href="../../css/modern-ui.css">
+    <link rel="stylesheet" href="../../css/nexora-select.css">
+    <link rel="stylesheet" href="../../css/nexora-date.css">
+
+<style>
+    .email-alerts-container {
+        padding: 0.75rem;
+        background: #f8f9fa;
+    }
+    .metric-card {
+        background: #fff;
+        border-radius: 10px;
+        padding: 1rem;
+        border: 1px solid #e2e8f0;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .matrix-table-card {
+        background: #fff;
+        border-radius: 10px;
+        border: 1px solid #e2e8f0;
+        overflow: hidden;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+    }
+    .matrix-table {
+        margin-bottom: 0;
+        font-size: 0.85rem;
+    }
+    .matrix-table th {
+        background: #f1f5f9;
+        color: #1e293b;
+        font-weight: 600;
+        vertical-align: middle;
+        padding: 0.65rem 0.75rem;
+        border-bottom: 2px solid #cbd5e1;
+    }
+    .matrix-table td {
+        vertical-align: middle;
+        padding: 0.5rem 0.75rem;
+        border-bottom: 1px solid #e2e8f0;
+    }
+    .matrix-table tbody tr:hover {
+        background-color: #f8fafc;
+    }
+    .user-sticky-col {
+        position: sticky;
+        left: 0;
+        background: #fff;
+        z-index: 2;
+        min-width: 250px;
+        max-width: 250px;
+        box-shadow: 2px 0 5px rgba(0,0,0,0.03);
+    }
+    .matrix-table th.user-sticky-col {
+        z-index: 3;
+        background: #f1f5f9;
+    }
+    .user-info-text {
+        line-height: 1.25;
+    }
+    .user-name {
+        font-weight: 600;
+        color: #1e293b;
+        font-size: 0.85rem;
+    }
+    .user-email {
+        font-size: 0.75rem;
+        color: #64748b;
+    }
+    .user-meta {
+        font-size: 0.7rem;
+        color: #94a3b8;
+    }
+    .column-header-box {
+        min-width: 170px;
+        max-width: 170px;
+        white-space: normal;
+    }
+    .badge-category {
+        font-size: 0.65rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: #6366f1;
+        background: #eef2ff;
+        padding: 2px 6px;
+        border-radius: 4px;
+        display: inline-block;
+    }
+    .badge-time {
+        font-size: 0.7rem;
+        color: #0284c7;
+        background: #e0f2fe;
+        padding: 2px 6px;
+        border-radius: 4px;
+        font-weight: 500;
+    }
+    .checkbox-cell {
+        vertical-align: middle;
+    }
+    .recipient-toggle {
+        cursor: pointer;
+        width: 1.15rem;
+        height: 1.15rem;
+    }
+    .recipient-toggle:checked {
+        background-color: #434afa;
+        border-color: #434afa;
+    }
+    .nav-tabs-modern {
+        border-bottom: 2px solid #e2e8f0;
+        gap: 0.25rem;
+    }
+    .nav-tabs-modern .nav-link {
+        border: none;
+        color: #64748b;
+        font-weight: 600;
+        font-size: 0.85rem;
+        padding: 0.6rem 1rem;
+        border-radius: 8px 8px 0 0;
+        background: transparent;
+        transition: all 0.2s;
+    }
+    .nav-tabs-modern .nav-link:hover {
+        color: #434afa;
+        background: rgba(67, 74, 250, 0.05);
+    }
+    .nav-tabs-modern .nav-link.active {
+        color: #434afa;
+        border-bottom: 3px solid #434afa;
+        background: #fff;
+    }
+    .loading-overlay {
+        position: relative;
+    }
+    .loading-overlay::after {
+        content: '';
+        position: absolute;
+        top: 0; left: 0; right: 0; bottom: 0;
+        background: rgba(255, 255, 255, 0.65);
+        z-index: 10;
+        border-radius: 8px;
+    }
+</style>
+
+  <link rel="stylesheet" href="../../css/mobile-app.css">
+</head>
+<body>
+
+<div class="app-shell">
+  <header class="app-topbar">
+    <div class="app-topbar-left">
+      <button type="button" class="app-hamburger-btn" id="appHamburgerBtn" aria-label="Open menu">
+        <i class="bi bi-list"></i>
+      </button>
+      <a href="../../dashboard.html" class="d-flex align-items-center gap-2 text-decoration-none">
+        <div class="app-brand-box">
+          <img src="../../img/w.png" alt="W">
+        </div>
+        <div>
+          <div class="app-brand-title">Workorio</div>
+          <div class="app-brand-sub">CRM &amp; Workspace</div>
+        </div>
+      </a>
+    </div>
+    <div class="app-topbar-right">
+      <button type="button" class="app-att-pill" id="appAttPill">
+        <span class="app-att-dot"></span>
+        <span class="app-att-text">In 09:32 AM</span>
+      </button>
+      <a href="../../software-setup/notifications/index.html" class="app-bell-btn" aria-label="Notifications">
+        <i class="bi bi-bell"></i>
+        <span class="app-bell-dot"></span>
+      </a>
+    </div>
+  </header>
+  <main class="app-content">
+
+<div class="main p-3">
+                <div class="alert-container" id="alertBox"></div>
+                
+<div class="email-alerts-container">
+    <!-- Header Page Row -->
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h5 class="fw-bold mb-0 text-dark">
+                <i class="bi bi-envelope-check-fill text-primary me-2"></i>Email Alerts & Recipient Mapping
+            </h5>
+            <small class="text-muted">Manage company-wide automated daily reports and select which users receive each email.</small>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            <span class="badge bg-primary px-3 py-2" style="font-size: 0.85rem;">
+                <i class="bi bi-clock me-1"></i>  Automated Reports Configured
+            </span>
+        </div>
+    </div>
+
+    <!-- Filters & Search Bar (AJAX Enabled) -->
+    <div class="metric-card mb-3">
+        <form id="filterMatrixForm" class="row g-2 align-items-center">
+            <div class="col-md-5">
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
+                    <input type="text" id="searchFilter" name="search" class="form-control" placeholder="Search employee name, code, or email..." value="" autocomplete="off">
+                </div>
+            </div>
+            <div class="col-md-3">
+                <select id="branchFilter" name="branch_id" class="form-select form-select-sm">
+                    <option value="">All Branches</option>
+                    
+                        <option value="" ></option>
+                    
+                </select>
+            </div>
+            <div class="col-md-3">
+                <select id="deptFilter" name="department_id" class="form-select form-select-sm">
+                    <option value="">All Departments</option>
+                    
+                        <option value="" ></option>
+                    
+                </select>
+            </div>
+            <div class="col-md-1 d-flex justify-content-end">
+                <button type="button" id="btnResetFilters" class="btn btn-sm btn-outline-secondary w-100" title="Reset Filters">
+                    <i class="bi bi-arrow-counterclockwise me-1"></i>Reset
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Category Tabs Navigation -->
+    <ul class="nav nav-tabs nav-tabs-modern mb-3" id="emailCategoryTabs" role="tablist">
+        <li class="nav-item">
+            <a class="nav-link active category-filter-tab" data-category="all" href="#tab-all" role="tab">
+                <i class="bi bi-grid-3x3-gap-fill me-1"></i> All Reports ()
+            </a>
+        </li>
+        
+            <li class="nav-item">
+                <a class="nav-link category-filter-tab" data-category="" href="#tab-" role="tab">
+                     ()
+                </a>
+            </li>
+        
+    </ul>
+
+    <!-- Matrix Table Container (Refreshed via AJAX) -->
+    <div id="matrixTableWrapper">
+        <div class="matrix-table-card">
+    <div class="table-responsive" style="max-height: 700px; overflow-y: auto;">
+        <table class="table matrix-table align-middle">
+            <thead class="sticky-top">
+                <tr>
+                    <th class="user-sticky-col">
+                        <div class="d-flex align-items-center justify-content-between">
+                            <span>User / Employee ()</span>
+                        </div>
+                    </th>
+                    
+                        <th class="text-center column-header-box border-start" data-category="">
+                            <div class="d-flex flex-column align-items-center gap-1">
+                                <div class="badge-category"></div>
+                                <span class="fw-bold text-dark text-truncate" title="" style="max-width: 170px; font-size: 0.8rem;">
+                                    
+                                </span>
+                                <div class="d-flex align-items-center gap-1">
+                                    <span class="badge-time"><i class="bi bi-clock me-1"></i></span>
+                                    <!-- Master Switch -->
+                                    <div class="form-check form-switch m-0" title="Enable or Pause this report completely">
+                                        <input class="form-check-input master-alert-toggle" type="checkbox" data-mail-code=""  style="cursor: pointer; width: 1.8rem; height: 0.95rem;">
+                                    </div>
+                                </div>
+                                <div class="d-flex align-items-center gap-1 mt-1">
+                                    <span class="badge bg-secondary badge-count-" style="font-size: 0.65rem;" title="Assigned Recipients">
+                                        
+                                    </span>
+                                    <!-- Bulk Actions Dropdown -->
+                                    <div class="dropdown">
+                                        <button class="btn btn-xs btn-outline-secondary dropdown-toggle py-0 px-1" type="button" data-bs-toggle="dropdown" style="font-size: 0.7rem;">
+                                            Quick
+                                        </button>
+                                        <ul class="dropdown-menu dropdown-menu-end shadow-sm" style="font-size: 0.75rem;">
+                                            <li><a class="dropdown-item btn-bulk-assign" href="#" data-mail-code="" data-action="all_admins"><i class="bi bi-shield-check text-primary me-1"></i>All Admins Only</a></li>
+                                            <li><a class="dropdown-item btn-bulk-assign" href="#" data-mail-code="" data-action="all_active"><i class="bi bi-people text-success me-1"></i>All Active Staff</a></li>
+                                            <li><hr class="dropdown-divider my-1"></li>
+                                            <li><a class="dropdown-item text-danger btn-bulk-assign" href="#" data-mail-code="" data-action="clear_all"><i class="bi bi-trash me-1"></i>Clear All</a></li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                        </th>
+                    
+                </tr>
+            </thead>
+            <tbody>
+                
+                    
+                    <tr>
+                        <td class="user-sticky-col">
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="rounded-circle d-flex align-items-center justify-content-center text-primary fw-bold" style="width: 30px; height: 30px; background: #e0e7ff; font-size: 0.75rem; flex-shrink: 0;">
+                                    
+                                </div>
+                                <div class="user-info-text text-truncate" style="max-width: 220px;">
+                                    <div class="d-flex align-items-center gap-1">
+                                        <span class="user-name text-truncate" title=""></span>
+                                        
+                                            <span class="badge bg-danger py-0 px-1" style="font-size: 0.6rem;">Admin</span>
+                                        
+                                    </div>
+                                    <div class="user-email text-truncate" title=""></div>
+                                    <div class="user-meta text-truncate">
+                                         • 
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
+                        
+                            
+                            <td class="text-center checkbox-cell border-start" data-category="">
+                                <input type="checkbox" 
+                                       class="form-check-input recipient-toggle" 
+                                       data-mail-code="" 
+                                       data-user-id=""
+                                       
+                                       title=" → ">
+                            </td>
+                        
+                    </tr>
+                
+                    <tr>
+                        <td colspan="" class="text-center py-5 text-muted">
+                            <i class="bi bi-people fs-1 d-block mb-2 text-secondary"></i>
+                            No employees or users found matching your filters.
+                        </td>
+                    </tr>
+                
+            </tbody>
+        </table>
+    </div>
+</div>
+
+    </div>
+</div>
+
+            </div>
+        </div>
+    </div>
+</div>
+<script src="../../js/layout.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="../../js/notifications.js"></script>
+<script src="../../js/nexora-select.js"></script>
+<script src="../../js/nexora-date.js"></script>
+
+<script>
+$(document).ready(function() {
+    let activeCategory = 'all';
+    let filterDebounceTimer = null;
+
+    // Apply category column visibility
+    function applyCategoryFilter() {
+        if (activeCategory === 'all') {
+            $('#matrixTableWrapper th[data-category], #matrixTableWrapper td[data-category]').show();
+        } else {
+            $('#matrixTableWrapper th[data-category], #matrixTableWrapper td[data-category]').hide();
+            $(`#matrixTableWrapper th[data-category="${activeCategory}"], #matrixTableWrapper td[data-category="${activeCategory}"]`).show();
+        }
+    }
+
+    // Category Tabs click
+    $(document).on('click', '.category-filter-tab', function(e) {
+        e.preventDefault();
+        $('.category-filter-tab').removeClass('active');
+        $(this).addClass('active');
+        activeCategory = $(this).data('category');
+        applyCategoryFilter();
+    });
+
+    // AJAX Filter Function
+    function fetchMatrixData() {
+        const $wrapper = $('#matrixTableWrapper');
+        $wrapper.addClass('loading-overlay');
+
+        const params = {
+            search: $('#searchFilter').val(),
+            branch_id: $('#branchFilter').val(),
+            department_id: $('#deptFilter').val()
+        };
+
+        $.ajax({
+            url: "../../software-setup/email-alerts/index.html",
+            type: "GET",
+            data: params,
+            headers: { 'X-Requested-With': 'XMLHttpRequest' },
+            success: function(resp) {
+                $wrapper.html(resp.html);
+                applyCategoryFilter();
+            },
+            error: function(xhr) {
+                console.error("Failed to fetch matrix data:", xhr);
+                showToast('Error', 'Failed to filter matrix table', 'danger');
+            },
+            complete: function() {
+                $wrapper.removeClass('loading-overlay');
+            }
+        });
+    }
+
+    // Form submit prevention (pure AJAX)
+    $('#filterMatrixForm').on('submit', function(e) {
+        e.preventDefault();
+        fetchMatrixData();
+    });
+
+    // Instant filter on select change
+    $('#branchFilter, #deptFilter').on('change', function() {
+        fetchMatrixData();
+    });
+
+    // Debounced search on typing
+    $('#searchFilter').on('input', function() {
+        clearTimeout(filterDebounceTimer);
+        filterDebounceTimer = setTimeout(function() {
+            fetchMatrixData();
+        }, 350);
+    });
+
+    // Reset filters
+    $('#btnResetFilters').on('click', function() {
+        $('#searchFilter').val('');
+        $('#branchFilter').val('');
+        $('#deptFilter').val('');
+        fetchMatrixData();
+    });
+
+    // 1. Checkbox toggle event with AJAX
+    $(document).on('change', '.recipient-toggle', function() {
+        let $checkbox = $(this);
+        let mailCode = $checkbox.data('mail-code');
+        let userId = $checkbox.data('user-id');
+        let isChecked = $checkbox.is(':checked') ? 1 : 0;
+
+        $.ajax({
+            url: "#",
+            type: "POST",
+            data: {
+                _token: "design-preview-token",
+                mail_code: mailCode,
+                user_id: userId,
+                assigned: isChecked
+            },
+            success: function(resp) {
+                if (resp.success) {
+                    showToast('Saved', 'Recipient updated successfully', 'success');
+                    $(`.badge-count-${mailCode}`).text(resp.new_count);
+                    $(`.recipient-toggle[data-mail-code="${mailCode}"][data-user-id="${userId}"]`).prop('checked', isChecked == 1);
+                }
+            },
+            error: function(xhr) {
+                $checkbox.prop('checked', !isChecked);
+                showToast('Error', 'Failed to update recipient', 'danger');
+            }
+        });
+    });
+
+    // 2. Master On/Off Switch for an alert
+    $(document).on('change', '.master-alert-toggle', function() {
+        let $switch = $(this);
+        let mailCode = $switch.data('mail-code');
+        let isActive = $switch.is(':checked') ? 1 : 0;
+
+        $.ajax({
+            url: "#",
+            type: "POST",
+            data: {
+                _token: "design-preview-token",
+                mail_code: mailCode,
+                is_active: isActive
+            },
+            success: function(resp) {
+                if (resp.success) {
+                    let statusText = isActive ? 'enabled' : 'paused';
+                    showToast('Report Status', `Email alert is now ${statusText}`, 'info');
+                    $(`.master-alert-toggle[data-mail-code="${mailCode}"]`).prop('checked', isActive == 1);
+                }
+            },
+            error: function(xhr) {
+                $switch.prop('checked', !isActive);
+                showToast('Error', 'Failed to toggle alert status', 'danger');
+            }
+        });
+    });
+
+    // 3. Bulk actions dropdown (All Admins, All Active, Clear All)
+    $(document).on('click', '.btn-bulk-assign', function(e) {
+        e.preventDefault();
+        let mailCode = $(this).data('mail-code');
+        let action = $(this).data('action');
+
+        let confirmMsg = action === 'clear_all' 
+            ? 'Are you sure you want to clear all recipients for this alert?' 
+            : 'Apply bulk assignment for this alert?';
+
+        if (!confirm(confirmMsg)) return;
+
+        $.ajax({
+            url: "#",
+            type: "POST",
+            data: {
+                _token: "design-preview-token",
+                mail_code: mailCode,
+                action: action
+            },
+            success: function(resp) {
+                if (resp.success) {
+                    showToast('Bulk Update', resp.message, 'success');
+                    $(`.badge-count-${mailCode}`).text(resp.new_count);
+                    // Refresh table without reloading page
+                    fetchMatrixData();
+                }
+            },
+            error: function(xhr) {
+                showToast('Error', 'Bulk assignment failed', 'danger');
+            }
+        });
+    });
+
+    // Simple toast helper
+    function showToast(title, message, type) {
+        if (typeof Swal !== 'undefined') {
+            const Toast = Swal.mixin({
+                toast: true,
+                position: 'top-end',
+                showConfirmButton: false,
+                timer: 2000,
+                timerProgressBar: true
+            });
+            Toast.fire({
+                icon: type === 'danger' ? 'error' : (type === 'info' ? 'info' : 'success'),
+                title: message
+            });
+        }
+    }
+});
+</script>
+
+  </main>
+</div>
+<script>window.__APP_ROOT__ = '../../';</script>
+<script src="../../js/mobile-app.js"></script>
+</body>
+</html>

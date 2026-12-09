@@ -89,12 +89,24 @@ export const submitWorklog = createAsyncThunk(
 
 export const fetchHistory = createAsyncThunk(
     'worklog/fetchHistory',
-    async (params, { rejectWithValue }) => {
+    async (params = { page: 1 }, { rejectWithValue }) => {
         try {
             const response = await api.get('/worklog/history', { params });
-            return response.data;
+            return { payload: response.data, page: params?.page || 1 };
         } catch (error) {
             return rejectWithValue(error.response?.data || error.message);
+        }
+    }
+);
+
+export const fetchMissingSummary = createAsyncThunk(
+    'worklog/fetchMissingSummary',
+    async (_, { rejectWithValue }) => {
+        try {
+            const response = await api.get('/worklog/missing-summary');
+            return response.data;
+        } catch (error) {
+            return rejectWithValue(error.response?.data?.message || error.message || 'Failed to load missing summary');
         }
     }
 );
@@ -259,6 +271,12 @@ const initialState = {
         message: ''
     },
     pendingApprovals: [],
+    missingSummary: {
+        summary: [],
+        total_missing_dates: 0,
+    },
+    missingSummaryLoading: false,
+    missingSummaryError: null,
     actionLoading: false,
     error: null,
 };
@@ -332,11 +350,62 @@ const worklogSlice = createSlice({
             .addCase(fetchHistory.pending, (state) => { state.loading = true; })
             .addCase(fetchHistory.fulfilled, (state, action) => {
                 state.loading = false;
-                state.history = action.payload;
+                const raw = action.payload?.payload ?? action.payload ?? {};
+                const page = action.payload?.page || 1;
+                const incomingData = Array.isArray(raw)
+                    ? raw
+                    : Array.isArray(raw?.data)
+                    ? raw.data
+                    : Array.isArray(raw?.data?.data)
+                    ? raw.data.data
+                    : [];
+                const meta = raw?.data && !Array.isArray(raw.data) ? raw.data : raw;
+
+                if (page > 1 && Array.isArray(state.history?.data)) {
+                    const existingIds = new Set(state.history.data.map((i) => i.id));
+                    const merged = [
+                        ...state.history.data,
+                        ...incomingData.filter((i) => !existingIds.has(i.id)),
+                    ];
+                    state.history = {
+                        ...meta,
+                        data: merged,
+                        current_page: meta?.current_page || page,
+                        total: meta?.total ?? merged.length,
+                    };
+                } else {
+                    state.history = {
+                        ...meta,
+                        data: incomingData,
+                        current_page: meta?.current_page || page,
+                        total: meta?.total ?? incomingData.length,
+                    };
+                }
             })
             .addCase(fetchHistory.rejected, (state, action) => {
                 state.loading = false;
                 state.error = action.payload;
+            })
+            // Fetch Missing Summary
+            .addCase(fetchMissingSummary.pending, (state) => {
+                state.missingSummaryLoading = true;
+                state.missingSummaryError = null;
+            })
+            .addCase(fetchMissingSummary.fulfilled, (state, action) => {
+                state.missingSummaryLoading = false;
+                const raw = action.payload || {};
+                state.missingSummary = {
+                    summary: Array.isArray(raw.summary)
+                        ? raw.summary
+                        : Array.isArray(raw.data)
+                        ? raw.data
+                        : [],
+                    total_missing_dates: raw.total_missing_dates ?? (Array.isArray(raw.summary) ? raw.summary.length : 0),
+                };
+            })
+            .addCase(fetchMissingSummary.rejected, (state, action) => {
+                state.missingSummaryLoading = false;
+                state.missingSummaryError = action.payload;
             })
             // Delete Entry
             .addCase(deleteEntry.fulfilled, (state, action) => {

@@ -27,7 +27,7 @@ const AttendanceActionCard = () => {
     const [lateReason, setLateReason] = useState('');
     const [lateReasonOptions, setLateReasonOptions] = useState([]);
     const [pendingAction, setPendingAction] = useState(null);
-    const [loadingAction, setLoadingAction] = useState(null); // 'office' | 'field' | 'break' | 'emergency' | 'wfh'
+    const [loadingAction, setLoadingAction] = useState(null); // 'office' | 'field' | 'break' | 'emergency'
 
     // --- Effects ---
     useEffect(() => {
@@ -44,7 +44,7 @@ const AttendanceActionCard = () => {
             if (errorMsg.toLowerCase().includes('pending task')) {
                 Alert.alert('Tasks Require Update', errorMsg, [
                     { text: 'Dismiss', style: 'cancel' },
-                    { text: 'Go to Tasks', onPress: () => navigation.navigate('Task') }
+                    { text: 'Go to Tasks', onPress: () => navigation.navigate('all-tasks.index') }
                 ]);
             } else {
                 Toast.show({ type: 'error', text1: 'Request Failed', text2: errorMsg });
@@ -124,13 +124,13 @@ const AttendanceActionCard = () => {
                 dispatch(punchOut({ type, latitude: coords.latitude, longitude: coords.longitude }));
             } else {
                 // punch-in
-                setPendingAction({ type, isEmergency: type === 'emergency', isWFH: type === 'wfh' });
+                setPendingAction({ type, isEmergency: type === 'emergency' });
                 dispatch(punchIn({
-                    type: (type === 'emergency' || type === 'wfh') ? 'office' : type,
+                    type: type === 'emergency' ? 'office' : type,
                     latitude: coords.latitude,
                     longitude: coords.longitude,
                     emergency_attendance: type === 'emergency',
-                    work_from_home: type === 'wfh'
+                    work_from_home: false
                 }));
             }
         } catch (err) {
@@ -150,12 +150,12 @@ const AttendanceActionCard = () => {
         } catch (e) { }
 
         dispatch(punchIn({
-            type: (dispatchType === 'emergency' || dispatchType === 'wfh') ? 'office' : dispatchType,
+            type: dispatchType === 'emergency' ? 'office' : dispatchType,
             reason: lateReason,
             latitude: coords?.latitude,
             longitude: coords?.longitude,
             emergency_attendance: pendingAction?.isEmergency,
-            work_from_home: pendingAction?.isWFH
+            work_from_home: false
         }));
     };
 
@@ -170,30 +170,101 @@ const AttendanceActionCard = () => {
     };
 
     // Component Builders
-    const renderActionBtn = (label, subLabel, isActive, isDisabled, isActionLoading, onPress, themeColor) => {
-        // Theme logic: When active, fill with color. When inactive, use strong modern border outline or light fill?
-        // Let's use solid bold colors when actionable, light gray when disabled.
-        const buttonBg = isDisabled ? '#F1F5F9' : (isActive ? themeColor : '#FFFFFF');
-        const textColor = isDisabled ? '#94A3B8' : (isActive ? '#FFFFFF' : themeColor);
-        const borderColor = isDisabled ? '#E2E8F0' : themeColor;
+    const renderActionBtn = (label, subLabel, isActive, isDisabled, isActionLoading, onPress, isPrimary = true) => {
+        if (isPrimary) {
+            return (
+                <TouchableOpacity
+                    className={`h-14 rounded-2xl flex-row items-center justify-between px-4 ${
+                        isDisabled
+                            ? 'bg-white/25'
+                            : isActive
+                            ? 'bg-emerald-400'
+                            : 'bg-white'
+                    }`}
+                    onPress={onPress}
+                    disabled={isDisabled || isActionLoading}
+                    activeOpacity={0.85}
+                >
+                    <View className="flex-row items-center gap-3">
+                        <View className={`w-9 h-9 rounded-xl items-center justify-center ${
+                            isDisabled ? 'bg-white/20' : isActive ? 'bg-emerald-600/20' : 'bg-indigo-50'
+                        }`}>
+                            <Ionicons
+                                name={isActive ? 'log-out-outline' : 'finger-print-outline'}
+                                size={20}
+                                color={isDisabled ? '#E0E7FF' : isActive ? '#064E3B' : '#434AFA'}
+                            />
+                        </View>
+                        <View>
+                            <Text className={`text-[15px] font-bold ${
+                                isDisabled ? 'text-white/70' : isActive ? 'text-emerald-950' : 'text-[#434AFA]'
+                            }`}>
+                                {label}
+                            </Text>
+                            {subLabel ? (
+                                <Text className={`text-[11px] font-medium ${
+                                    isDisabled ? 'text-white/60' : isActive ? 'text-emerald-900' : 'text-slate-500'
+                                }`}>
+                                    {subLabel}
+                                </Text>
+                            ) : null}
+                        </View>
+                    </View>
+                    {isActionLoading ? (
+                        <ActivityIndicator color={isActive ? '#064E3B' : '#434AFA'} size="small" />
+                    ) : (
+                        <Ionicons
+                            name="arrow-forward-circle"
+                            size={24}
+                            color={isDisabled ? 'rgba(255,255,255,0.4)' : isActive ? '#065F46' : '#434AFA'}
+                        />
+                    )}
+                </TouchableOpacity>
+            );
+        }
 
         return (
             <TouchableOpacity
-                style={[
-                    styles.btnLayout,
-                    { backgroundColor: buttonBg, borderColor: borderColor, borderWidth: isActive ? 0 : 1.5 }
-                ]}
+                className={`h-13 py-3 rounded-2xl flex-row items-center justify-between px-4 border ${
+                    isDisabled
+                        ? 'bg-white/10 border-white/15'
+                        : isActive
+                        ? 'bg-cyan-400 border-cyan-300'
+                        : 'bg-white/15 border-white/25'
+                }`}
                 onPress={onPress}
                 disabled={isDisabled || isActionLoading}
                 activeOpacity={0.85}
             >
-                {isActionLoading ? (
-                    <ActivityIndicator color={textColor} size="small" />
-                ) : (
-                    <View style={styles.btnContent}>
-                        <Text style={[styles.btnMainText, { color: textColor }]}>{label}</Text>
-                        {subLabel ? <Text style={[styles.btnSubText, { color: textColor, opacity: 0.8 }]}>{subLabel}</Text> : null}
+                <View className="flex-row items-center gap-3">
+                    <Ionicons
+                        name="navigate-outline"
+                        size={18}
+                        color={isDisabled ? 'rgba(255,255,255,0.5)' : isActive ? '#083344' : '#FFFFFF'}
+                    />
+                    <View>
+                        <Text className={`text-[14px] font-bold ${
+                            isDisabled ? 'text-white/50' : isActive ? 'text-cyan-950' : 'text-white'
+                        }`}>
+                            {label}
+                        </Text>
+                        {subLabel ? (
+                            <Text className={`text-[11px] ${
+                                isDisabled ? 'text-white/40' : isActive ? 'text-cyan-900' : 'text-indigo-100'
+                            }`}>
+                                {subLabel}
+                            </Text>
+                        ) : null}
                     </View>
+                </View>
+                {isActionLoading ? (
+                    <ActivityIndicator color="#FFFFFF" size="small" />
+                ) : (
+                    <Ionicons
+                        name="chevron-forward"
+                        size={18}
+                        color={isDisabled ? 'rgba(255,255,255,0.4)' : isActive ? '#083344' : '#FFFFFF'}
+                    />
                 )}
             </TouchableOpacity>
         );
@@ -202,63 +273,96 @@ const AttendanceActionCard = () => {
     const shift = user?.employee_details?.shift;
     const shiftString = shift ? `${formatTime(shift.start_time)} - ${formatTime(shift.end_time)}` : 'General (10AM-6PM)';
 
+    const liveStatusLabel = isLocked
+        ? 'Attendance Locked'
+        : isOnBreak
+        ? 'Currently on Break'
+        : officeStatus.can_end
+        ? 'Checked In · Office'
+        : fieldStatus.can_end
+        ? 'Checked In · Field'
+        : 'Ready to Check In';
+
     return (
-        <View style={styles.wrapper}>
-            {/* Overview Sub-Header */}
-            <View style={styles.dashMetaRow}>
-                <View style={styles.profileBlock}>
-                    <View style={styles.imgCircle}>
-                        {user?.image ? <Image source={{ uri: user.image }} style={styles.avatar} /> : <Ionicons name="person" size={20} color="#94A3B8" />}
+        <View className="px-4 pt-3">
+            {/* Hero Indigo Punch Card */}
+            <View className="bg-[#434AFA] rounded-3xl p-5 overflow-hidden relative">
+                {/* Subtle decorative rings */}
+                <View className="absolute -top-12 -right-12 w-40 h-40 rounded-full bg-white/10" pointerEvents="none" />
+                <View className="absolute -bottom-16 -left-10 w-36 h-36 rounded-full bg-indigo-900/25" pointerEvents="none" />
+
+                {/* Top User + Shift Row */}
+                <View className="flex-row items-center justify-between mb-4">
+                    <View className="flex-row items-center gap-3 flex-1 mr-2">
+                        <View className="w-11 h-11 rounded-2xl bg-white/20 border border-white/30 items-center justify-center overflow-hidden">
+                            {user?.image ? (
+                                <Image source={{ uri: user.image }} className="w-full h-full" />
+                            ) : (
+                                <Ionicons name="person" size={20} color="#FFFFFF" />
+                            )}
+                        </View>
+                        <View className="flex-1">
+                            <Text className="text-[16px] font-bold text-white" numberOfLines={1}>
+                                {user?.name?.split(' ')[0] || 'Member'}
+                            </Text>
+                            <Text className="text-xs text-indigo-100 font-medium">
+                                {new Date().toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}
+                            </Text>
+                        </View>
                     </View>
-                    <View>
-                        <Text style={styles.welcomeText}>Hi, {user?.name?.split(' ')[0] || 'Member'}</Text>
-                        <Text style={styles.subDateText}>{new Date().toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}</Text>
-                    </View>
+
+                    {isLocked ? (
+                        <View className="flex-row items-center px-3 py-1.5 rounded-full bg-red-500/90">
+                            <Ionicons name="lock-closed" size={12} color="#FFF" style={{ marginRight: 4 }} />
+                            <Text className="text-[11px] font-bold text-white">LOCKED</Text>
+                        </View>
+                    ) : (
+                        <View className="px-3 py-1.5 rounded-full bg-white/15 border border-white/20">
+                            <Text className="text-[11px] font-semibold text-white">{shiftString}</Text>
+                        </View>
+                    )}
                 </View>
 
-                {isLocked ? (
-                    <View style={[styles.chip, styles.chipLocked]}>
-                        <Ionicons name="lock-closed" size={12} color="#FFF" style={{ marginRight: 4 }} />
-                        <Text style={styles.chipTextLocked}>LOCKED</Text>
-                    </View>
-                ) : (
-                    <View style={styles.chip}>
-                        <Text style={styles.chipText}>{shiftString}</Text>
-                    </View>
-                )}
+                {/* Live Status Pill */}
+                <View className="flex-row items-center self-start gap-2 px-3 py-1.5 rounded-full bg-black/20 mb-4">
+                    <View className={`w-2 h-2 rounded-full ${
+                        isLocked ? 'bg-red-400' : isOnBreak ? 'bg-amber-400' : (officeStatus.can_end || fieldStatus.can_end) ? 'bg-emerald-400' : 'bg-sky-300'
+                    }`} />
+                    <Text className="text-xs font-semibold text-white">{liveStatusLabel}</Text>
+                </View>
+
+                {/* Primary Punch Buttons */}
+                <View className="gap-2.5">
+                    {renderActionBtn(
+                        loading ? "Loading..." : (officeStatus.can_start ? "Punch In" : (officeStatus.can_end ? "Punch Out" : "Please Relogin...")),
+                        "Office Space",
+                        !loading && officeStatus.can_end,
+                        (loading || isLocked || isOnBreak || (!officeStatus.can_start && !officeStatus.can_end)),
+                        (loadingAction === 'office' && actionLoading),
+                        () => performAction('office', officeStatus.can_end ? 'punch-out' : 'punch-in'),
+                        true
+                    )}
+
+                    {Boolean(user?.is_field_attendance_enable) && renderActionBtn(
+                        loading ? "Loading..." : (fieldStatus.can_start ? "Field In" : (fieldStatus.can_end ? "Field Out" : "Please Relogin...")),
+                        "Client Side",
+                        !loading && fieldStatus.can_end,
+                        (loading || isLocked || isOnBreak || (!fieldStatus.can_start && !fieldStatus.can_end)),
+                        (loadingAction === 'field' && actionLoading),
+                        () => performAction('field', fieldStatus.can_end ? 'punch-out' : 'punch-in'),
+                        false
+                    )}
+                </View>
             </View>
 
-            {/* Primary Interactive Button List */}
-            <View style={styles.btnStack}>
-                {renderActionBtn(
-                    loading ? "Loading..." : (officeStatus.can_start ? "Punch In" : (officeStatus.can_end ? "Punch Out" : "Please Relogin...")),
-                    "Office Space",
-                    !loading && officeStatus.can_end, // Active state
-                    (loading || isLocked || isOnBreak || (!officeStatus.can_start && !officeStatus.can_end)),
-                    (loadingAction === 'office' && actionLoading),
-                    () => performAction('office', officeStatus.can_end ? 'punch-out' : 'punch-in'),
-                    '#4F46E5'
-                )}
-
-                {Boolean(user?.is_field_attendance_enable) && renderActionBtn(
-                    loading ? "Loading..." : (fieldStatus.can_start ? "Field In" : (fieldStatus.can_end ? "Field Out" : "Please Relogin...")),
-                    "Client Side",
-                    !loading && fieldStatus.can_end, // Active state
-                    (loading || isLocked || isOnBreak || (!fieldStatus.can_start && !fieldStatus.can_end)),
-                    (loadingAction === 'field' && actionLoading),
-                    () => performAction('field', fieldStatus.can_end ? 'punch-out' : 'punch-in'),
-                    '#0891B2'
-                )}
-            </View>
-
-            {/* Break & Auxiliary Section */}
-            <View style={styles.secondaryRow}>
+            {/* Quick Controls Row: Break + Emergency */}
+            <View className="mt-3 gap-2.5">
                 <TouchableOpacity
-                    style={[
-                        styles.breakButton,
-                        isOnBreak && styles.breakButtonActive,
-                        isLocked && styles.disabledBtnFade
-                    ]}
+                    className={`h-12 rounded-2xl flex-row items-center justify-center gap-2 border ${
+                        isOnBreak
+                            ? 'bg-amber-500 border-amber-500'
+                            : 'bg-white border-amber-200/90'
+                    } ${isLocked ? 'opacity-50' : ''}`}
                     disabled={isLocked || actionLoading}
                     onPress={() => performAction('break', 'break')}
                     activeOpacity={0.8}
@@ -266,23 +370,31 @@ const AttendanceActionCard = () => {
                     {loadingAction === 'break' && actionLoading ? (
                         <ActivityIndicator color={isOnBreak ? "#FFF" : "#D97706"} size="small" />
                     ) : (
-                        <Text style={[styles.breakBtnText, isOnBreak && { color: '#FFF' }]}>{isOnBreak ? 'End Current Break' : 'Take a Break'}</Text>
+                        <>
+                            <Ionicons
+                                name={isOnBreak ? 'play-circle-outline' : 'cafe-outline'}
+                                size={18}
+                                color={isOnBreak ? '#FFFFFF' : '#D97706'}
+                            />
+                            <Text className={`text-[13.5px] font-bold ${isOnBreak ? 'text-white' : 'text-amber-700'}`}>
+                                {isOnBreak ? 'End Current Break' : 'Take a Break'}
+                            </Text>
+                        </>
                     )}
                 </TouchableOpacity>
-            </View>
 
-            {/* Emergency/WFH Minimal Footer Bar - Only show if FIRST PUNCH NOT YET DONE */}
-            {(!isLocked && officeStatus.can_start && fieldStatus.can_start && !isOnBreak && !officeStatus.last_action_time && !fieldStatus.last_action_time) && (
-                <View style={styles.auxiliaryBar}>
-                    <TouchableOpacity style={styles.auxBtn} onPress={() => performAction('emergency', 'punch-in')} disabled={actionLoading}>
-                        <Text style={styles.auxBtnText}>Emergency</Text>
+                {(!isLocked && officeStatus.can_start && fieldStatus.can_start && !isOnBreak && !officeStatus.last_action_time && !fieldStatus.last_action_time) && (
+                    <TouchableOpacity
+                        className="h-11 rounded-2xl bg-white border border-slate-200/80 flex-row items-center justify-center gap-2"
+                        onPress={() => performAction('emergency', 'punch-in')}
+                        disabled={actionLoading}
+                        activeOpacity={0.8}
+                    >
+                        <Ionicons name="medkit-outline" size={16} color="#EF4444" />
+                        <Text className="text-xs font-semibold text-slate-700">Emergency</Text>
                     </TouchableOpacity>
-                    <View style={styles.vDivider} />
-                    <TouchableOpacity style={styles.auxBtn} onPress={() => performAction('wfh', 'punch-in')} disabled={actionLoading}>
-                        <Text style={styles.auxBtnText}>Work from Home</Text>
-                    </TouchableOpacity>
-                </View>
-            )}
+                )}
+            </View>
 
             {/* Modernized Late Reason Modal */}
             <Modal visible={lateModalVisible} transparent animationType="slide" statusBarTranslucent onRequestClose={cleanupLocals}>

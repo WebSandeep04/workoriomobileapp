@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { View, Text, StyleSheet, TextInput, TouchableOpacity, ScrollView, Alert, Modal, FlatList, ActivityIndicator, RefreshControl } from 'react-native';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { View, Text, TextInput, TouchableOpacity, ScrollView, Alert, Modal, FlatList, ActivityIndicator, RefreshControl, Animated, Easing, StyleSheet } from 'react-native';
 import Header from '../components/Header';
 import Toast from 'react-native-toast-message';
 import Ionicons from 'react-native-vector-icons/Ionicons';
@@ -7,6 +7,195 @@ import { useDispatch, useSelector } from 'react-redux';
 import { fetchLeaveTypes, fetchLeaveHistory, applyLeave, clearLeaveMessages, cancelLeave } from '../store/slices/leaveSlice';
 import { useFocusEffect } from '@react-navigation/native';
 import { styles, COLORS } from '../css/ApplyLeaveStyles';
+import { GlassBackground } from '../components/ui';
+
+const formatLeaveBalance = (item) => {
+    if (item?.is_unlimited) return 'Unlimited';
+    const num = parseFloat(item?.balance ?? 0);
+    if (!Number.isFinite(num)) return '0';
+    return Number.isInteger(num) ? String(num) : num.toFixed(1);
+};
+
+/**
+ * Continuous horizontal moving alert trail displaying remaining leave balances by type.
+ */
+const LeaveBalanceTicker = ({ leaveTypes = [], selectedTypeId, onSelectType }) => {
+    const translateX = useRef(new Animated.Value(0)).current;
+    const [containerWidth, setContainerWidth] = useState(0);
+    const [unitWidth, setUnitWidth] = useState(0);
+
+    const balanceSignature = leaveTypes
+        .map((t) => `${t.id}:${t.balance}:${t.is_unlimited ? 1 : 0}`)
+        .join('|');
+
+    useEffect(() => {
+        if (unitWidth <= 0 || containerWidth <= 0 || leaveTypes.length === 0) return undefined;
+        translateX.setValue(0);
+        const duration = Math.max(7000, Math.round(unitWidth * 28));
+        const loopAnim = Animated.loop(
+            Animated.timing(translateX, {
+                toValue: -unitWidth,
+                duration,
+                easing: Easing.linear,
+                useNativeDriver: true,
+            })
+        );
+        loopAnim.start();
+        return () => loopAnim.stop();
+    }, [unitWidth, containerWidth, leaveTypes.length, balanceSignature, translateX]);
+
+    if (!Array.isArray(leaveTypes) || leaveTypes.length === 0) {
+        return null;
+    }
+
+    const copies = unitWidth > 0 && containerWidth > 0
+        ? Math.max(2, Math.ceil(containerWidth / unitWidth) + 1)
+        : 2;
+
+    return (
+        <View style={tickerStyles.banner}>
+            <View style={tickerStyles.badge}>
+                <Ionicons name="notifications-outline" size={12} color="#FFFFFF" />
+                <Text style={tickerStyles.badgeText}>Balances</Text>
+            </View>
+
+            <View
+                style={tickerStyles.viewport}
+                onLayout={(e) => {
+                    const w = e?.nativeEvent?.layout?.width || 0;
+                    if (w > 0 && Math.abs(w - containerWidth) > 1) {
+                        setContainerWidth(w);
+                    }
+                }}
+            >
+                <Animated.View
+                    style={[
+                        tickerStyles.track,
+                        { transform: [{ translateX }] },
+                    ]}
+                >
+                    {Array.from({ length: copies }).map((_, copyIdx) => (
+                        <View
+                            key={`copy_${copyIdx}`}
+                            style={tickerStyles.strip}
+                            onLayout={copyIdx === 0 ? (e) => {
+                                const w = e?.nativeEvent?.layout?.width || 0;
+                                if (w > 0 && Math.abs(w - unitWidth) > 1) {
+                                    setUnitWidth(w);
+                                }
+                            } : undefined}
+                        >
+                            {leaveTypes.map((item) => {
+                                const balText = formatLeaveBalance(item);
+                                const numericBal = parseFloat(item?.balance ?? 0);
+                                const isAvailable = Boolean(item?.is_unlimited) || numericBal > 0;
+                                const isSelected = selectedTypeId === item.id;
+                                const statusColor = item?.is_unlimited
+                                    ? '#059669'
+                                    : (isAvailable ? '#434AFA' : '#EF4444');
+                                const dotColor = isAvailable ? '#10B981' : '#EF4444';
+
+                                return (
+                                    <TouchableOpacity
+                                        key={`${copyIdx}_${item.id}`}
+                                        activeOpacity={0.75}
+                                        onPress={() => onSelectType && onSelectType(item)}
+                                        style={[
+                                            tickerStyles.chip,
+                                            isSelected && tickerStyles.chipSelected,
+                                        ]}
+                                    >
+                                        <View style={[tickerStyles.dot, { backgroundColor: dotColor }]} />
+                                        <Text style={tickerStyles.chipName} numberOfLines={1}>
+                                            {item.name}:
+                                        </Text>
+                                        <Text style={[tickerStyles.chipValue, { color: statusColor }]} numberOfLines={1}>
+                                            {item?.is_unlimited ? 'Unlimited' : `${balText} left`}
+                                        </Text>
+                                    </TouchableOpacity>
+                                );
+                            })}
+                        </View>
+                    ))}
+                </Animated.View>
+            </View>
+        </View>
+    );
+};
+
+const tickerStyles = StyleSheet.create({
+    banner: {
+        marginHorizontal: 16,
+        marginTop: 12,
+        backgroundColor: '#EEF2FF',
+        borderWidth: 1,
+        borderColor: '#C7D2FE',
+        borderRadius: 14,
+        paddingVertical: 7,
+        paddingRight: 8,
+        paddingLeft: 8,
+        flexDirection: 'row',
+        alignItems: 'center',
+        overflow: 'hidden',
+    },
+    badge: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 4,
+        backgroundColor: '#434AFA',
+        paddingHorizontal: 8,
+        paddingVertical: 4,
+        borderRadius: 9,
+        marginRight: 8,
+    },
+    badgeText: {
+        color: '#FFFFFF',
+        fontSize: 11,
+        fontWeight: '700',
+    },
+    viewport: {
+        flex: 1,
+        overflow: 'hidden',
+    },
+    track: {
+        flexDirection: 'row',
+        alignItems: 'center',
+    },
+    strip: {
+        flexDirection: 'row',
+        alignItems: 'center',
+    },
+    chip: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        backgroundColor: '#FFFFFF',
+        borderWidth: 1,
+        borderColor: '#E0E7FF',
+        borderRadius: 999,
+        paddingHorizontal: 10,
+        paddingVertical: 4,
+        marginRight: 8,
+        gap: 5,
+    },
+    chipSelected: {
+        borderColor: '#434AFA',
+        backgroundColor: '#F5F7FF',
+    },
+    dot: {
+        width: 7,
+        height: 7,
+        borderRadius: 3.5,
+    },
+    chipName: {
+        fontSize: 12,
+        fontWeight: '600',
+        color: '#1E293B',
+    },
+    chipValue: {
+        fontSize: 12,
+        fontWeight: '800',
+    },
+});
 
 const ApplyLeave = ({ navigation }) => {
     const dispatch = useDispatch();
@@ -41,6 +230,15 @@ const ApplyLeave = ({ navigation }) => {
     const [pickerDate, setPickerDate] = useState(new Date());
     const [localErrors, setLocalErrors] = useState({});
 
+    const isShortLeaveType = (typeObj) =>
+        Boolean(typeObj) && (
+            typeObj.is_short_leave === 1 ||
+            typeObj.is_short_leave === '1' ||
+            typeObj.is_short_leave === true ||
+            String(typeObj.name || '').toLowerCase().includes('short leave')
+        );
+    const isShortLeaveSelected = isShortLeaveType(selectedType);
+
     const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
     const weekDays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
@@ -51,6 +249,12 @@ const ApplyLeave = ({ navigation }) => {
             dispatch(clearLeaveMessages());
         };
     }, [dispatch]);
+
+    useFocusEffect(
+        useCallback(() => {
+            dispatch(fetchLeaveTypes());
+        }, [dispatch])
+    );
 
     // Handle Tab Changes
     useEffect(() => {
@@ -137,7 +341,7 @@ const ApplyLeave = ({ navigation }) => {
                 const chosen = new Date(startDate);
                 chosen.setHours(0, 0, 0, 0);
                 
-                if (selectedType?.is_short_leave == 1 || selectedType?.is_short_leave === true) {
+                if (isShortLeaveSelected) {
                     if (chosen < today) {
                         newErrors.startDate = 'Short Leave can be applied for Today or later.';
                         valid = false;
@@ -150,8 +354,8 @@ const ApplyLeave = ({ navigation }) => {
                 }
             }
 
-            // If not half day, need end date.
-            if (!isHalfDay) {
+            // Require End Date for normal full-day leaves (hidden for Short Leave or Half-Day)
+            if (!isHalfDay && !isShortLeaveSelected) {
                 if (!endDate) {
                     newErrors.endDate = 'End date is required.';
                     valid = false;
@@ -173,7 +377,7 @@ const ApplyLeave = ({ navigation }) => {
         if (!validate()) return;
 
         let finalStart = startDate;
-        let finalEnd = isHalfDay ? startDate : endDate;
+        let finalEnd = (isHalfDay || isShortLeaveSelected) ? startDate : endDate;
 
         // Overrides for Restricted Holiday mapping
         if (selectedType?.is_restricted && selectedRh) {
@@ -195,6 +399,7 @@ const ApplyLeave = ({ navigation }) => {
 
     const onRefreshHistory = useCallback(() => {
         dispatch(fetchLeaveHistory());
+        dispatch(fetchLeaveTypes());
     }, [dispatch]);
 
     // Calendar Helpers
@@ -227,8 +432,7 @@ const ApplyLeave = ({ navigation }) => {
 
         if (calendarTarget === 'start') {
             setStartDate(formatted);
-            // If user selected a start date but no end date yet, help them by defaulting end date to same initially
-            if (!endDate || isHalfDay) setEndDate(formatted);
+            if (!endDate || isHalfDay || isShortLeaveSelected) setEndDate(formatted);
             if (localErrors.startDate) setLocalErrors(prev => ({ ...prev, startDate: null }));
         } else {
             setEndDate(formatted);
@@ -291,8 +495,7 @@ const ApplyLeave = ({ navigation }) => {
                             cellDate.setHours(0, 0, 0, 0);
 
                             // Disable logic: Start from today + 1 (unless it is a short leave)
-                            const isShortLeave = selectedType?.is_short_leave == 1 || selectedType?.is_short_leave === true;
-                            const isDisabled = isShortLeave ? cellDate < today : cellDate < tomorrow;
+                            const isDisabled = isShortLeaveSelected ? cellDate < today : cellDate < tomorrow;
                             const isToday = today.toDateString() === cellDate.toDateString();
 
                             return (
@@ -393,35 +596,33 @@ const ApplyLeave = ({ navigation }) => {
         );
     };
 
+    const handleSelectLeaveType = useCallback((item) => {
+        setSelectedType(item);
+        setModalVisible(false);
+        setLocalErrors((prev) => ({ ...prev, type: null, startDate: null, endDate: null }));
+
+        const today = new Date();
+        const tomorrow = new Date();
+        tomorrow.setDate(tomorrow.getDate() + 1);
+
+        const isShortLeave = isShortLeaveType(item);
+        const defaultDateObj = isShortLeave ? today : tomorrow;
+        const dateStr = `${defaultDateObj.getFullYear()}-${String(defaultDateObj.getMonth() + 1).padStart(2, '0')}-${String(defaultDateObj.getDate()).padStart(2, '0')}`;
+
+        setStartDate(dateStr);
+        setEndDate(dateStr);
+        setIsHalfDay(false);
+        setSelectedRh(null);
+        setActiveTab('apply');
+    }, []);
+
     const renderTypeItem = ({ item }) => {
-        const hasInfBalance = item.is_unlimited;
-        const displayBal = hasInfBalance ? 'Unlimited' : parseFloat(item.balance || 0).toFixed(1);
+        const displayBal = formatLeaveBalance(item);
 
         return (
             <TouchableOpacity
                 style={styles.modalItem}
-                onPress={() => {
-                    setSelectedType(item);
-                    setModalVisible(false);
-                    setLocalErrors((prev) => ({ ...prev, type: null, startDate: null, endDate: null }));
-                    
-                    // Auto-fill dates based on leave type
-                    const today = new Date();
-                    const tomorrow = new Date();
-                    tomorrow.setDate(tomorrow.getDate() + 1);
-                    
-                    const isShortLeave = item.is_short_leave == 1 || item.is_short_leave === true;
-                    const defaultDateObj = isShortLeave ? today : tomorrow;
-                    
-                    const dateStr = `${defaultDateObj.getFullYear()}-${String(defaultDateObj.getMonth() + 1).padStart(2, '0')}-${String(defaultDateObj.getDate()).padStart(2, '0')}`;
-                    
-                    setStartDate(dateStr);
-                    setEndDate(dateStr);
-
-                    // Auto-reset extra fields when type flips
-                    setIsHalfDay(false);
-                    setSelectedRh(null);
-                }}
+                onPress={() => handleSelectLeaveType(item)}
             >
                 <View style={{ flex: 1 }}>
                     <Text style={styles.modalItemText}>{item.name}</Text>
@@ -435,23 +636,50 @@ const ApplyLeave = ({ navigation }) => {
     };
 
     return (
-        <View style={styles.container}>
+        <GlassBackground>
             <Header title="Leave Management" />
 
-            {/* Tabs */}
-            <View style={styles.tabContainer}>
-                <TouchableOpacity
-                    style={[styles.tab, activeTab === 'apply' && styles.activeTab]}
-                    onPress={() => setActiveTab('apply')}
-                >
-                    <Text style={[styles.tabText, activeTab === 'apply' && styles.activeTabText]}>New Request</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                    style={[styles.tab, activeTab === 'history' && styles.activeTab]}
-                    onPress={() => setActiveTab('history')}
-                >
-                    <Text style={[styles.tabText, activeTab === 'history' && styles.activeTabText]}>History</Text>
-                </TouchableOpacity>
+            {/* Moving Remaining Leave Balance Trail */}
+            <LeaveBalanceTicker
+                leaveTypes={leaveTypes}
+                selectedTypeId={selectedType?.id}
+                onSelectType={handleSelectLeaveType}
+            />
+
+            {/* Segmented Tabs */}
+            <View style={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4 }}>
+                <View style={{ flexDirection: 'row', backgroundColor: '#F1F5F9', padding: 4, borderRadius: 16, borderWidth: 1, borderColor: '#E2E8F0' }}>
+                    <TouchableOpacity
+                        style={{
+                            flex: 1,
+                            paddingVertical: 10,
+                            borderRadius: 12,
+                            alignItems: 'center',
+                            backgroundColor: activeTab === 'apply' ? '#FFFFFF' : 'transparent',
+                            elevation: activeTab === 'apply' ? 1 : 0,
+                        }}
+                        onPress={() => setActiveTab('apply')}
+                    >
+                        <Text style={{ fontSize: 13, fontWeight: '600', color: activeTab === 'apply' ? '#434AFA' : '#71717A' }}>
+                            New Request
+                        </Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                        style={{
+                            flex: 1,
+                            paddingVertical: 10,
+                            borderRadius: 12,
+                            alignItems: 'center',
+                            backgroundColor: activeTab === 'history' ? '#FFFFFF' : 'transparent',
+                            elevation: activeTab === 'history' ? 1 : 0,
+                        }}
+                        onPress={() => setActiveTab('history')}
+                    >
+                        <Text style={{ fontSize: 13, fontWeight: '600', color: activeTab === 'history' ? '#434AFA' : '#71717A' }}>
+                            History
+                        </Text>
+                    </TouchableOpacity>
+                </View>
             </View>
 
             {activeTab === 'apply' ? (
@@ -530,7 +758,7 @@ const ApplyLeave = ({ navigation }) => {
                                         style={{ flexDirection: 'row', alignItems: 'center' }}
                                         onPress={() => {
                                             setIsHalfDay(!isHalfDay);
-                                            if (!isHalfDay) setEndDate(startDate); // Lock end date immediately
+                                            if (!isHalfDay) setEndDate(startDate);
                                         }}
                                     >
                                         <Ionicons
@@ -562,8 +790,8 @@ const ApplyLeave = ({ navigation }) => {
                                 </View>
                             )}
 
-                            {/* End Date Input (Hidden if isHalfDay locked) */}
-                            {!isHalfDay && (
+                            {/* End Date Input (Hidden when Short Leave or Half-Day is selected) */}
+                            {!isHalfDay && !isShortLeaveSelected && (
                                 <View style={styles.formGroup}>
                                     <Text style={styles.label}>End Date <Text style={styles.required}>*</Text></Text>
                                     <View style={[styles.inputRow, localErrors.endDate && styles.inputError]}>
@@ -718,7 +946,7 @@ const ApplyLeave = ({ navigation }) => {
 
             {/* Custom Calendar Modal */}
             {renderCustomCalendar()}
-        </View>
+        </GlassBackground>
     );
 };
 

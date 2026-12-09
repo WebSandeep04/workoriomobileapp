@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Date Wise Attendance Report</title>
+    <style>
+        body { font-family: Arial, sans-serif; font-size: 10px; }
+        .header { text-align: center; margin-bottom: 20px; }
+        .header h2 { margin: 0; padding: 0; }
+        .summary-box { border: 1px solid #ddd; padding: 10px; margin-bottom: 20px; }
+        .summary-box table { width: 100%; border: none; }
+        .summary-box th, .summary-box td { border: none; padding: 5px; text-align: left; }
+        table { width: 100%; border-collapse: collapse; margin-bottom: 15px; }
+        th, td { border: 1px solid #ddd; padding: 5px; text-align: center; }
+        th { background-color: #f4f5f7; font-weight: bold; }
+        .text-left { text-align: left; }
+        .text-success { color: #10b981; }
+        .text-warning { color: #f59e0b; }
+        .text-danger { color: #ef4444; }
+        .text-info { color: #0ea5e9; }
+    </style>
+  <link rel="stylesheet" href="../css/mobile-app.css">
+</head>
+<body>
+<div class="app-shell"><main class="app-content">
+
+<div class="header">
+    <h2>Date Wise Attendance Report</h2>
+    <p>Date: </p>
+</div>
+
+<div class="summary-box">
+    <strong>Summary:</strong>
+    
+    <table style="margin-top: 10px;">
+        <tr>
+            <td>Total Employees: </td>
+            <td>Present: <span class="text-success"></span></td>
+            <td>Half Day: <span class="text-warning"></span></td>
+        </tr>
+        <tr>
+            <td>Absent: <span class="text-danger"></span></td>
+            <td>Leave: <span class="text-warning"></span></td>
+            <td>Unpaid Leave: <span class="text-danger"></span></td>
+            <td>Holiday Working: <span class="text-info"></span></td>
+            <td>Sunday Working: <span class="text-info"></span></td>
+        </tr>
+    </table>
+</div>
+
+<table>
+    <thead>
+        <tr>
+            <th>Date</th>
+            <th>User</th>
+            
+            <th>Status</th>
+            
+            <th>Punch In Location</th>
+            <th>First In</th>
+            <th>Last Out</th>
+            <th>Total (H:MM)</th>
+            <th>Office</th>
+            <th>Field</th>
+            <th>Break</th>
+            <th>Late Reason</th>
+        </tr>
+    </thead>
+    <tbody>
+        
+            
+            
+                <tr style="">
+                    <td class="text-left"></td>
+                    <td class="text-left"><strong></strong></td>
+                    
+                    <td> </td>
+                    
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td>-</td>
+                </tr>
+            
+        
+            <tr>
+                <td colspan="9">No data found for this date.</td>
+            </tr>
+        
+    </tbody>
+</table>
+
+</main></div>
+</body>
+</html>

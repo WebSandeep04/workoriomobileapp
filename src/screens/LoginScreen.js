@@ -1,276 +1,296 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  StyleSheet,
-  StatusBar,
-  KeyboardAvoidingView,
-  Platform,
-  Alert,
-  Dimensions,
-  Animated,
-  ScrollView,
-  Image,
-  Modal,
-  Linking,
+    View,
+    Text,
+    TextInput,
+    TouchableOpacity,
+    StatusBar,
+    KeyboardAvoidingView,
+    Platform,
+    Alert,
+    Animated,
+    ScrollView,
+    Image,
+    Modal,
+    Linking,
+    ActivityIndicator,
 } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import Logo from '../assets/logo.png';
+import BrandLogoBlack from '../../workorio-design/img/logoblack.png';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { loginUser, clearError } from '../store/slices/authSlice';
 import { styles } from '../css/LoginScreenStyles';
 
-const { width, height } = Dimensions.get('window');
-
 const LoginScreen = ({ navigation }) => {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [isPasswordVisible, setIsPasswordVisible] = useState(false);
-  const [showSplash, setShowSplash] = useState(false);
+    const [email, setEmail] = useState('');
+    const [password, setPassword] = useState('');
+    const [isPasswordVisible, setIsPasswordVisible] = useState(false);
+    const [keepSignedIn, setKeepSignedIn] = useState(true);
+    const [focusedField, setFocusedField] = useState(null);
+    const [showSplash, setShowSplash] = useState(false);
 
-  // Redux hooks
-  const dispatch = useAppDispatch();
-  const { isLoading, error, isAuthenticated, versionMismatch } = useAppSelector((state) => state.auth);
+    // Redux hooks
+    const dispatch = useAppDispatch();
+    const { isLoading, error, isAuthenticated, versionMismatch } = useAppSelector((state) => state.auth);
 
-  // Animation values
-  const fadeAnim = useRef(new Animated.Value(0)).current;
-  const slideAnim = useRef(new Animated.Value(50)).current;
-  const logoScale = useRef(new Animated.Value(0.8)).current;
+    // Animation values
+    const fadeAnim = useRef(new Animated.Value(0)).current;
+    const slideAnim = useRef(new Animated.Value(50)).current;
+    const logoScale = useRef(new Animated.Value(0.8)).current;
 
-  React.useEffect(() => {
-    if (!showSplash) {
-      fadeAnim.setValue(0);
-      slideAnim.setValue(50);
-      logoScale.setValue(0.8);
-      
-      // Start animations when login form is shown
-      Animated.parallel([
-        Animated.timing(fadeAnim, {
-          toValue: 1,
-          duration: 1000,
-          useNativeDriver: true,
-        }),
-        Animated.timing(slideAnim, {
-          toValue: 0,
-          duration: 800,
-          useNativeDriver: true,
-        }),
-        Animated.spring(logoScale, {
-          toValue: 1,
-          tension: 50,
-          friction: 7,
-          useNativeDriver: true,
-        }),
-      ]).start();
+    React.useEffect(() => {
+        if (!showSplash) {
+            fadeAnim.setValue(0);
+            slideAnim.setValue(50);
+            logoScale.setValue(0.8);
+
+            // Start animations when login form is shown
+            Animated.parallel([
+                Animated.timing(fadeAnim, {
+                    toValue: 1,
+                    duration: 1000,
+                    useNativeDriver: true,
+                }),
+                Animated.timing(slideAnim, {
+                    toValue: 0,
+                    duration: 800,
+                    useNativeDriver: true,
+                }),
+                Animated.spring(logoScale, {
+                    toValue: 1,
+                    tension: 50,
+                    friction: 7,
+                    useNativeDriver: true,
+                }),
+            ]).start();
+        }
+    }, [showSplash, fadeAnim, slideAnim, logoScale]);
+
+    // Handle Authentication Success & Splash
+    useEffect(() => {
+        if (isAuthenticated) {
+            setShowSplash(true);
+            const timer = setTimeout(() => {
+                setIsPasswordVisible(false); // Reset
+                navigation.replace('MainDrawer');
+            }, 3000); // 3 seconds splash
+            return () => clearTimeout(timer);
+        } else {
+            setShowSplash(false);
+        }
+    }, [isAuthenticated, navigation]);
+
+    // Show error alert when there's an error
+    useEffect(() => {
+        if (error && !versionMismatch) {
+            Alert.alert('Error', error);
+            dispatch(clearError());
+        }
+    }, [error, versionMismatch, dispatch]);
+
+    const handleUpdate = () => {
+        Linking.openURL('https://app.workorio.com/download');
+    };
+
+    const handleLogin = () => {
+        if (!email || !password) {
+            Alert.alert('Error', 'Please enter both email and password');
+            return;
+        }
+        dispatch(loginUser({ email, password }));
+    };
+
+    const handleForgotPassword = () => {
+        Alert.alert('Forgot Password', 'Password reset functionality will be implemented here');
+    };
+
+    if (showSplash) {
+        return (
+            <View style={styles.splashContainer}>
+                <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
+
+                <Animated.View style={{ transform: [{ scale: logoScale }] }}>
+                    <View style={styles.logoContainer}>
+                        <Image source={Logo} style={styles.splashLogoImg} />
+                        <Text style={styles.logo}>Workorio</Text>
+                        <Text style={styles.tagline}>Built for modern teams & businesses</Text>
+                    </View>
+                </Animated.View>
+            </View>
+        );
     }
-  }, [showSplash, fadeAnim, slideAnim, logoScale]);
 
-  // Handle Authentication Success & Splash
-  useEffect(() => {
-    if (isAuthenticated) {
-      setShowSplash(true);
-      const timer = setTimeout(() => {
-        setIsPasswordVisible(false); // Reset
-        navigation.replace('MainDrawer');
-      }, 3000); // 3 seconds splash
-      return () => clearTimeout(timer);
-    } else {
-      setShowSplash(false);
-    }
-  }, [isAuthenticated, navigation]);
-
-  // Show error alert when there's an error
-  useEffect(() => {
-    if (error && !versionMismatch) {
-      Alert.alert('Error', error);
-      dispatch(clearError());
-    }
-  }, [error, versionMismatch, dispatch]);
-
-  const handleUpdate = () => {
-    Linking.openURL('https://app.workorio.com/download');
-  };
-
-  const handleLogin = () => {
-    if (!email || !password) {
-      Alert.alert('Error', 'Please enter both email and password');
-      return;
-    }
-    dispatch(loginUser({ email, password }));
-  };
-
-  const handleForgotPassword = () => {
-    Alert.alert('Forgot Password', 'Password reset functionality will be implemented here');
-  };
-
-  if (showSplash) {
     return (
-      <View style={styles.splashContainer}>
-        <StatusBar barStyle="light-content" backgroundColor="#4f46e5" />
-        {/* Reuse Gradient for Splash */}
-        <View style={styles.backgroundGradient}>
-          <View style={styles.gradientCircle1} />
-          <View style={styles.gradientCircle2} />
-          <View style={styles.gradientCircle3} />
-        </View>
+        <SafeAreaView className="flex-1 bg-white">
+            <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
 
-        <Animated.View style={{ transform: [{ scale: logoScale }] }}>
-          <View style={styles.logoContainer}>
-            <Image source={Logo} style={{ width: 100, height: 100, resizeMode: 'contain', marginBottom: 16 }} />
-            <Text style={styles.logo}>Workorio</Text>
-            <Text style={styles.tagline}>The Everything App For Your Business</Text>
-          </View>
-        </Animated.View>
-      </View>
-    );
-  }
-
-  return (
-    <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor="#4f46e5" />
-
-      {/* Background Gradient Effect */}
-      <View style={styles.backgroundGradient}>
-        <View style={styles.gradientCircle1} />
-        <View style={styles.gradientCircle2} />
-        <View style={styles.gradientCircle3} />
-      </View>
-
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        style={styles.keyboardView}
-      >
-        <ScrollView
-          contentContainerStyle={styles.scrollContent}
-          showsVerticalScrollIndicator={false}
-        >
-          {/* Header Section */}
-          <Animated.View
-            style={[
-              styles.header,
-              {
-                opacity: fadeAnim,
-                transform: [{ translateY: slideAnim }, { scale: logoScale }]
-              }
-            ]}
-          >
-            <View style={styles.logoContainer}>
-              <Image source={Logo} style={{ width: 100, height: 100, resizeMode: 'contain', marginBottom: 16 }} />
-              <Text style={styles.logo}>Workorio</Text>
-              <Text style={styles.tagline}>The Everything App For Your Business</Text>
-            </View>
-          </Animated.View>
-
-          {/* Login Form */}
-          <Animated.View
-            style={[
-              styles.formContainer,
-              {
-                opacity: fadeAnim,
-                transform: [{ translateY: slideAnim }]
-              }
-            ]}
-          >
-            <View style={styles.welcomeSection}>
-              <Text style={styles.welcomeText}>Welcome Back!</Text>
-              <Text style={styles.subtitleText}>Sign in to continue your journey</Text>
-            </View>
-
-            {/* Email/Username Input */}
-            <View style={styles.inputContainer}>
-              <View style={styles.inputLabelContainer}>
-                <Text style={styles.inputLabel}>Email Address or Username</Text>
-              </View>
-              <View style={styles.inputWrapper}>
-                <Text style={styles.inputIcon}>📧</Text>
-                <TextInput
-                  style={styles.textInput}
-                  placeholder="Enter your email or username"
-                  placeholderTextColor="#9ca3af"
-                  value={email}
-                  onChangeText={setEmail}
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                />
-              </View>
-            </View>
-
-            {/* Password Input */}
-            <View style={styles.inputContainer}>
-              <View style={styles.inputLabelContainer}>
-                <Text style={styles.inputLabel}>Password</Text>
-              </View>
-              <View style={styles.inputWrapper}>
-                <Text style={styles.inputIcon}>🔒</Text>
-                <TextInput
-                  style={styles.textInput}
-                  placeholder="Enter your password"
-                  placeholderTextColor="#9ca3af"
-                  value={password}
-                  onChangeText={setPassword}
-                  secureTextEntry={!isPasswordVisible}
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                />
-                <TouchableOpacity
-                  style={styles.eyeButton}
-                  onPress={() => setIsPasswordVisible(!isPasswordVisible)}
-                >
-                  <Text style={styles.eyeButtonText}>
-                    {isPasswordVisible ? '👁️' : '👁️‍🗨️'}
-                  </Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-
-            {/* Forgot Password */}
-            <TouchableOpacity style={styles.forgotPasswordContainer} onPress={handleForgotPassword}>
-              <Text style={styles.forgotPasswordText}>Forgot Password?</Text>
-            </TouchableOpacity>
-
-            {/* Login Button */}
-            <TouchableOpacity
-              style={[styles.loginButton, isLoading && styles.loginButtonDisabled]}
-              onPress={handleLogin}
-              disabled={isLoading}
+            <KeyboardAvoidingView
+                behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+                className="flex-1"
             >
-              <Text style={styles.loginButtonText}>
-                {isLoading ? 'Signing In...' : 'Sign In'}
-              </Text>
-              {isLoading && <View style={styles.loadingSpinner} />}
-            </TouchableOpacity>
-          </Animated.View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+                <ScrollView
+                    contentContainerStyle={styles.scrollContent}
+                    showsVerticalScrollIndicator={false}
+                    keyboardShouldPersistTaps="handled"
+                >
+                    {/* Centered Workorio Logo with Text */}
+                    <Animated.View
+                        className="items-center mb-6"
+                        style={{
+                            opacity: fadeAnim,
+                            transform: [{ translateY: slideAnim }],
+                        }}
+                    >
+                        <Image source={BrandLogoBlack} className="w-48 h-12" resizeMode="contain" />
+                    </Animated.View>
 
-      {/* Application Version Lock Overlay */}
-      <Modal
-          transparent={true}
-          animationType="fade"
-          visible={!!versionMismatch}
-      >
-          <View style={styles.modalOverlay}>
-              <View style={styles.updateModal}>
-                  <Ionicons name="cloud-download-outline" size={48} color="#4f46e5" />
-                  <Text style={styles.updateTitle}>Upgrade Recommended</Text>
-                  <Text style={styles.updateMsg}>
-                      A vital system performance patch is available. Please update to the latest client revision.
-                  </Text>
-                  <TouchableOpacity
-                      style={styles.updateBtn}
-                      activeOpacity={0.85}
-                      onPress={handleUpdate}
-                  >
-                      <Text style={styles.updateBtnTxt}>Download Revision</Text>
-                  </TouchableOpacity>
-              </View>
-          </View>
-      </Modal>
-    </SafeAreaView>
-  );
+                    {/* Clean Login Card */}
+                    <Animated.View
+                        className="bg-white rounded-[24px] px-5 py-6 border border-slate-200/90"
+                        style={[
+                            styles.cleanLoginCard,
+                            {
+                                opacity: fadeAnim,
+                                transform: [{ translateY: slideAnim }],
+                            },
+                        ]}
+                    >
+                        <View className="flex-row items-center mb-1">
+                            <Text className="text-[25px] font-bold tracking-tight text-[#1D74F9]">Welcome </Text>
+                            <Text className="text-[25px] font-bold tracking-tight text-zinc-950">back</Text>
+                        </View>
+                        <Text className="text-[13.5px] text-zinc-500 mb-5">
+                            Sign in to your Workorio workspace.
+                        </Text>
+
+                        {/* Work Email Input */}
+                        <View className="mb-4">
+                            <Text className="text-[13px] font-semibold text-zinc-900 mb-1.5">Work email</Text>
+                            <View
+                                className={`flex-row items-center h-[46px] bg-slate-100/80 rounded-xl px-3.5 border ${focusedField === 'email' ? 'border-brand-blue bg-white' : 'border-slate-200/80'
+                                    }`}
+                            >
+                                <TextInput
+                                    className="flex-1 text-[14px] text-zinc-950 py-0"
+                                    placeholder="you@company.com"
+                                    placeholderTextColor="#94A3B8"
+                                    value={email}
+                                    onChangeText={setEmail}
+                                    onFocus={() => setFocusedField('email')}
+                                    onBlur={() => setFocusedField(null)}
+                                    autoCapitalize="none"
+                                    autoCorrect={false}
+                                    keyboardType="email-address"
+                                />
+                            </View>
+                        </View>
+
+                        {/* Password Input */}
+                        <View className="mb-4">
+                            <View className="flex-row justify-between items-center mb-1.5">
+                                <Text className="text-[13px] font-semibold text-zinc-900">Password</Text>
+                                <TouchableOpacity onPress={handleForgotPassword}>
+                                    <Text className="text-[12.5px] font-medium text-brand-blue">Forgot password?</Text>
+                                </TouchableOpacity>
+                            </View>
+                            <View
+                                className={`flex-row items-center h-[46px] bg-slate-100/80 rounded-xl px-3.5 border ${focusedField === 'password' ? 'border-brand-blue bg-white' : 'border-slate-200/80'
+                                    }`}
+                            >
+                                <TextInput
+                                    className="flex-1 text-[14px] text-zinc-950 py-0"
+                                    placeholder="Enter your password"
+                                    placeholderTextColor="#94A3B8"
+                                    value={password}
+                                    onChangeText={setPassword}
+                                    onFocus={() => setFocusedField('password')}
+                                    onBlur={() => setFocusedField(null)}
+                                    secureTextEntry={!isPasswordVisible}
+                                    autoCapitalize="none"
+                                    autoCorrect={false}
+                                />
+                                <TouchableOpacity
+                                    className="pl-2.5 py-1.5 justify-center items-center"
+                                    onPress={() => setIsPasswordVisible(!isPasswordVisible)}
+                                >
+                                    <Ionicons
+                                        name={isPasswordVisible ? 'eye-off-outline' : 'eye-outline'}
+                                        size={18}
+                                        color="#94A3B8"
+                                    />
+                                </TouchableOpacity>
+                            </View>
+                        </View>
+
+                        {/* Keep me signed in */}
+                        <TouchableOpacity
+                            className="flex-row items-center gap-2.5 mb-2"
+                            activeOpacity={0.75}
+                            onPress={() => setKeepSignedIn(!keepSignedIn)}
+                        >
+                            <View
+                                className={`w-[18px] h-[18px] rounded-[5px] items-center justify-center border ${keepSignedIn ? 'bg-brand-blue border-brand-blue' : 'bg-white border-zinc-300'
+                                    }`}
+                            >
+                                {keepSignedIn && <Ionicons name="checkmark" size={12} color="#FFFFFF" />}
+                            </View>
+                            <Text className="text-[13px] text-zinc-600">Keep me signed in</Text>
+                        </TouchableOpacity>
+
+                        {/* Unified Brand Blue-Indigo-Purple Submit Button */}
+                        <TouchableOpacity
+                            className={`h-[48px] rounded-xl overflow-hidden flex-row items-center justify-center gap-2 mt-3 shadow-md ${isLoading ? 'bg-zinc-400' : 'bg-[#434AFA]'
+                                }`}
+                            onPress={handleLogin}
+                            disabled={isLoading}
+                            activeOpacity={0.85}
+                        >
+                            {!isLoading && (
+                                <View
+                                    className="absolute inset-x-0 bottom-0 h-1/2 bg-[#7C3AED]/25"
+                                    pointerEvents="none"
+                                />
+                            )}
+                            {isLoading ? (
+                                <ActivityIndicator size="small" color="#FFFFFF" />
+                            ) : (
+                                <>
+                                    <Text className="text-[15px] font-semibold text-white">Sign In</Text>
+                                    <Ionicons name="arrow-forward" size={16} color="#FFFFFF" />
+                                </>
+                            )}
+                        </TouchableOpacity>
+                    </Animated.View>
+                </ScrollView>
+            </KeyboardAvoidingView>
+
+            {/* Application Version Lock Overlay */}
+            <Modal
+                transparent={true}
+                animationType="fade"
+                visible={!!versionMismatch}
+            >
+                <View style={styles.modalOverlay}>
+                    <View style={styles.updateModal}>
+                        <Ionicons name="cloud-download-outline" size={48} color="#4f46e5" />
+                        <Text style={styles.updateTitle}>Upgrade Recommended</Text>
+                        <Text style={styles.updateMsg}>
+                            A vital system performance patch is available. Please update to the latest client revision.
+                        </Text>
+                        <TouchableOpacity
+                            style={styles.updateBtn}
+                            activeOpacity={0.85}
+                            onPress={handleUpdate}
+                        >
+                            <Text style={styles.updateBtnTxt}>Download Revision</Text>
+                        </TouchableOpacity>
+                    </View>
+                </View>
+            </Modal>
+        </SafeAreaView>
+    );
 };
 
 export default LoginScreen;

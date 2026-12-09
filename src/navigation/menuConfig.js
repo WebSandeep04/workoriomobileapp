@@ -35,6 +35,22 @@ export const mobileMenuConfig = [
     ]
   },
   {
+    key: 'admin_tele_calling',
+    title: 'Tele Calling',
+    icon: 'bi bi-telephone-outbound',
+    feature_flag: 'is_tally_calling_enabled',
+    roles: ['admin'],
+    items: [
+      { route: 'calling.all', title: 'All Calls', icon: 'bi bi-telephone-outbound', permission: 'sales.calling.all' },
+      { route: 'calling.my', title: 'My Calls', icon: 'bi bi-person', permission: 'sales.calling.my' },
+      { route: 'calling.team', title: 'Team Calls', icon: 'bi bi-people', condition: 'has_subordinates', permission: 'sales.calling.team' },
+      { route: 'calling.assigned', title: 'Assigned Calls', icon: 'bi bi-person-check', condition: 'is_manager', permission: 'sales.calling.assigned' },
+      { route: 'calling.converted', title: 'Converted Calls', icon: 'bi bi-stars', permission: 'sales.calling.converted' },
+      { route: 'calling.todays', title: "Today's Calls", icon: 'bi bi-calendar-date', permission: 'sales.calling.todays' },
+      { route: 'calling.junk', title: 'Junk Calls', icon: 'bi bi-trash', permission: 'sales.calling.junk' },
+    ]
+  },
+  {
     key: 'admin_lead_generation',
     title: 'Lead Generation',
     icon: 'bi bi-person-plus',
@@ -62,7 +78,6 @@ export const mobileMenuConfig = [
     items: [
       { route: 'worklog', title: 'Timesheet', icon: 'bi bi-clipboard-check', permission: 'worklog.entry' },
       { route: 'worklog-history', title: 'Timesheet History', icon: 'bi bi-clock-history', permission: 'worklog.history' },
-      { route: 'worklog-missing-summary', title: 'Missing Entries Summary', icon: 'bi bi-exclamation-triangle', permission: 'worklog.missing_summary' },
     ]
   },
   {
@@ -101,7 +116,6 @@ export const mobileMenuConfig = [
       { route: 'approvals.petty', title: 'Petty Approval', icon: 'bi bi-cash', permission: 'approvals.petty', feature_flag: 'is_petty_cash_enable' },
       { route: 'worklog-approvals', title: 'Timesheet Approvals', icon: 'bi bi-check2-square', permission: 'approvals.worklog', feature_flag: 'is_worklog_enabled' },
       // { route: 'attendance.approval', title: 'Attendance Approval', icon: 'bi bi-person-check', permission: 'approvals.attendance' },
-      { route: 'attendance.unlock', title: 'Unlock Attendance', icon: 'bi bi-unlock', permission: 'approvals.unlock_attendance' },
       { route: 'leave.approvals', title: 'Leave Approval', icon: 'bi bi-calendar-check', permission: 'approvals.leave' },
     ]
   },

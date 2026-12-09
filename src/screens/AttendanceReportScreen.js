@@ -10,13 +10,15 @@ import {
     Modal, 
     TextInput, 
     Platform, 
-    Dimensions 
+    Dimensions,
+    StatusBar
 } from 'react-native';
 import Header from '../components/Header';
 import Toast from 'react-native-toast-message';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import api from '../api/client';
 import FormPickerModal from '../components/FormPickerModal';
+import { GlassBackground } from '../components/ui';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
@@ -556,7 +558,7 @@ const AttendanceReportScreen = () => {
                 <FlatList
                     data={dataList}
                     keyExtractor={(item, index) => index.toString()}
-                    contentContainerStyle={{ padding: 16, paddingBottom: 60 }}
+                    contentContainerStyle={{ padding: 12, paddingBottom: 60 }}
                     renderItem={({ item, index }) => {
                         const isExp = expandedDays[index];
                         const styleCfg = getStatusColorConfig(item.status);
@@ -567,23 +569,21 @@ const AttendanceReportScreen = () => {
                             <View style={styles.userLogCard}>
                                 {/* Card Header row */}
                                 <TouchableOpacity style={styles.userLogCardHead} activeOpacity={0.8} onPress={() => toggleExpandDay(index)}>
-                                    <View style={{ flex: 1 }}>
-                                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-                                            <Text style={styles.logDateTxt}>{item.display_date}</Text>
-                                            {!!item.is_wfh && <View style={styles.wfhPill}><Text style={styles.wfhPillTxt}>WFH</Text></View>}
-                                        </View>
+                                    <View style={styles.userLogLeftRow}>
+                                        <Text style={styles.logDateTxt}>{item.display_date}</Text>
                                         <View style={[styles.statusLabelPill, { backgroundColor: styleCfg.bg }]}>
                                             <Text style={[styles.statusLabelTxt, { color: styleCfg.txt }]}>
                                                 {styleCfg.label}
                                                 {item.holiday_name ? `: ${item.holiday_name}` : ''}
                                             </Text>
                                         </View>
+                                        {!!item.is_wfh && <View style={styles.wfhPill}><Text style={styles.wfhPillTxt}>WFH</Text></View>}
                                     </View>
 
-                                    <View style={{ alignItems: 'flex-end' }}>
+                                    <View style={styles.userLogRightRow}>
                                         <Text style={styles.logDurationTxt}>{totalStr} Hrs</Text>
                                         {hasMovements && (
-                                            <Ionicons name={isExp ? "chevron-up" : "chevron-down"} size={18} color="#94A3B8" style={{ marginTop: 4 }} />
+                                            <Ionicons name={isExp ? "chevron-up" : "chevron-down"} size={16} color="#94A3B8" />
                                         )}
                                     </View>
                                 </TouchableOpacity>
@@ -726,7 +726,7 @@ const AttendanceReportScreen = () => {
                 <FlatList
                     data={dataList}
                     keyExtractor={(item, index) => index.toString()}
-                    contentContainerStyle={{ padding: 16, paddingBottom: 60 }}
+                    contentContainerStyle={{ padding: 12, paddingBottom: 60 }}
                     renderItem={({ item }) => {
                         const cfg = getStatusColorConfig(item.status);
                         return (
@@ -772,7 +772,7 @@ const AttendanceReportScreen = () => {
                                         </View>
                                     </View>
                                     
-                                    <View style={{ flexDirection: 'row', gap: 16, marginTop: 8 }}>
+                                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 14, rowGap: 8, marginTop: 8 }}>
                                         <View style={styles.gridMetric}>
                                             <Ionicons name="business" size={12} color="#64748B" />
                                             <Text style={styles.gridMetricLabel}>OFFICE:</Text>
@@ -790,7 +790,7 @@ const AttendanceReportScreen = () => {
                                         </View>
                                     </View>
 
-                                    <View style={{ flexDirection: 'row', gap: 16, marginTop: 8 }}>
+                                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 14, rowGap: 8, marginTop: 8 }}>
                                         <View style={styles.gridMetric}>
                                             <Ionicons name="time" size={12} color="#F59E0B" />
                                             <Text style={styles.gridMetricLabel}>LATE BY:</Text>
@@ -832,8 +832,9 @@ const AttendanceReportScreen = () => {
        MAIN RENDER ENGINE
        ========================================== */
     return (
-        <View style={styles.mainWrapper}>
-            <Header title="Attendance Analytics" />
+        <GlassBackground>
+            <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
+            <Header title="Attendance Report" subtitle="Presence & Shift Analytics" />
 
             <FormPickerModal 
                 visible={pickerVisible}
@@ -845,21 +846,41 @@ const AttendanceReportScreen = () => {
                 onSelect={handlePickerSelect}
             />
 
-            {/* Top Segement Selection Navigation */}
-            <View>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabsBar}>
-                    <TouchableOpacity style={[styles.tabBtn, activeTab === 'today' && styles.tabBtnActive]} onPress={() => setActiveTab('today')}>
-                        <Text style={[styles.tabBtnTxt, activeTab === 'today' && styles.tabBtnTxtActive]}>Today</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity style={[styles.tabBtn, activeTab === 'user' && styles.tabBtnActive]} onPress={() => setActiveTab('user')}>
-                        <Text style={[styles.tabBtnTxt, activeTab === 'user' && styles.tabBtnTxtActive]}>User Wise</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity style={[styles.tabBtn, activeTab === 'monthly' && styles.tabBtnActive]} onPress={() => setActiveTab('monthly')}>
-                        <Text style={[styles.tabBtnTxt, activeTab === 'monthly' && styles.tabBtnTxtActive]}>Monthly</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity style={[styles.tabBtn, activeTab === 'date' && styles.tabBtnActive]} onPress={() => setActiveTab('date')}>
-                        <Text style={[styles.tabBtnTxt, activeTab === 'date' && styles.tabBtnTxtActive]}>Date Wise</Text>
-                    </TouchableOpacity>
+            {/* Top Glass Segmented Tabs */}
+            <View className="px-4 pt-3 pb-1">
+                <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                    <View className="flex-row bg-white p-1 rounded-2xl border border-slate-200/80 gap-1">
+                        {[
+                            { key: 'today', label: 'Today', icon: 'today-outline' },
+                            { key: 'user', label: 'User Wise', icon: 'person-outline' },
+                            { key: 'monthly', label: 'Monthly', icon: 'calendar-outline' },
+                            { key: 'date', label: 'Date Wise', icon: 'time-outline' },
+                        ].map((tab) => {
+                            const isActive = activeTab === tab.key;
+                            return (
+                                <TouchableOpacity
+                                    key={tab.key}
+                                    className={`px-3.5 py-2 rounded-xl flex-row items-center gap-1.5 ${
+                                        isActive ? 'bg-[#434AFA]' : 'bg-transparent'
+                                    }`}
+                                    onPress={() => setActiveTab(tab.key)}
+                                >
+                                    <Ionicons
+                                        name={tab.icon}
+                                        size={14}
+                                        color={isActive ? '#FFFFFF' : '#52525B'}
+                                    />
+                                    <Text
+                                        className={`text-[12.5px] font-bold ${
+                                            isActive ? 'text-white' : 'text-zinc-600'
+                                        }`}
+                                    >
+                                        {tab.label}
+                                    </Text>
+                                </TouchableOpacity>
+                            );
+                        })}
+                    </View>
                 </ScrollView>
             </View>
 
@@ -886,7 +907,7 @@ const AttendanceReportScreen = () => {
             {renderUserDropdown()}
             {renderMonthYearPicker()}
             {renderCustomCalendar()}
-        </View>
+        </GlassBackground>
     );
 };
 
@@ -993,30 +1014,43 @@ const styles = StyleSheet.create({
         borderWidth: 1, 
         borderColor: '#E2E8F0', 
         borderRadius: 10, 
-        marginBottom: 12, 
+        marginBottom: 8, 
         overflow: 'hidden' 
     },
     userLogCardHead: { 
         flexDirection: 'row', 
-        padding: 16, 
+        paddingHorizontal: 12,
+        paddingVertical: 10, 
         justifyContent: 'space-between', 
         alignItems: 'center',
-        minHeight: 72
     },
-    logDateTxt: { fontSize: 15, color: '#1E293B', fontWeight: '800' },
-    statusLabelPill: { alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 6, marginTop: 6 },
+    userLogLeftRow: {
+        flex: 1,
+        flexDirection: 'row',
+        alignItems: 'center',
+        flexWrap: 'wrap',
+        gap: 6,
+        marginRight: 8,
+    },
+    userLogRightRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 4,
+    },
+    logDateTxt: { fontSize: 14, color: '#1E293B', fontWeight: '800' },
+    statusLabelPill: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
     statusLabelTxt: { fontSize: 10, fontWeight: '800' },
     wfhPill: { backgroundColor: '#64748B', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 },
     wfhPillTxt: { color: '#FFF', fontSize: 9, fontWeight: '800' },
-    logDurationTxt: { fontSize: 15, fontWeight: '800', color: '#434AFA' },
+    logDurationTxt: { fontSize: 14, fontWeight: '800', color: '#434AFA' },
 
     expandedLogsBody: { 
         backgroundColor: '#F8FAFC', 
         borderTopWidth: 1, 
         borderTopColor: '#E2E8F0', 
-        padding: 14 
+        padding: 12 
     },
-    breakdownList: { gap: 12 },
+    breakdownList: { gap: 10 },
     movementItemRow: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
     lineIndicator: { width: 3, height: '100%', borderRadius: 2, minHeight: 30 },
     indicatorIn: { backgroundColor: '#10B981' },
@@ -1031,8 +1065,8 @@ const styles = StyleSheet.create({
         borderWidth: 1, 
         borderColor: '#E2E8F0', 
         borderRadius: 10, 
-        marginBottom: 12, 
-        padding: 12 
+        marginBottom: 8, 
+        padding: 10 
     },
     dateWiseLeft: { flexDirection: 'row', alignItems: 'center', gap: 10 },
     empAvatar: { width: 38, height: 38, borderRadius: 19, backgroundColor: '#EEF2FF', justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: '#C7D2FE' },

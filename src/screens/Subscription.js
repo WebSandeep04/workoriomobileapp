@@ -2,7 +2,6 @@ import React, { useState, useEffect, useCallback } from 'react';
 import {
     View,
     Text,
-    StyleSheet,
     FlatList,
     TouchableOpacity,
     ActivityIndicator,
@@ -13,22 +12,73 @@ import {
     Platform,
     KeyboardAvoidingView,
     Switch,
-    RefreshControl
+    RefreshControl,
+    StatusBar,
 } from 'react-native';
 import { useDispatch, useSelector } from 'react-redux';
 import { useIsFocused } from '@react-navigation/native';
 import Header from '../components/Header';
+import { GlassBackground } from '../components/ui';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import {
     fetchSubscriptions,
     fetchSubscriptionStats,
     createSubscription,
-    updateSubscriptionStatus,
     fetchSubscriptionHistory,
     fetchSubscriptionFormOptions,
     clearSubscriptionMessages,
-    resetHistory
+    resetHistory,
 } from '../store/slices/subscriptionSlice';
+
+const getInitialFormData = () => ({
+    customer_id: null,
+    subscription_name: '',
+    product_id: null,
+    amount: '',
+    billing_type: 'Prepaid',
+    start_date: new Date().toISOString().split('T')[0],
+    status: 'pending',
+    is_recurring: true,
+    recurrence_type: 'monthly',
+    recurrence_interval: '1',
+    alert_before_days: '5',
+    notes: '',
+});
+
+const getStatusVisuals = (status) => {
+    const lowerStatus = (status || '').toLowerCase();
+    if (lowerStatus === 'paid' || lowerStatus === 'payment received' || lowerStatus === 'active') {
+        return {
+            bg: 'bg-emerald-50',
+            border: 'border-emerald-200',
+            text: 'text-emerald-700',
+            dot: 'bg-emerald-500',
+        };
+    }
+    if (lowerStatus === 'overdue' || lowerStatus === 'cancelled' || lowerStatus === 'failed') {
+        return {
+            bg: 'bg-rose-50',
+            border: 'border-rose-200',
+            text: 'text-rose-700',
+            dot: 'bg-rose-500',
+        };
+    }
+    return {
+        bg: 'bg-amber-50',
+        border: 'border-amber-200',
+        text: 'text-amber-700',
+        dot: 'bg-amber-500',
+    };
+};
+
+const getInitials = (name) => {
+    if (!name) return 'C';
+    const parts = name.trim().split(/\s+/);
+    if (parts.length >= 2) {
+        return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+    }
+    return name.substring(0, 2).toUpperCase();
+};
 
 const Subscription = () => {
     const dispatch = useDispatch();
@@ -36,7 +86,6 @@ const Subscription = () => {
 
     const {
         subscriptions,
-        pagination,
         history,
         formOptions,
         stats,
@@ -45,55 +94,36 @@ const Subscription = () => {
         actionLoading,
         historyLoading,
         error,
-        successMessage
+        successMessage,
     } = useSelector((state) => state.subscription);
 
     const [refreshing, setRefreshing] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
-    const [activeTab, setActiveTab] = useState('all'); // 'all', 'active', 'recurring'
-    
-    // Screen View Modes: Match Sales UI
-    const [viewMode, setViewMode] = useState('card'); // 'card' or 'table'
-    
+    const [activeTab, setActiveTab] = useState('all'); // 'all' | 'active' | 'recurring' | 'non-recurring'
+    const [viewMode, setViewMode] = useState('card'); // 'card' | 'table'
+
     // Filters State
     const [filterModalVisible, setFilterModalVisible] = useState(false);
     const [activeFilterDropdown, setActiveFilterDropdown] = useState(null);
-    
     const [filterCustomer, setFilterCustomer] = useState(null);
     const [filterProduct, setFilterProduct] = useState(null);
     const [filterRecurrence, setFilterRecurrence] = useState(null);
     const [filterStatus, setFilterStatus] = useState(null);
     const [filterActive, setFilterActive] = useState(null);
-    const [viewGroup, setViewGroup] = useState(false); // Aggregate Customers View
+    const [viewGroup, setViewGroup] = useState(false);
 
     // Add Modal States
     const [addModalVisible, setAddModalVisible] = useState(false);
     const [activeFormDropdown, setActiveFormDropdown] = useState(null);
-    const [formData, setFormData] = useState({
-        customer_id: null,
-        subscription_name: '',
-        product_id: null,
-        amount: '',
-        billing_type: 'Prepaid',
-        start_date: new Date().toISOString().split('T')[0],
-        status: 'pending',
-        is_recurring: true,
-        recurrence_type: 'monthly',
-        recurrence_interval: '1',
-        alert_before_days: '5',
-        notes: '',
-    });
+    const [formData, setFormData] = useState(getInitialFormData);
 
     // Other Modals
     const [historyModalVisible, setHistoryModalVisible] = useState(false);
     const [selectedSub, setSelectedSub] = useState(null);
-    const [renewModalVisible, setRenewModalVisible] = useState(false);
-    const [renewalStatus, setRenewalStatus] = useState('Payment Received');
-    
+
     const [customerSearchText, setCustomerSearchText] = useState('');
     const [showCustomerDropdown, setShowCustomerDropdown] = useState(false);
 
-    // Count Applied Filters for Visual Badge indicator
     const getAppliedFilterCount = () => {
         let count = 0;
         if (filterCustomer) count++;
@@ -105,29 +135,31 @@ const Subscription = () => {
         return count;
     };
 
-    const loadData = useCallback((page = 1, shouldRefresh = false) => {
-        const params = {
-            page,
-            search: searchQuery,
-            view_group: viewGroup ? 1 : 0,
-        };
+    const loadData = useCallback(
+        (page = 1, shouldRefresh = false) => {
+            const params = {
+                page,
+                search: searchQuery,
+                view_group: viewGroup ? 1 : 0,
+            };
 
-        if (filterCustomer) params.customer_id = filterCustomer;
-        if (filterProduct) params.product_id = filterProduct;
-        if (filterRecurrence) params.recurrence_type = filterRecurrence;
-        if (filterStatus) params.status = filterStatus;
-        if (filterActive !== null) params.is_active = filterActive ? 1 : 0;
+            if (filterCustomer) params.customer_id = filterCustomer;
+            if (filterProduct) params.product_id = filterProduct;
+            if (filterRecurrence) params.recurrence_type = filterRecurrence;
+            if (filterStatus) params.status = filterStatus;
+            if (filterActive !== null) params.is_active = filterActive ? 1 : 0;
 
-        // Legacy quick tab mappings
-        if (filterActive === null && activeTab === 'active') params.is_active = 1;
-        if (filterRecurrence === null) {
-            if (activeTab === 'recurring') params.is_recurring = 1;
-            if (activeTab === 'non-recurring') params.is_recurring = 0;
-        }
+            if (filterActive === null && activeTab === 'active') params.is_active = 1;
+            if (filterRecurrence === null) {
+                if (activeTab === 'recurring') params.is_recurring = 1;
+                if (activeTab === 'non-recurring') params.is_recurring = 0;
+            }
 
-        if (shouldRefresh) setRefreshing(true);
-        dispatch(fetchSubscriptions(params)).finally(() => setRefreshing(false));
-    }, [dispatch, searchQuery, filterCustomer, filterProduct, filterRecurrence, filterStatus, filterActive, viewGroup, activeTab]);
+            if (shouldRefresh) setRefreshing(true);
+            dispatch(fetchSubscriptions(params)).finally(() => setRefreshing(false));
+        },
+        [dispatch, searchQuery, filterCustomer, filterProduct, filterRecurrence, filterStatus, filterActive, viewGroup, activeTab]
+    );
 
     const fetchAllDashboardData = useCallback(() => {
         loadData(1, false);
@@ -139,42 +171,29 @@ const Subscription = () => {
         if (isFocused) {
             fetchAllDashboardData();
         }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [isFocused, searchQuery, filterCustomer, filterProduct, filterRecurrence, filterStatus, filterActive, viewGroup, activeTab]);
+
+    const resetForm = () => {
+        setFormData(getInitialFormData());
+        setCustomerSearchText('');
+        setActiveFormDropdown(null);
+        setShowCustomerDropdown(false);
+    };
 
     useEffect(() => {
         if (successMessage) {
-            Alert.alert("Success", successMessage);
+            Alert.alert('Success', successMessage);
             setAddModalVisible(false);
-            setRenewModalVisible(false);
             dispatch(clearSubscriptionMessages());
             resetForm();
             fetchAllDashboardData();
         }
         if (error) {
-            Alert.alert("Error", typeof error === 'string' ? error : JSON.stringify(error));
+            Alert.alert('Error', typeof error === 'string' ? error : JSON.stringify(error));
             dispatch(clearSubscriptionMessages());
         }
     }, [successMessage, error, dispatch, fetchAllDashboardData]);
-
-    const resetForm = () => {
-        setFormData({
-            customer_id: null,
-            subscription_name: '',
-            product_id: null,
-            amount: '',
-            billing_type: 'Prepaid',
-            start_date: new Date().toISOString().split('T')[0],
-            status: 'pending',
-            is_recurring: true,
-            recurrence_type: 'monthly',
-            recurrence_interval: '1',
-            alert_before_days: '5',
-            notes: '',
-        });
-        setCustomerSearchText('');
-        setActiveFormDropdown(null);
-        setShowCustomerDropdown(false);
-    };
 
     const handleClearFilters = () => {
         setFilterCustomer(null);
@@ -188,22 +207,14 @@ const Subscription = () => {
 
     const handleAddSubmit = () => {
         if (!formData.customer_id && !formData.subscription_name) {
-            Alert.alert("Error", "Please link Customer or enter Subscription Name.");
+            Alert.alert('Error', 'Please link Customer or enter Subscription Name.');
             return;
         }
         if (!formData.amount || !formData.start_date || !formData.status) {
-            Alert.alert("Error", "Required fields missing (Amount, Start Date, Status).");
+            Alert.alert('Error', 'Required fields missing (Amount, Start Date, Status).');
             return;
         }
         dispatch(createSubscription(formData));
-    };
-
-    const handleStatusRenewal = () => {
-        if (!selectedSub) return;
-        dispatch(updateSubscriptionStatus({
-            id: selectedSub.id,
-            data: { status: renewalStatus }
-        }));
     };
 
     const viewHistoryDetails = (sub) => {
@@ -213,19 +224,14 @@ const Subscription = () => {
         setHistoryModalVisible(true);
     };
 
-    const openRenewalView = (sub) => {
-        setSelectedSub(sub);
-        setRenewalStatus('Payment Received');
-        setRenewModalVisible(true);
-    };
-
     const handleFormChange = (name, val) => {
-        setFormData(prev => ({ ...prev, [name]: val }));
+        setFormData((prev) => ({ ...prev, [name]: val }));
     };
 
-    const filteredCustomers = (formOptions.customers || []).filter(c => 
-        (c.name || '').toLowerCase().includes(customerSearchText.toLowerCase()) || 
-        (c.company_name || '').toLowerCase().includes(customerSearchText.toLowerCase())
+    const filteredCustomers = (formOptions.customers || []).filter(
+        (c) =>
+            (c.name || '').toLowerCase().includes(customerSearchText.toLowerCase()) ||
+            (c.company_name || '').toLowerCase().includes(customerSearchText.toLowerCase())
     );
 
     const selectCustomer = (cust) => {
@@ -239,36 +245,61 @@ const Subscription = () => {
     // ===========================================================
     const renderInlineFormDropdown = (label, valueKey, options, labelField = 'name', placeholder = 'Select') => {
         const currentVal = formData[valueKey];
-        const selected = options.find(o => String(o.id || o.status_name || o.val) === String(currentVal));
-        const displayText = selected ? (selected[labelField] || selected.name || selected.status_name || selected.label) : placeholder;
+        const selected = options.find((o) => String(o.id || o.status_name || o.val) === String(currentVal));
+        const displayText = selected
+            ? selected[labelField] || selected.name || selected.status_name || selected.label
+            : placeholder;
         const isOpen = activeFormDropdown === valueKey;
 
         return (
-            <View style={{ marginBottom: 12, zIndex: isOpen ? 1000 : 1 }}>
-                <Text style={styles.formLabel}>{label}</Text>
+            <View className="mb-3" style={{ zIndex: isOpen ? 1000 : 1 }}>
+                <Text className="text-[11.5px] font-semibold text-slate-600 mb-1.5">{label}</Text>
                 <TouchableOpacity
-                    style={[styles.formInput, { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }]}
+                    className={`h-11 rounded-xl border px-3 flex-row justify-between items-center ${isOpen ? 'border-[#434AFA] bg-indigo-50/30' : 'border-slate-200 bg-slate-50/90'
+                        }`}
                     onPress={() => setActiveFormDropdown(isOpen ? null : valueKey)}
                 >
-                    <Text style={{ color: currentVal ? '#1E293B' : '#94A3B8', fontSize: 13 }}>{displayText}</Text>
-                    <Ionicons name={isOpen ? "chevron-up" : "chevron-down"} size={16} color="#64748B" />
+                    <Text
+                        className={`text-[13px] flex-1 mr-2 ${currentVal ? 'text-zinc-950 font-medium' : 'text-zinc-400'
+                            }`}
+                        numberOfLines={1}
+                    >
+                        {displayText}
+                    </Text>
+                    <Ionicons
+                        name={isOpen ? 'chevron-up' : 'chevron-down'}
+                        size={16}
+                        color={isOpen ? '#434AFA' : '#64748B'}
+                    />
                 </TouchableOpacity>
 
                 {isOpen && (
-                    <ScrollView style={styles.dropdownList} nestedScrollEnabled keyboardShouldPersistTaps="handled">
+                    <ScrollView
+                        className="mt-1.5 rounded-xl border border-slate-200 bg-white max-h-44 shadow-md"
+                        nestedScrollEnabled
+                        keyboardShouldPersistTaps="handled"
+                    >
                         {options.map((opt, idx) => {
                             const optVal = opt.id || opt.status_name || opt.val;
                             const optLabel = opt[labelField] || opt.name || opt.status_name || opt.label;
+                            const isSelected = String(optVal) === String(currentVal);
                             return (
                                 <TouchableOpacity
                                     key={optVal || idx}
-                                    style={styles.dropdownItem}
+                                    className={`px-3.5 py-2.5 border-b border-slate-100 flex-row items-center justify-between ${isSelected ? 'bg-indigo-50/70' : ''
+                                        }`}
                                     onPress={() => {
                                         handleFormChange(valueKey, optVal);
                                         setActiveFormDropdown(null);
                                     }}
                                 >
-                                    <Text style={styles.dropdownItemText}>{optLabel}</Text>
+                                    <Text
+                                        className={`text-[13px] ${isSelected ? 'text-[#434AFA] font-bold' : 'text-zinc-800'
+                                            }`}
+                                    >
+                                        {optLabel}
+                                    </Text>
+                                    {isSelected && <Ionicons name="checkmark" size={16} color="#434AFA" />}
                                 </TouchableOpacity>
                             );
                         })}
@@ -278,46 +309,77 @@ const Subscription = () => {
         );
     };
 
-    const renderFilterDropdown = (label, currentValue, options, onSelect, valueKey, labelField = 'name', defaultLabel = 'All') => {
-        const selected = options.find(o => String(o.id || o.status_name || o.val || o.value) === String(currentValue));
-        const displayText = selected ? (selected[labelField] || selected.name || selected.status_name || selected.label) : defaultLabel;
+    const renderFilterDropdown = (
+        label,
+        currentValue,
+        options,
+        onSelect,
+        valueKey,
+        labelField = 'name',
+        defaultLabel = 'All'
+    ) => {
+        const selected = options.find(
+            (o) => String(o.id || o.status_name || o.val || o.value) === String(currentValue)
+        );
+        const displayText = selected
+            ? selected[labelField] || selected.name || selected.status_name || selected.label
+            : defaultLabel;
         const isOpen = activeFilterDropdown === valueKey;
 
         return (
-            <View style={{ marginBottom: 12, zIndex: isOpen ? 5000 : 1 }}>
-                <Text style={styles.filterFieldLabel}>{label}</Text>
+            <View className="mb-3.5" style={{ zIndex: isOpen ? 5000 : 1 }}>
+                <Text className="text-[12px] font-bold text-slate-600 mb-1.5">{label}</Text>
                 <TouchableOpacity
-                    style={[styles.filterFieldInput, isOpen && styles.filterFieldInputActive]}
+                    className={`h-11 rounded-xl border px-3 flex-row items-center justify-between ${isOpen ? 'border-[#434AFA] bg-indigo-50/30' : 'border-slate-200 bg-slate-50/90'
+                        }`}
                     onPress={() => setActiveFilterDropdown(isOpen ? null : valueKey)}
                 >
-                    <Text style={styles.filterFieldText} numberOfLines={1}>{displayText}</Text>
-                    <Ionicons name="chevron-down" size={14} color="#64748B" />
+                    <Text className="text-[13px] text-zinc-900 font-medium flex-1 mr-2" numberOfLines={1}>
+                        {displayText}
+                    </Text>
+                    <Ionicons
+                        name={isOpen ? 'chevron-up' : 'chevron-down'}
+                        size={15}
+                        color={isOpen ? '#434AFA' : '#64748B'}
+                    />
                 </TouchableOpacity>
+
                 {isOpen && (
-                    <View style={styles.filterDropdownFloat}>
-                        <ScrollView style={{ maxHeight: 150 }} nestedScrollEnabled keyboardShouldPersistTaps="handled">
+                    <View
+                        className="mt-1.5 rounded-xl border border-slate-200 bg-white shadow-lg"
+                        style={{ zIndex: 9999 }}
+                    >
+                        <ScrollView className="max-h-40" nestedScrollEnabled keyboardShouldPersistTaps="handled">
                             <TouchableOpacity
-                                style={styles.dropdownItem}
+                                className="px-3.5 py-2.5 border-b border-slate-100"
                                 onPress={() => {
                                     onSelect(null);
                                     setActiveFilterDropdown(null);
                                 }}
                             >
-                                <Text style={styles.dropdownItemText}>{defaultLabel}</Text>
+                                <Text className="text-[12.5px] font-semibold text-zinc-500">{defaultLabel}</Text>
                             </TouchableOpacity>
                             {options.map((opt, idx) => {
-                                const optVal = (opt.id !== undefined) ? opt.id : (opt.status_name || opt.val || opt.value);
+                                const optVal = opt.id !== undefined ? opt.id : opt.status_name || opt.val || opt.value;
                                 const optLabel = opt[labelField] || opt.name || opt.status_name || opt.label;
+                                const isSel = String(optVal) === String(currentValue);
                                 return (
                                     <TouchableOpacity
                                         key={optVal || idx}
-                                        style={styles.dropdownItem}
+                                        className={`px-3.5 py-2.5 border-b border-slate-100 flex-row items-center justify-between ${isSel ? 'bg-indigo-50/70' : ''
+                                            }`}
                                         onPress={() => {
                                             onSelect(optVal);
                                             setActiveFilterDropdown(null);
                                         }}
                                     >
-                                        <Text style={styles.dropdownItemText}>{optLabel}</Text>
+                                        <Text
+                                            className={`text-[12.5px] ${isSel ? 'text-[#434AFA] font-bold' : 'text-zinc-800'
+                                                }`}
+                                        >
+                                            {optLabel}
+                                        </Text>
+                                        {isSel && <Ionicons name="checkmark" size={15} color="#434AFA" />}
                                     </TouchableOpacity>
                                 );
                             })}
@@ -329,348 +391,131 @@ const Subscription = () => {
     };
 
     // ===========================================================
-    // RENDER CARD ROW UTILS
+    // BENTO PORTFOLIO & RENEWAL URGENCY HEADER
     // ===========================================================
-    const getStatusVisuals = (status) => {
-        const lowerStatus = (status || '').toLowerCase();
-        let color = '#FFFBEB';
-        let textCol = '#D97706';
-        if (lowerStatus === 'paid' || lowerStatus === 'payment received' || lowerStatus === 'active') {
-            color = '#F0FDF4';
-            textCol = '#16A34A';
-        } else if (lowerStatus === 'overdue' || lowerStatus === 'cancelled' || lowerStatus === 'failed') {
-            color = '#FEF2F2';
-            textCol = '#DC2626';
-        }
-        return { color, textCol };
-    };
-
-    const renderCardItem = ({ item }) => {
-        const custName = item.customer ? (item.customer.name || item.customer.company_name) : 'Custom Subscription';
-        const { color: statusBg, textCol: statusText } = getStatusVisuals(item.status);
-
-        return (
-            <View style={styles.card}>
-                <View style={styles.cardHeader}>
-                    <View style={{ flex: 1 }}>
-                        <Text style={styles.cardTitle}>{item.subscription_name || custName}</Text>
-                        {item.customer && item.subscription_name && (
-                            <Text style={styles.cardSubtitle}>{item.customer.company_name || item.customer.name}</Text>
-                        )}
+    const renderRenewalBento = () => (
+        <View className="px-4 pt-3.5">
+            {/* Top Portfolio Summary Card */}
+            <View className="bg-white rounded-3xl p-4 border border-slate-200/80 mb-3">
+                {statsLoading ? (
+                    <View className="h-20 justify-center items-center">
+                        <ActivityIndicator size="small" color="#434AFA" />
                     </View>
-                    <View style={[styles.badge, { backgroundColor: statusBg }]}>
-                        <Text style={[styles.badgeText, { color: statusText }]}>
-                            {(item.status || 'pending').toUpperCase()}
+                ) : (
+                    <>
+                        <View className="flex-row items-center justify-between">
+                            <View className="flex-row items-center gap-3 flex-1 mr-2">
+                                <View className="w-11 h-11 rounded-2xl bg-[#434AFA] items-center justify-center">
+                                    <Ionicons name="repeat" size={20} color="#FFFFFF" />
+                                </View>
+                                <View className="flex-1">
+                                    <Text className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+                                        Active Portfolio
+                                    </Text>
+                                    <View className="flex-row items-baseline gap-2 mt-0.5">
+                                        <Text className="text-[24px] font-bold text-zinc-950 tracking-tight">
+                                            {stats?.total_subscriptions || 0}
+                                        </Text>
+                                        <Text className="text-[12px] font-medium text-zinc-500">Contracts</Text>
+                                    </View>
+                                </View>
+                            </View>
+
+                            {/* <TouchableOpacity
+                                className="flex-row items-center gap-1.5 bg-indigo-50 border border-indigo-200/80 px-3.5 py-2 rounded-2xl"
+                                activeOpacity={0.8}
+                                onPress={() => {
+                                    resetForm();
+                                    setAddModalVisible(true);
+                                }}
+                            >
+                                <Ionicons name="add-circle" size={16} color="#434AFA" />
+                                <Text className="text-[12px] font-bold text-[#434AFA]">Contract</Text>
+                            </TouchableOpacity> */}
+                        </View>
+
+                        <View className="flex-row items-center justify-between mt-3 pt-3 border-t border-slate-100">
+                            <View className="flex-row items-center gap-1.5 bg-blue-50 border border-blue-100 px-2.5 py-1 rounded-full">
+                                <Ionicons name="people" size={12} color="#1D74F9" />
+                                <Text className="text-[11px] font-bold text-[#1D74F9]">
+                                    {stats?.total_customers || 0} Customers
+                                </Text>
+                            </View>
+
+                            <TouchableOpacity
+                                activeOpacity={0.8}
+                                onPress={() => setViewGroup((prev) => !prev)}
+                                className={`flex-row items-center gap-1.5 px-3 py-1 rounded-full border ${viewGroup
+                                    ? 'bg-[#434AFA] border-[#434AFA]'
+                                    : 'bg-slate-50 border-slate-200'
+                                    }`}
+                            >
+                                <Ionicons
+                                    name="layers-outline"
+                                    size={12}
+                                    color={viewGroup ? '#FFFFFF' : '#52525B'}
+                                />
+                                <Text
+                                    className={`text-[11px] font-bold ${viewGroup ? 'text-white' : 'text-zinc-600'
+                                        }`}
+                                >
+                                    {viewGroup ? 'Client Groups' : 'Group by Client'}
+                                </Text>
+                            </TouchableOpacity>
+                        </View>
+                    </>
+                )}
+            </View>
+
+            {/* 2-Column Renewal Urgency Split */}
+            <View className="flex-row gap-3">
+                <View className="flex-1 bg-white/90 rounded-2xl p-3.5 border border-amber-200/80 flex-row items-center gap-3">
+                    <View className="w-10 h-10 rounded-xl bg-amber-50 border border-amber-100 items-center justify-center">
+                        <Ionicons name="hourglass-outline" size={18} color="#D97706" />
+                    </View>
+                    <View className="flex-1">
+                        <Text className="text-[20px] font-bold text-zinc-950 leading-6">
+                            {stats?.coming_due || 0}
+                        </Text>
+                        <Text className="text-[11px] font-semibold text-amber-700 mt-0.5" numberOfLines={1}>
+                            Due Soon (15d)
                         </Text>
                     </View>
                 </View>
 
-                <View style={styles.cardBody}>
-                    <View style={styles.metaGrid}>
-                        <View style={styles.metaCol}>
-                            <Text style={styles.metaLabel}>PRODUCT</Text>
-                            <Text style={styles.metaVal}>{item.product?.product_name || 'Default Service'}</Text>
-                        </View>
-                        <View style={styles.metaCol}>
-                            <Text style={styles.metaLabel}>RENEWAL TYPE</Text>
-                            <Text style={styles.metaVal}>
-                                {item.is_recurring ? `Recurring (${item.recurrence_type})` : 'One-time'}
-                            </Text>
-                        </View>
+                <View className="flex-1 bg-white/90 rounded-2xl p-3.5 border border-rose-200/80 flex-row items-center gap-3">
+                    <View className="w-10 h-10 rounded-xl bg-rose-50 border border-rose-100 items-center justify-center">
+                        <Ionicons name="alert-circle-outline" size={19} color="#EF4444" />
                     </View>
-
-                    <View style={styles.metaGrid}>
-                        <View style={styles.metaCol}>
-                            <Text style={styles.metaLabel}>AMOUNT</Text>
-                            <Text style={[styles.metaVal, { color: '#1E293B', fontWeight: 'bold' }]}>₹{item.amount || 0}</Text>
-                        </View>
-                        <View style={styles.metaCol}>
-                            <Text style={styles.metaLabel}>NEXT DUE</Text>
-                            <Text style={styles.metaVal}>{item.latest_history?.due_date || item.start_date || 'N/A'}</Text>
-                        </View>
-                    </View>
-
-                    {item.notes ? (
-                        <View style={styles.notesBox}>
-                            <Text style={styles.notesText} numberOfLines={2}>{item.notes}</Text>
-                        </View>
-                    ) : null}
-                </View>
-
-                <View style={styles.cardActions}>
-                    <TouchableOpacity style={[styles.actBtn, styles.btnSecondary]} onPress={() => viewHistoryDetails(item)}>
-                        <Ionicons name="time-outline" size={14} color="#475569" />
-                        <Text style={styles.actBtnTextSecondary}>History</Text>
-                    </TouchableOpacity>
-
-                    <TouchableOpacity style={[styles.actBtn, styles.btnPrimary]} onPress={() => openRenewalView(item)}>
-                        <Ionicons name="checkmark-done-outline" size={14} color="#FFF" />
-                        <Text style={styles.actBtnTextPrimary}>Renew</Text>
-                    </TouchableOpacity>
-                </View>
-            </View>
-        );
-    };
-
-    const renderGroupedCardItem = ({ item }) => {
-        const initial = (item.name || 'C').charAt(0).toUpperCase();
-        return (
-            <View style={styles.groupedCard}>
-                <View style={styles.groupTop}>
-                    <View style={styles.avatarCircle}>
-                        <Text style={styles.avatarChar}>{initial}</Text>
-                    </View>
-                    <View style={{ flex: 1 }}>
-                        <Text style={styles.groupedCardTitle}>{item.name || 'Unnamed Customer'}</Text>
-                        <Text style={styles.groupedCardSubtitle}>{item.company_name || 'Individual'}</Text>
-                    </View>
-                    <View style={styles.countBadge}>
-                        <Text style={styles.countBadgeText}>{item.subscriptions_count || 0} Subs</Text>
-                    </View>
-                </View>
-                <View style={styles.groupedCardBody}>
-                    {item.email && (
-                        <View style={styles.groupDetailRow}>
-                            <Ionicons name="mail-outline" size={13} color="#64748B" />
-                            <Text style={styles.groupDetailText}>{item.email}</Text>
-                        </View>
-                    )}
-                    {item.phone && (
-                        <View style={styles.groupDetailRow}>
-                            <Ionicons name="call-outline" size={13} color="#64748B" />
-                            <Text style={styles.groupDetailText}>{item.phone}</Text>
-                        </View>
-                    )}
-                </View>
-                <TouchableOpacity 
-                    style={styles.groupedBtn} 
-                    onPress={() => {
-                        setFilterCustomer(item.id);
-                        setViewGroup(false);
-                    }}
-                >
-                    <Text style={styles.groupedBtnTxt}>View Subscriptions</Text>
-                    <Ionicons name="arrow-forward" size={14} color="#4F46E5" />
-                </TouchableOpacity>
-            </View>
-        );
-    };
-
-    // ===========================================================
-    // RENDER TABLE MODE UTILS
-    // ===========================================================
-
-    // TABLE RENDER A: Subscriptions
-    const renderSubTableHeader = () => (
-        <View style={styles.tableHeader}>
-            <View style={{ width: 100 }}><Text style={styles.tableHeaderText}>Status</Text></View>
-            <View style={{ width: 150 }}><Text style={styles.tableHeaderText}>Subscription Name</Text></View>
-            <View style={{ width: 150 }}><Text style={styles.tableHeaderText}>Customer</Text></View>
-            <View style={{ width: 140 }}><Text style={styles.tableHeaderText}>Product</Text></View>
-            <View style={{ width: 100 }}><Text style={styles.tableHeaderText}>Amount</Text></View>
-            <View style={{ width: 120 }}><Text style={styles.tableHeaderText}>Type</Text></View>
-            <View style={{ width: 120 }}><Text style={styles.tableHeaderText}>Next Due</Text></View>
-            <View style={{ width: 100 }}><Text style={styles.tableHeaderText}>Billing</Text></View>
-            <View style={{ width: 140, alignItems: 'center' }}><Text style={styles.tableHeaderText}>Actions</Text></View>
-        </View>
-    );
-
-    const renderSubTableRow = ({ item }) => {
-        const custName = item.customer ? (item.customer.name || item.customer.company_name) : '-';
-        const { color: statusBg, textCol: statusText } = getStatusVisuals(item.status);
-        
-        return (
-            <View style={styles.tableRow}>
-                <View style={{ width: 100 }}>
-                    <View style={[styles.badge, { backgroundColor: statusBg, paddingVertical: 2, alignSelf: 'flex-start' }]}>
-                        <Text style={[styles.badgeText, { color: statusText, fontSize: 8 }]}>
-                            {(item.status || 'pending').toUpperCase()}
+                    <View className="flex-1">
+                        <Text className="text-[20px] font-bold text-zinc-950 leading-6">
+                            {stats?.overdue || 0}
+                        </Text>
+                        <Text className="text-[11px] font-semibold text-rose-600 mt-0.5" numberOfLines={1}>
+                            Overdue
                         </Text>
                     </View>
                 </View>
-                <Text style={[styles.tableCell, { width: 150, fontWeight: '600' }]} numberOfLines={1}>{item.subscription_name || 'Subscription'}</Text>
-                <Text style={[styles.tableCell, { width: 150 }]} numberOfLines={1}>{custName}</Text>
-                <Text style={[styles.tableCell, { width: 140 }]} numberOfLines={1}>{item.product?.product_name || 'Service'}</Text>
-                <Text style={[styles.tableCell, { width: 100, fontWeight: 'bold' }]}>₹{item.amount || 0}</Text>
-                <Text style={[styles.tableCell, { width: 120 }]}>{item.is_recurring ? `Recurring (${item.recurrence_type})` : 'One-Time'}</Text>
-                <Text style={[styles.tableCell, { width: 120 }]}>{item.latest_history?.due_date || item.start_date || 'N/A'}</Text>
-                <Text style={[styles.tableCell, { width: 100 }]}>{item.billing_type || 'Prepaid'}</Text>
-                <View style={{ width: 140, flexDirection: 'row', gap: 8, justifyContent: 'center' }}>
-                    <TouchableOpacity onPress={() => viewHistoryDetails(item)}>
-                        <Ionicons name="time-outline" size={18} color="#475569" />
-                    </TouchableOpacity>
-                    <TouchableOpacity onPress={() => openRenewalView(item)}>
-                        <Ionicons name="checkmark-done-circle-outline" size={18} color="#4F46E5" />
-                    </TouchableOpacity>
-                </View>
             </View>
-        );
-    };
-
-    // TABLE RENDER B: Grouped Customers
-    const renderGroupTableHeader = () => (
-        <View style={styles.tableHeader}>
-            <View style={{ width: 150 }}><Text style={styles.tableHeaderText}>Customer Name</Text></View>
-            <View style={{ width: 150 }}><Text style={styles.tableHeaderText}>Company Name</Text></View>
-            <View style={{ width: 180 }}><Text style={styles.tableHeaderText}>Email</Text></View>
-            <View style={{ width: 120 }}><Text style={styles.tableHeaderText}>Phone</Text></View>
-            <View style={{ width: 100, alignItems: 'center' }}><Text style={styles.tableHeaderText}>Subs Count</Text></View>
-            <View style={{ width: 120, alignItems: 'center' }}><Text style={styles.tableHeaderText}>Action</Text></View>
         </View>
     );
 
-    const renderGroupTableRow = ({ item }) => {
-        return (
-            <View style={styles.tableRow}>
-                <Text style={[styles.tableCell, { width: 150, fontWeight: '600' }]} numberOfLines={1}>{item.name || 'Unnamed'}</Text>
-                <Text style={[styles.tableCell, { width: 150 }]} numberOfLines={1}>{item.company_name || 'Individual'}</Text>
-                <Text style={[styles.tableCell, { width: 180 }]} numberOfLines={1}>{item.email || '-'}</Text>
-                <Text style={[styles.tableCell, { width: 120 }]}>{item.phone || '-'}</Text>
-                <View style={{ width: 100, alignItems: 'center' }}>
-                    <View style={styles.countBadge}>
-                        <Text style={styles.countBadgeText}>{item.subscriptions_count || 0}</Text>
-                    </View>
-                </View>
-                <View style={{ width: 120, alignItems: 'center' }}>
-                    <TouchableOpacity 
-                        style={[styles.groupedBtn, { marginTop: 0, paddingVertical: 4, paddingHorizontal: 8 }]}
-                        onPress={() => {
-                            setFilterCustomer(item.id);
-                            setViewGroup(false);
-                        }}
-                    >
-                        <Text style={[styles.groupedBtnTxt, { fontSize: 11 }]}>View</Text>
-                        <Ionicons name="arrow-forward" size={11} color="#4F46E5" />
-                    </TouchableOpacity>
-                </View>
-            </View>
-        );
-    };
+    const LIFECYCLE_TABS = [
+        { key: 'all', label: 'All', icon: 'apps-outline' },
+        { key: 'active', label: 'Active', icon: 'checkmark-circle-outline' },
+        { key: 'recurring', label: 'Recurring', icon: 'repeat-outline' },
+        { key: 'non-recurring', label: 'One-Time', icon: 'flash-outline' },
+    ];
 
-    // ===========================================================
-    // MAIN CONTENT SWITCHER
-    // ===========================================================
-    const renderListContent = () => {
-        if (loading && subscriptions.length === 0) {
-            return (
-                <View style={styles.centerBox}>
-                    <ActivityIndicator size="large" color="#6366F1" />
-                    <Text style={styles.loadingText}>Loading records...</Text>
-                </View>
-            );
-        }
-
-        const isEmpty = subscriptions.length === 0;
-        const emptyView = (
-            <View style={styles.emptyContainer}>
-                <Ionicons name={viewGroup ? "people-outline" : "card-outline"} size={60} color="#CBD5E1" />
-                <Text style={styles.emptyTitle}>No Records Found</Text>
-                <Text style={styles.emptySubtitle}>Adjust filters or try searching different keywords.</Text>
-            </View>
-        );
-
-        if (viewMode === 'card') {
-            // Vertical Card Rendering
-            return (
-                <FlatList
-                    data={subscriptions}
-                    renderItem={viewGroup ? renderGroupedCardItem : renderCardItem}
-                    keyExtractor={(item) => item.id.toString()}
-                    contentContainerStyle={styles.scrollContainer}
-                    refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => loadData(1, true)} />}
-                    ListEmptyComponent={emptyView}
-                />
-            );
-        } else {
-            // Horizontal Table Rendering (Ported from LeadScreen)
-            return (
-                <View style={{ flex: 1 }}>
-                    <ScrollView horizontal showsHorizontalScrollIndicator={true} bounces={false}>
-                        <View style={{ flex: 1 }}>
-                            {viewGroup ? renderGroupTableHeader() : renderSubTableHeader()}
-                            <FlatList
-                                data={subscriptions}
-                                renderItem={viewGroup ? renderGroupTableRow : renderSubTableRow}
-                                keyExtractor={(item) => item.id.toString()}
-                                contentContainerStyle={{ paddingBottom: 80 }}
-                                refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => loadData(1, true)} />}
-                                ListEmptyComponent={!loading && emptyView}
-                            />
-                        </View>
-                    </ScrollView>
-                </View>
-            );
-        }
-    };
-
-    return (
-        <View style={styles.wrapper}>
-            <Header title="Subscriptions" />
-
-            {/* Top KPIs View */}
-            {statsLoading ? (
-                <View style={[styles.statsRibbon, { justifyContent: 'center', height: 70 }]}>
-                    <ActivityIndicator size="small" color="#6366F1" />
-                </View>
-            ) : (
-                <ScrollView 
-                    horizontal 
-                    style={{ flexGrow: 0 }} 
-                    showsHorizontalScrollIndicator={false} 
-                    contentContainerStyle={styles.statsRibbon}
-                >
-                    <View style={[styles.statCard, { borderLeftColor: '#6366F1' }]}>
-                        <View style={[styles.statIconBox, { backgroundColor: '#EEF2FF' }]}>
-                            <Ionicons name="people" size={16} color="#6366F1" />
-                        </View>
-                        <View>
-                            <Text style={styles.statCount}>{stats?.total_customers || 0}</Text>
-                            <Text style={styles.statName}>Customers</Text>
-                        </View>
-                    </View>
-
-                    <View style={[styles.statCard, { borderLeftColor: '#3B82F6' }]}>
-                        <View style={[styles.statIconBox, { backgroundColor: '#EFF6FF' }]}>
-                            <Ionicons name="card-outline" size={16} color="#3B82F6" />
-                        </View>
-                        <View>
-                            <Text style={styles.statCount}>{stats?.total_subscriptions || 0}</Text>
-                            <Text style={styles.statName}>Total Subs</Text>
-                        </View>
-                    </View>
-
-                    <View style={[styles.statCard, { borderLeftColor: '#F59E0B' }]}>
-                        <View style={[styles.statIconBox, { backgroundColor: '#FFFBEB' }]}>
-                            <Ionicons name="hourglass-outline" size={16} color="#F59E0B" />
-                        </View>
-                        <View>
-                            <Text style={styles.statCount}>{stats?.coming_due || 0}</Text>
-                            <Text style={styles.statName}>Due (15d)</Text>
-                        </View>
-                    </View>
-
-                    <View style={[styles.statCard, { borderLeftColor: '#EF4444' }]}>
-                        <View style={[styles.statIconBox, { backgroundColor: '#FEF2F2' }]}>
-                            <Ionicons name="alert-circle-outline" size={16} color="#EF4444" />
-                        </View>
-                        <View>
-                            <Text style={styles.statCount}>{stats?.overdue || 0}</Text>
-                            <Text style={styles.statName}>Overdue</Text>
-                        </View>
-                    </View>
-                </ScrollView>
-            )}
-
-            {/* ========================================================== */}
-            {/* SEARCH BAR, SWITCHERS, AND FILTER ACTIONS (MATCHES SALES SCREEN) */}
-            {/* ========================================================== */}
-            <View style={styles.actionBarContainer}>
-                {/* 1. Search Input Field */}
-                <View style={styles.searchContainer}>
-                    <Ionicons name="search" size={18} color="#94A3B8" style={{ marginRight: 6 }} />
+    const renderCommandBar = () => (
+        <View className="px-4 mt-3 mb-2">
+            {/* Glass Search + Filter + View Mode */}
+            <View className="flex-row items-center gap-2 bg-white rounded-2xl p-1.5 border border-slate-200/80">
+                <View className="flex-1 flex-row items-center bg-slate-50/90 rounded-xl px-3 h-10 border border-slate-100">
+                    <Ionicons name="search-outline" size={16} color="#94A3B8" />
                     <TextInput
-                        style={styles.searchInput}
-                        placeholder={viewGroup ? "Search customer groups..." : "Search ledger records..."}
+                        className="flex-1 ml-2 text-[13px] text-zinc-950 py-0"
+                        placeholder={viewGroup ? 'Search customer groups...' : 'Search contracts, clients...'}
                         placeholderTextColor="#94A3B8"
                         value={searchQuery}
                         onChangeText={setSearchQuery}
@@ -682,85 +527,505 @@ const Subscription = () => {
                     )}
                 </View>
 
-                {/* 2. Grid vs Table Mode Toggle Switchers */}
-                <View style={styles.toggleContainer}>
-                    <TouchableOpacity
-                        style={[styles.toggleButton, viewMode === 'card' && styles.activeToggle]}
-                        onPress={() => setViewMode('card')}
-                    >
-                        <Ionicons name="grid-outline" size={18} color={viewMode === 'card' ? '#fff' : '#64748B'} />
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                        style={[styles.toggleButton, viewMode === 'table' && styles.activeToggle]}
-                        onPress={() => setViewMode('table')}
-                    >
-                        <Ionicons name="list-outline" size={18} color={viewMode === 'table' ? '#fff' : '#64748B'} />
-                    </TouchableOpacity>
-                </View>
-
-                {/* 3. Filter Activation Trigger */}
                 <TouchableOpacity
-                    style={[
-                        styles.toggleContainer, 
-                        { padding: 8 }, 
-                        getAppliedFilterCount() > 0 && { backgroundColor: '#EEF2FF', borderColor: '#C7D2FE', borderWidth: 1 }
-                    ]}
+                    className={`h-10 px-3 rounded-xl flex-row items-center justify-center gap-1 border ${getAppliedFilterCount() > 0
+                        ? 'bg-[#434AFA] border-[#434AFA]'
+                        : 'bg-indigo-50/80 border-indigo-100'
+                        }`}
+                    activeOpacity={0.8}
                     onPress={() => setFilterModalVisible(true)}
                 >
-                    <Ionicons 
-                        name="filter" 
-                        size={18} 
-                        color={getAppliedFilterCount() > 0 ? '#4F46E5' : '#64748B'} 
+                    <Ionicons
+                        name="options-outline"
+                        size={16}
+                        color={getAppliedFilterCount() > 0 ? '#FFFFFF' : '#434AFA'}
                     />
                     {getAppliedFilterCount() > 0 && (
-                        <View style={styles.filterBadgeDot}>
-                            <Text style={styles.filterBadgeDotText}>{getAppliedFilterCount()}</Text>
-                        </View>
+                        <Text className="text-[11px] font-bold text-white">{getAppliedFilterCount()}</Text>
                     )}
                 </TouchableOpacity>
+
+                <View className="flex-row bg-slate-100/90 rounded-xl p-1 border border-slate-200/60">
+                    <TouchableOpacity
+                        className={`w-8 h-8 rounded-lg items-center justify-center ${viewMode === 'card' ? 'bg-white' : ''
+                            }`}
+                        onPress={() => setViewMode('card')}
+                    >
+                        <Ionicons
+                            name="grid-outline"
+                            size={15}
+                            color={viewMode === 'card' ? '#434AFA' : '#64748B'}
+                        />
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                        className={`w-8 h-8 rounded-lg items-center justify-center ${viewMode === 'table' ? 'bg-white' : ''
+                            }`}
+                        onPress={() => setViewMode('table')}
+                    >
+                        <Ionicons
+                            name="list-outline"
+                            size={16}
+                            color={viewMode === 'table' ? '#434AFA' : '#64748B'}
+                        />
+                    </TouchableOpacity>
+                </View>
             </View>
 
-            {/* Secondary Action tabs bar - Keep it static */}
-            <View style={styles.tabSectionSticky}>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabRow}>
-                    {['all', 'active', 'recurring', 'non-recurring'].map((tab) => (
+            {/* Lifecycle Filter Pills */}
+            <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                className="mt-2.5"
+                contentContainerStyle={{ gap: 8, paddingRight: 8 }}
+            >
+                {LIFECYCLE_TABS.map((tab) => {
+                    const isActive = activeTab === tab.key;
+                    return (
                         <TouchableOpacity
-                            key={tab}
-                            style={[styles.tabItem, activeTab === tab && styles.tabItemActive]}
-                            onPress={() => setActiveTab(tab)}
+                            key={tab.key}
+                            activeOpacity={0.8}
+                            onPress={() => setActiveTab(tab.key)}
+                            className={`flex-row items-center gap-1.5 px-3.5 py-1.5 rounded-full border ${isActive
+                                ? 'bg-[#434AFA] border-[#434AFA]'
+                                : 'bg-white border-slate-200/80'
+                                }`}
                         >
-                            <Text style={[styles.tabText, activeTab === tab && styles.tabTextActive]}>
-                                {tab === 'non-recurring' ? 'One-Time' : tab.charAt(0).toUpperCase() + tab.slice(1)}
+                            <Ionicons
+                                name={tab.icon}
+                                size={13}
+                                color={isActive ? '#FFFFFF' : '#52525B'}
+                            />
+                            <Text
+                                className={`text-[12px] font-semibold ${isActive ? 'text-white' : 'text-zinc-700'
+                                    }`}
+                            >
+                                {tab.label}
                             </Text>
                         </TouchableOpacity>
-                    ))}
-                </ScrollView>
+                    );
+                })}
+            </ScrollView>
+        </View>
+    );
+
+    // ===========================================================
+    // RENDER CARD ITEMS
+    // ===========================================================
+    const renderCardItem = ({ item }) => {
+        const custName = item.customer ? item.customer.name || item.customer.company_name : 'Custom Subscription';
+        const statusVisual = getStatusVisuals(item.status);
+        const rawDue = item.latest_history?.due_date || item.start_date;
+        const nextDue = rawDue ? String(rawDue).split('T')[0] : 'N/A';
+
+        return (
+            <View className="mx-4 bg-white rounded-3xl p-4 mb-3.5 border border-slate-200/80">
+                {/* Header */}
+                <View className="flex-row items-start justify-between gap-2.5">
+                    <View className="flex-row items-center gap-3 flex-1">
+                        <View
+                            className={`w-11 h-11 rounded-2xl border items-center justify-center ${item.is_recurring
+                                ? 'bg-indigo-50 border-indigo-100'
+                                : 'bg-sky-50 border-sky-100'
+                                }`}
+                        >
+                            <Ionicons
+                                name={item.is_recurring ? 'repeat' : 'document-text-outline'}
+                                size={20}
+                                color={item.is_recurring ? '#434AFA' : '#0284C7'}
+                            />
+                        </View>
+                        <View className="flex-1">
+                            <Text className="text-[15.5px] font-bold text-zinc-950" numberOfLines={1}>
+                                {item.subscription_name || custName}
+                            </Text>
+                            <View className="flex-row items-center gap-1 mt-0.5">
+                                <Ionicons name="business-outline" size={12} color="#71717A" />
+                                <Text className="text-[12px] font-medium text-zinc-500 flex-1" numberOfLines={1}>
+                                    {item.customer ? item.customer.company_name || item.customer.name : 'Direct Client'}
+                                </Text>
+                            </View>
+                        </View>
+                    </View>
+
+                    <View
+                        className={`flex-row items-center gap-1.5 px-2.5 py-1 rounded-full border ${statusVisual.bg} ${statusVisual.border}`}
+                    >
+                        <View className={`w-1.5 h-1.5 rounded-full ${statusVisual.dot}`} />
+                        <Text className={`text-[10px] font-bold uppercase ${statusVisual.text}`}>
+                            {item.status || 'pending'}
+                        </Text>
+                    </View>
+                </View>
+
+                {/* Financial Highlight Strip */}
+                <View className="flex-row items-center justify-between gap-3 bg-slate-50 rounded-2xl p-3 mt-3 border border-slate-100">
+                    <View className="flex-1 min-w-0">
+                        <Text className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">
+                            Contract Value
+                        </Text>
+                        <View className="flex-row items-center flex-wrap gap-1.5 mt-0.5">
+                            <Text className="text-[18px] font-bold text-zinc-950" numberOfLines={1}>
+                                ₹{item.amount || 0}
+                            </Text>
+                            <View className="px-2 py-0.5 rounded-md bg-white border border-slate-200/80">
+                                <Text className="text-[10px] font-semibold text-zinc-600">
+                                    {item.billing_type || 'Prepaid'}
+                                </Text>
+                            </View>
+                        </View>
+                    </View>
+
+                    <View className="items-end shrink-0 max-w-[46%]">
+                        <Text className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">
+                            Next Due
+                        </Text>
+                        <View className="flex-row items-center gap-1 mt-1 bg-white px-2.5 py-1 rounded-xl border border-slate-200/70">
+                            <Ionicons name="calendar-outline" size={12} color="#434AFA" />
+                            <Text className="text-[11.5px] font-bold text-zinc-800" numberOfLines={1}>
+                                {nextDue}
+                            </Text>
+                        </View>
+                    </View>
+                </View>
+
+                {/* Product & Recurrence Row */}
+                <View className="flex-row items-center justify-between gap-2 mt-3">
+                    <View className="flex-row items-center gap-2 flex-1">
+                        <View className="w-7 h-7 rounded-lg bg-slate-100 items-center justify-center">
+                            <Ionicons name="cube-outline" size={13} color="#52525B" />
+                        </View>
+                        <Text className="text-[12.5px] font-medium text-zinc-700 flex-1" numberOfLines={1}>
+                            {item.product?.product_name || 'Default Service'}
+                        </Text>
+                    </View>
+
+                    <View className="flex-row items-center gap-1.5 bg-indigo-50/70 border border-indigo-100 px-2.5 py-1 rounded-xl">
+                        <Ionicons name="sync-outline" size={12} color="#434AFA" />
+                        <Text className="text-[11px] font-semibold text-[#434AFA]">
+                            {item.is_recurring ? `Recurring (${item.recurrence_type})` : 'One-time'}
+                        </Text>
+                    </View>
+                </View>
+
+                {/* Notes Preview */}
+                {item.notes ? (
+                    <View className="mt-3 bg-indigo-50/40 rounded-2xl px-3 py-2.5 border border-indigo-100/70 flex-row items-start gap-2">
+                        <Ionicons name="document-text-outline" size={14} color="#6366F1" style={{ marginTop: 1 }} />
+                        <Text className="text-[12px] text-zinc-600 italic flex-1 leading-4" numberOfLines={2}>
+                            {item.notes}
+                        </Text>
+                    </View>
+                ) : null}
+
+                {/* History Footer */}
+                <View className="mt-3.5 pt-3 border-t border-slate-100">
+                    <TouchableOpacity
+                        className="flex-row items-center justify-center gap-1.5 h-10 rounded-2xl bg-slate-100 border border-slate-200/70"
+                        activeOpacity={0.75}
+                        onPress={() => viewHistoryDetails(item)}
+                    >
+                        <Ionicons name="time-outline" size={15} color="#3F3F46" />
+                        <Text className="text-[12.5px] font-bold text-zinc-700">History</Text>
+                    </TouchableOpacity>
+                </View>
+            </View>
+        );
+    };
+
+    const renderGroupedCardItem = ({ item }) => (
+        <View className="mx-4 bg-white rounded-3xl p-4 mb-3.5 border border-slate-200/80">
+            <View className="flex-row items-center gap-3">
+                <View className="w-11 h-11 rounded-2xl bg-indigo-50 border border-indigo-100 items-center justify-center">
+                    <Text className="text-[15px] font-bold text-[#434AFA]">{getInitials(item.name)}</Text>
+                </View>
+                <View className="flex-1">
+                    <Text className="text-[15px] font-bold text-zinc-950" numberOfLines={1}>
+                        {item.name || 'Unnamed Customer'}
+                    </Text>
+                    <Text className="text-[12px] text-zinc-500 mt-0.5" numberOfLines={1}>
+                        {item.company_name || 'Individual'}
+                    </Text>
+                </View>
+                <View className="px-3 py-1 rounded-full bg-indigo-50 border border-indigo-100">
+                    <Text className="text-[11px] font-bold text-[#434AFA]">
+                        {item.subscriptions_count || 0} Subs
+                    </Text>
+                </View>
             </View>
 
-            {/* DATA VIEW AREA */}
-            <View style={{ flex: 1 }}>
-                {renderListContent()}
-            </View>
+            {(item.email || item.phone) && (
+                <View className="mt-3 pt-3 border-t border-slate-100 gap-1.5">
+                    {item.email && (
+                        <View className="flex-row items-center gap-2">
+                            <Ionicons name="mail-outline" size={14} color="#71717A" />
+                            <Text className="text-[12.5px] text-zinc-600">{item.email}</Text>
+                        </View>
+                    )}
+                    {item.phone && (
+                        <View className="flex-row items-center gap-2">
+                            <Ionicons name="call-outline" size={14} color="#71717A" />
+                            <Text className="text-[12.5px] text-zinc-600">{item.phone}</Text>
+                        </View>
+                    )}
+                </View>
+            )}
 
-            {/* Floating Add Action Button */}
-            <TouchableOpacity style={styles.fab} onPress={() => { resetForm(); setAddModalVisible(true); }}>
-                <Ionicons name="add" size={28} color="#FFF" />
+            <TouchableOpacity
+                className="mt-3.5 h-10 rounded-2xl bg-indigo-50 border border-indigo-200/80 flex-row items-center justify-center gap-2"
+                activeOpacity={0.8}
+                onPress={() => {
+                    setFilterCustomer(item.id);
+                    setViewGroup(false);
+                }}
+            >
+                <Text className="text-[12.5px] font-bold text-[#434AFA]">View Subscriptions</Text>
+                <Ionicons name="arrow-forward" size={14} color="#434AFA" />
             </TouchableOpacity>
+        </View>
+    );
+
+    // ===========================================================
+    // RENDER TABLE MODE UTILS
+    // ===========================================================
+    const renderSubTableHeader = () => (
+        <View className="flex-row bg-indigo-50/95 py-3 px-4 border-b border-indigo-100">
+            <View className="w-[110px]"><Text className="text-[11px] font-bold text-indigo-950 uppercase">Status</Text></View>
+            <View className="w-[150px]"><Text className="text-[11px] font-bold text-indigo-950 uppercase">Subscription</Text></View>
+            <View className="w-[150px]"><Text className="text-[11px] font-bold text-indigo-950 uppercase">Customer</Text></View>
+            <View className="w-[140px]"><Text className="text-[11px] font-bold text-indigo-950 uppercase">Product</Text></View>
+            <View className="w-[100px]"><Text className="text-[11px] font-bold text-indigo-950 uppercase">Amount</Text></View>
+            <View className="w-[130px]"><Text className="text-[11px] font-bold text-indigo-950 uppercase">Type</Text></View>
+            <View className="w-[120px]"><Text className="text-[11px] font-bold text-indigo-950 uppercase">Next Due</Text></View>
+            <View className="w-[100px]"><Text className="text-[11px] font-bold text-indigo-950 uppercase">Billing</Text></View>
+            <View className="w-[120px] items-center"><Text className="text-[11px] font-bold text-indigo-950 uppercase">Actions</Text></View>
+        </View>
+    );
+
+    const renderSubTableRow = ({ item, index }) => {
+        const custName = item.customer ? item.customer.name || item.customer.company_name : '-';
+        const statusVisual = getStatusVisuals(item.status);
+
+        return (
+            <View
+                className={`flex-row items-center py-3 px-4 border-b border-slate-100 ${index % 2 === 0 ? 'bg-white' : 'bg-slate-50/50'
+                    }`}
+            >
+                <View className="w-[110px] pr-2">
+                    <View
+                        className={`self-start px-2 py-0.5 rounded-full border ${statusVisual.bg} ${statusVisual.border}`}
+                    >
+                        <Text className={`text-[9px] font-bold uppercase ${statusVisual.text}`}>
+                            {item.status || 'pending'}
+                        </Text>
+                    </View>
+                </View>
+                <Text className="w-[150px] pr-2 text-[12.5px] font-bold text-zinc-900" numberOfLines={1}>
+                    {item.subscription_name || 'Subscription'}
+                </Text>
+                <Text className="w-[150px] pr-2 text-[12.5px] text-zinc-700" numberOfLines={1}>
+                    {custName}
+                </Text>
+                <Text className="w-[140px] pr-2 text-[12.5px] text-zinc-700" numberOfLines={1}>
+                    {item.product?.product_name || 'Service'}
+                </Text>
+                <Text className="w-[100px] pr-2 text-[12.5px] font-bold text-zinc-950">
+                    ₹{item.amount || 0}
+                </Text>
+                <Text className="w-[130px] pr-2 text-[12px] text-zinc-600" numberOfLines={1}>
+                    {item.is_recurring ? `Recurring (${item.recurrence_type})` : 'One-Time'}
+                </Text>
+                <Text className="w-[120px] pr-2 text-[12px] text-zinc-700" numberOfLines={1}>
+                    {(item.latest_history?.due_date || item.start_date)
+                        ? String(item.latest_history?.due_date || item.start_date).split('T')[0]
+                        : 'N/A'}
+                </Text>
+                <Text className="w-[100px] pr-2 text-[12px] text-zinc-600">
+                    {item.billing_type || 'Prepaid'}
+                </Text>
+                <View className="w-[120px] flex-row justify-center">
+                    <TouchableOpacity
+                        className="w-8 h-8 rounded-lg bg-slate-100 items-center justify-center"
+                        onPress={() => viewHistoryDetails(item)}
+                    >
+                        <Ionicons name="time-outline" size={16} color="#475569" />
+                    </TouchableOpacity>
+                </View>
+            </View>
+        );
+    };
+
+    const renderGroupTableHeader = () => (
+        <View className="flex-row bg-indigo-50/95 py-3 px-4 border-b border-indigo-100">
+            <View className="w-[150px]"><Text className="text-[11px] font-bold text-indigo-950 uppercase">Customer</Text></View>
+            <View className="w-[150px]"><Text className="text-[11px] font-bold text-indigo-950 uppercase">Company</Text></View>
+            <View className="w-[180px]"><Text className="text-[11px] font-bold text-indigo-950 uppercase">Email</Text></View>
+            <View className="w-[120px]"><Text className="text-[11px] font-bold text-indigo-950 uppercase">Phone</Text></View>
+            <View className="w-[100px] items-center"><Text className="text-[11px] font-bold text-indigo-950 uppercase">Subs</Text></View>
+            <View className="w-[120px] items-center"><Text className="text-[11px] font-bold text-indigo-950 uppercase">Action</Text></View>
+        </View>
+    );
+
+    const renderGroupTableRow = ({ item, index }) => (
+        <View
+            className={`flex-row items-center py-3 px-4 border-b border-slate-100 ${index % 2 === 0 ? 'bg-white' : 'bg-slate-50/50'
+                }`}
+        >
+            <Text className="w-[150px] pr-2 text-[12.5px] font-bold text-zinc-900" numberOfLines={1}>
+                {item.name || 'Unnamed'}
+            </Text>
+            <Text className="w-[150px] pr-2 text-[12.5px] text-zinc-600" numberOfLines={1}>
+                {item.company_name || 'Individual'}
+            </Text>
+            <Text className="w-[180px] pr-2 text-[12px] text-zinc-600" numberOfLines={1}>
+                {item.email || '-'}
+            </Text>
+            <Text className="w-[120px] pr-2 text-[12px] text-zinc-700">{item.phone || '-'}</Text>
+            <View className="w-[100px] items-center">
+                <View className="px-2.5 py-0.5 rounded-full bg-indigo-50 border border-indigo-100">
+                    <Text className="text-[11px] font-bold text-[#434AFA]">
+                        {item.subscriptions_count || 0}
+                    </Text>
+                </View>
+            </View>
+            <View className="w-[120px] items-center">
+                <TouchableOpacity
+                    className="flex-row items-center gap-1 px-3 py-1 rounded-xl bg-indigo-50 border border-indigo-200"
+                    onPress={() => {
+                        setFilterCustomer(item.id);
+                        setViewGroup(false);
+                    }}
+                >
+                    <Text className="text-[11px] font-bold text-[#434AFA]">View</Text>
+                    <Ionicons name="arrow-forward" size={11} color="#434AFA" />
+                </TouchableOpacity>
+            </View>
+        </View>
+    );
+
+    const listHeader = (
+        <View>
+            {renderRenewalBento()}
+            {renderCommandBar()}
+        </View>
+    );
+
+    const renderListContent = () => {
+        if (loading && subscriptions.length === 0) {
+            return (
+                <View className="flex-1">
+                    {listHeader}
+                    <View className="flex-1 justify-center items-center pb-16">
+                        <View className="w-14 h-14 rounded-2xl bg-white border border-slate-200/80 items-center justify-center">
+                            <ActivityIndicator size="large" color="#434AFA" />
+                        </View>
+                        <Text className="mt-3 text-[13px] font-semibold text-zinc-500">
+                            Loading subscription records...
+                        </Text>
+                    </View>
+                </View>
+            );
+        }
+
+        const emptyView = (
+            <View className="mx-4 mt-4 bg-white rounded-3xl p-8 items-center border border-slate-200/80">
+                <View className="w-16 h-16 rounded-2xl bg-indigo-50 border border-indigo-100 items-center justify-center mb-4">
+                    <Ionicons name={viewGroup ? 'people-outline' : 'card-outline'} size={30} color="#434AFA" />
+                </View>
+                <Text className="text-[16px] font-bold text-zinc-950">No Records Found</Text>
+                <Text className="text-[12.5px] text-zinc-500 text-center mt-1.5 leading-5">
+                    Adjust your filters or create a new recurring subscription contract.
+                </Text>
+            </View>
+        );
+
+        if (viewMode === 'card') {
+            return (
+                <FlatList
+                    data={subscriptions}
+                    renderItem={viewGroup ? renderGroupedCardItem : renderCardItem}
+                    keyExtractor={(item) => item.id.toString()}
+                    ListHeaderComponent={listHeader}
+                    contentContainerStyle={{ paddingBottom: 100 }}
+                    showsVerticalScrollIndicator={false}
+                    refreshControl={
+                        <RefreshControl
+                            refreshing={refreshing}
+                            onRefresh={() => loadData(1, true)}
+                            colors={['#434AFA']}
+                        />
+                    }
+                    ListEmptyComponent={emptyView}
+                />
+            );
+        }
+
+        return (
+            <View className="flex-1">
+                {listHeader}
+                <View className="flex-1 mx-4 mb-4 bg-white rounded-2xl border border-slate-200/80 overflow-hidden">
+                    <ScrollView horizontal showsHorizontalScrollIndicator={true} bounces={false}>
+                        <View>
+                            {viewGroup ? renderGroupTableHeader() : renderSubTableHeader()}
+                            <FlatList
+                                data={subscriptions}
+                                renderItem={viewGroup ? renderGroupTableRow : renderSubTableRow}
+                                keyExtractor={(item) => item.id.toString()}
+                                contentContainerStyle={{ paddingBottom: 80 }}
+                                refreshControl={
+                                    <RefreshControl
+                                        refreshing={refreshing}
+                                        onRefresh={() => loadData(1, true)}
+                                        colors={['#434AFA']}
+                                    />
+                                }
+                                ListEmptyComponent={!loading && emptyView}
+                            />
+                        </View>
+                    </ScrollView>
+                </View>
+            </View>
+        );
+    };
+
+    return (
+        <GlassBackground>
+            <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
+            <Header title="Subs & Renewal" subtitle="Recurring Contracts & Billing" />
+
+            <View className="flex-1">{renderListContent()}</View>
+
+
 
             {/* ========================================================== */}
-            {/* MODAL: SALES-STYLE SUBSCRIPTION ADVANCED FILTERS MODAL */}
+            {/* MODAL: ADVANCED SUBSCRIPTION FILTERS */}
             {/* ========================================================== */}
-            <Modal visible={filterModalVisible} transparent animationType="slide" onRequestClose={() => setFilterModalVisible(false)}>
-                <View style={styles.ovlWrapper}>
-                    <View style={[styles.ovlSheet, { height: '75%', maxHeight: '75%' }]}>
-                        <View style={styles.popupHeader}>
-                            <Text style={styles.popupTitle}>Advanced Subscription Filters</Text>
-                            <TouchableOpacity onPress={() => setFilterModalVisible(false)}>
-                                <Ionicons name="close-circle" size={24} color="#64748B" />
+            <Modal
+                visible={filterModalVisible}
+                transparent
+                animationType="slide"
+                onRequestClose={() => setFilterModalVisible(false)}
+            >
+                <View className="flex-1 bg-slate-900/50 justify-end">
+                    <View className="bg-white rounded-t-3xl h-[78%] max-h-[78%] overflow-hidden">
+                        <View className="w-11 h-1 rounded-full bg-slate-200 self-center mt-3" />
+                        <View className="flex-row justify-between items-center px-5 py-3.5 border-b border-slate-100">
+                            <View>
+                                <Text className="text-[16px] font-bold text-zinc-950">
+                                    Advanced Subscription Filters
+                                </Text>
+                                <Text className="text-[11.5px] text-zinc-500">
+                                    Filter by customer, product, cycle, or status
+                                </Text>
+                            </View>
+                            <TouchableOpacity
+                                className="w-8 h-8 rounded-full bg-slate-100 items-center justify-center"
+                                onPress={() => setFilterModalVisible(false)}
+                            >
+                                <Ionicons name="close" size={18} color="#3F3F46" />
                             </TouchableOpacity>
                         </View>
 
-                        <ScrollView style={{ flex: 1, paddingHorizontal: 16 }} keyboardShouldPersistTaps="handled">
+                        <ScrollView className="flex-1 px-5 pt-4" keyboardShouldPersistTaps="handled">
                             {renderFilterDropdown(
                                 'Customer Linkage',
                                 filterCustomer,
@@ -813,7 +1078,7 @@ const Subscription = () => {
                                 filterActive,
                                 [
                                     { value: true, label: 'Active Subscriptions' },
-                                    { value: false, label: 'Inactive / Suspended' }
+                                    { value: false, label: 'Inactive / Suspended' },
                                 ],
                                 setFilterActive,
                                 'active_filter',
@@ -821,27 +1086,34 @@ const Subscription = () => {
                                 'Active + Inactive'
                             )}
 
-                            {/* Customer Grouping Mode Toggle */}
-                            <View style={styles.filterSwitchBlock}>
-                                <View style={{ flex: 1 }}>
-                                    <Text style={styles.filterSwitchTitle}>Group By Customer</Text>
-                                    <Text style={styles.filterSwitchSubtitle}>Aggregate the dashboard to display client portfolios instead of single contracts.</Text>
+                            <View className="flex-row items-center my-4 p-4 bg-indigo-50/80 border border-indigo-100 rounded-2xl">
+                                <View className="flex-1 mr-3">
+                                    <Text className="text-[13.5px] font-bold text-indigo-950">Group By Customer</Text>
+                                    <Text className="text-[11px] text-[#434AFA] mt-0.5 leading-4">
+                                        Aggregate the dashboard to display client portfolios instead of single contracts.
+                                    </Text>
                                 </View>
                                 <Switch
                                     value={viewGroup}
                                     onValueChange={setViewGroup}
                                     trackColor={{ false: '#E2E8F0', true: '#C7D2FE' }}
-                                    thumbColor={viewGroup ? '#4F46E5' : '#94A3B8'}
+                                    thumbColor={viewGroup ? '#434AFA' : '#94A3B8'}
                                 />
                             </View>
                         </ScrollView>
 
-                        <View style={styles.filterActionRow}>
-                            <TouchableOpacity style={styles.filterClearBtn} onPress={handleClearFilters}>
-                                <Text style={styles.filterClearBtnTxt}>Clear All</Text>
+                        <View className="flex-row gap-3 p-4 border-t border-slate-100 bg-white">
+                            <TouchableOpacity
+                                className="flex-1 h-11 rounded-2xl bg-slate-100 items-center justify-center"
+                                onPress={handleClearFilters}
+                            >
+                                <Text className="text-[13px] font-bold text-zinc-700">Clear All</Text>
                             </TouchableOpacity>
-                            <TouchableOpacity style={styles.filterApplyBtn} onPress={() => setFilterModalVisible(false)}>
-                                <Text style={styles.filterApplyBtnTxt}>Apply Filters</Text>
+                            <TouchableOpacity
+                                className="flex-1 h-11 rounded-2xl bg-[#434AFA] items-center justify-center"
+                                onPress={() => setFilterModalVisible(false)}
+                            >
+                                <Text className="text-[13px] font-bold text-white">Apply Filters</Text>
                             </TouchableOpacity>
                         </View>
                     </View>
@@ -851,23 +1123,45 @@ const Subscription = () => {
             {/* ========================================================== */}
             {/* MODAL: ADD NEW SUBSCRIPTION */}
             {/* ========================================================== */}
-            <Modal visible={addModalVisible} animationType="slide" transparent onRequestClose={() => setAddModalVisible(false)}>
-                <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
-                    <View style={styles.ovlWrapper}>
-                        <View style={[styles.ovlSheet, { height: '90%', maxHeight: '90%' }]}>
-                            <View style={[styles.popupHeader, { backgroundColor: '#6366F1' }]}>
-                                <Text style={[styles.popupTitle, { color: '#FFF' }]}>New Renewal Contract</Text>
+            {/* <Modal
+                visible={addModalVisible}
+                animationType="slide"
+                transparent
+                onRequestClose={() => setAddModalVisible(false)}
+            >
+                <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} className="flex-1">
+                    <View className="flex-1 bg-slate-900/50 justify-end">
+                        <View className="bg-white rounded-t-3xl h-[90%] max-h-[90%] overflow-hidden">
+                            <View className="bg-[#434AFA] px-5 py-4 flex-row items-center justify-between">
+                                <View className="flex-row items-center gap-2.5">
+                                    <View className="w-9 h-9 rounded-xl bg-white/20 items-center justify-center">
+                                        <Ionicons name="repeat" size={18} color="#FFFFFF" />
+                                    </View>
+                                    <View>
+                                        <Text className="text-[15.5px] font-bold text-white">New Renewal Contract</Text>
+                                        <Text className="text-[11px] text-indigo-100">
+                                            Configure billing &amp; recurrence schedule
+                                        </Text>
+                                    </View>
+                                </View>
                                 <TouchableOpacity onPress={() => setAddModalVisible(false)}>
-                                    <Ionicons name="close-circle" size={24} color="#FFF" />
+                                    <Ionicons name="close-circle" size={26} color="#FFFFFF" />
                                 </TouchableOpacity>
                             </View>
 
-                            <ScrollView style={{ flex: 1, padding: 16 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 40 }}>
-                                <View style={[styles.inputGroupBlock, { zIndex: 3000 }]}>
-                                    <Text style={styles.formLabel}>Link Customer <Text style={{ color: '#EF4444' }}>*</Text></Text>
+                            <ScrollView
+                                className="flex-1 px-4 pt-4"
+                                keyboardShouldPersistTaps="handled"
+                                contentContainerStyle={{ paddingBottom: 40 }}
+                            >
+                                <View className="mb-3" style={{ zIndex: 3000 }}>
+                                    <Text className="text-[11.5px] font-semibold text-slate-600 mb-1.5">
+                                        Link Customer <Text className="text-rose-500">*</Text>
+                                    </Text>
                                     <TextInput
-                                        style={styles.formInput}
+                                        className="h-11 rounded-xl border border-slate-200 bg-slate-50/90 px-3 text-[13px] text-zinc-950"
                                         placeholder="Search customer name..."
+                                        placeholderTextColor="#A1A1AA"
                                         value={customerSearchText}
                                         onChangeText={(txt) => {
                                             setCustomerSearchText(txt);
@@ -876,40 +1170,63 @@ const Subscription = () => {
                                         }}
                                     />
                                     {showCustomerDropdown && (
-                                        <View style={styles.searchDropdown}>
-                                            <ScrollView style={{ maxHeight: 180 }} nestedScrollEnabled keyboardShouldPersistTaps="handled">
+                                        <View
+                                            className="mt-1.5 rounded-xl border border-slate-200 bg-white max-h-44 shadow-lg"
+                                            style={{ zIndex: 5000 }}
+                                        >
+                                            <ScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled">
                                                 {filteredCustomers.map((c) => (
-                                                    <TouchableOpacity key={c.id} style={styles.dropdownItem} onPress={() => selectCustomer(c)}>
-                                                        <Text style={styles.dropdownItemText}>{c.name} ({c.company_name || 'N/A'})</Text>
+                                                    <TouchableOpacity
+                                                        key={c.id}
+                                                        className="px-3.5 py-2.5 border-b border-slate-100"
+                                                        onPress={() => selectCustomer(c)}
+                                                    >
+                                                        <Text className="text-[13px] text-zinc-800 font-medium">
+                                                            {c.name} ({c.company_name || 'N/A'})
+                                                        </Text>
                                                     </TouchableOpacity>
                                                 ))}
                                                 {filteredCustomers.length === 0 && (
-                                                    <Text style={{ padding: 12, color: '#94A3B8' }}>No match found</Text>
+                                                    <Text className="p-3 text-[12.5px] text-zinc-400">
+                                                        No match found
+                                                    </Text>
                                                 )}
                                             </ScrollView>
                                         </View>
                                     )}
                                 </View>
 
-                                <View style={styles.inputGroupBlock}>
-                                    <Text style={styles.formLabel}>Custom Contract Name</Text>
+                                <View className="mb-3">
+                                    <Text className="text-[11.5px] font-semibold text-slate-600 mb-1.5">
+                                        Custom Contract Name
+                                    </Text>
                                     <TextInput
-                                        style={styles.formInput}
+                                        className="h-11 rounded-xl border border-slate-200 bg-slate-50/90 px-3 text-[13px] text-zinc-950"
                                         placeholder="e.g., Monthly Maintenance"
+                                        placeholderTextColor="#A1A1AA"
                                         value={formData.subscription_name}
                                         onChangeText={(t) => handleFormChange('subscription_name', t)}
                                     />
                                 </View>
 
-                                <View style={styles.rowGrid}>
-                                    <View style={{ flex: 1, zIndex: 2000 }}>
-                                        {renderInlineFormDropdown('Product Service', 'product_id', formOptions.products || [], 'product_name', 'Select Product')}
+                                <View className="flex-row gap-2.5">
+                                    <View className="flex-1" style={{ zIndex: 2000 }}>
+                                        {renderInlineFormDropdown(
+                                            'Product Service',
+                                            'product_id',
+                                            formOptions.products || [],
+                                            'product_name',
+                                            'Select Product'
+                                        )}
                                     </View>
-                                    <View style={[styles.inputGroupBlock, { flex: 1 }]}>
-                                        <Text style={styles.formLabel}>Amount (₹) <Text style={{ color: '#EF4444' }}>*</Text></Text>
+                                    <View className="flex-1 mb-3">
+                                        <Text className="text-[11.5px] font-semibold text-slate-600 mb-1.5">
+                                            Amount (₹) <Text className="text-rose-500">*</Text>
+                                        </Text>
                                         <TextInput
-                                            style={styles.formInput}
+                                            className="h-11 rounded-xl border border-slate-200 bg-slate-50/90 px-3 text-[13px] text-zinc-950"
                                             placeholder="Amount"
+                                            placeholderTextColor="#A1A1AA"
                                             keyboardType="numeric"
                                             value={formData.amount}
                                             onChangeText={(t) => handleFormChange('amount', t)}
@@ -917,18 +1234,27 @@ const Subscription = () => {
                                     </View>
                                 </View>
 
-                                <View style={styles.rowGrid}>
-                                    <View style={{ flex: 1, zIndex: 1500 }}>
-                                        {renderInlineFormDropdown('Billing Mode', 'billing_type', [
-                                            { id: 'Prepaid', label: 'Prepaid (Advance)' },
-                                            { id: 'Postpaid', label: 'Postpaid (Arrears)' }
-                                        ], 'label', 'Select')}
+                                <View className="flex-row gap-2.5">
+                                    <View className="flex-1" style={{ zIndex: 1500 }}>
+                                        {renderInlineFormDropdown(
+                                            'Billing Mode',
+                                            'billing_type',
+                                            [
+                                                { id: 'Prepaid', label: 'Prepaid (Advance)' },
+                                                { id: 'Postpaid', label: 'Postpaid (Arrears)' },
+                                            ],
+                                            'label',
+                                            'Select'
+                                        )}
                                     </View>
-                                    <View style={[styles.inputGroupBlock, { flex: 1 }]}>
-                                        <Text style={styles.formLabel}>Start Date <Text style={{ color: '#EF4444' }}>*</Text></Text>
+                                    <View className="flex-1 mb-3">
+                                        <Text className="text-[11.5px] font-semibold text-slate-600 mb-1.5">
+                                            Start Date <Text className="text-rose-500">*</Text>
+                                        </Text>
                                         <TextInput
-                                            style={styles.formInput}
+                                            className="h-11 rounded-xl border border-slate-200 bg-slate-50/90 px-3 text-[13px] text-zinc-950"
                                             placeholder="YYYY-MM-DD"
+                                            placeholderTextColor="#A1A1AA"
                                             value={formData.start_date}
                                             onChangeText={(t) => handleFormChange('start_date', t)}
                                         />
@@ -936,51 +1262,72 @@ const Subscription = () => {
                                 </View>
 
                                 <View style={{ zIndex: 1400 }}>
-                                    {renderInlineFormDropdown('Initial Contract Status *', 'status', formOptions.statuses || [], 'status_name', 'Select Status')}
+                                    {renderInlineFormDropdown(
+                                        'Initial Contract Status *',
+                                        'status',
+                                        formOptions.statuses || [],
+                                        'status_name',
+                                        'Select Status'
+                                    )}
                                 </View>
 
-                                <View style={styles.switchBlock}>
-                                    <View style={{ flex: 1 }}>
-                                        <Text style={styles.switchLabel}>Auto-Recurring Lifecycle</Text>
-                                        <Text style={styles.switchDesc}>Enable automatic billing creation after payments.</Text>
+                                <View className="flex-row items-center my-3 p-3.5 bg-indigo-50/80 border border-indigo-100 rounded-2xl">
+                                    <View className="flex-1 mr-3">
+                                        <Text className="text-[13px] font-bold text-indigo-950">
+                                            Auto-Recurring Lifecycle
+                                        </Text>
+                                        <Text className="text-[11px] text-[#434AFA] mt-0.5">
+                                            Enable automatic billing creation after payments.
+                                        </Text>
                                     </View>
                                     <Switch
                                         value={formData.is_recurring}
                                         onValueChange={(val) => handleFormChange('is_recurring', val)}
                                         trackColor={{ false: '#E2E8F0', true: '#A5B4FC' }}
-                                        thumbColor={formData.is_recurring ? '#4F46E5' : '#64748B'}
+                                        thumbColor={formData.is_recurring ? '#434AFA' : '#64748B'}
                                     />
                                 </View>
 
                                 {formData.is_recurring && (
-                                    <View style={styles.recurringDetailBox}>
-                                        <View style={styles.rowGrid}>
-                                            <View style={{ flex: 1, zIndex: 1300 }}>
-                                                {renderInlineFormDropdown('Recurrence Type', 'recurrence_type', [
-                                                    { id: 'daily', name: 'Daily' },
-                                                    { id: 'weekly', name: 'Weekly' },
-                                                    { id: 'monthly', name: 'Monthly' },
-                                                    { id: 'quarterly', name: 'Quarterly' },
-                                                    { id: 'half_yearly', name: 'Half Yearly' },
-                                                    { id: 'yearly', name: 'Yearly' },
-                                                ], 'name')}
+                                    <View className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 border-l-4 border-l-[#434AFA] mb-3">
+                                        <View className="flex-row gap-2.5">
+                                            <View className="flex-1" style={{ zIndex: 1300 }}>
+                                                {renderInlineFormDropdown(
+                                                    'Recurrence Type',
+                                                    'recurrence_type',
+                                                    [
+                                                        { id: 'daily', name: 'Daily' },
+                                                        { id: 'weekly', name: 'Weekly' },
+                                                        { id: 'monthly', name: 'Monthly' },
+                                                        { id: 'quarterly', name: 'Quarterly' },
+                                                        { id: 'half_yearly', name: 'Half Yearly' },
+                                                        { id: 'yearly', name: 'Yearly' },
+                                                    ],
+                                                    'name'
+                                                )}
                                             </View>
-                                            <View style={[styles.inputGroupBlock, { flex: 1 }]}>
-                                                <Text style={styles.formLabel}>Cycle Interval</Text>
+                                            <View className="flex-1 mb-3">
+                                                <Text className="text-[11.5px] font-semibold text-slate-600 mb-1.5">
+                                                    Cycle Interval
+                                                </Text>
                                                 <TextInput
-                                                    style={styles.formInput}
+                                                    className="h-11 rounded-xl border border-slate-200 bg-white px-3 text-[13px] text-zinc-950"
                                                     placeholder="e.g. 1"
+                                                    placeholderTextColor="#A1A1AA"
                                                     keyboardType="numeric"
                                                     value={formData.recurrence_interval}
                                                     onChangeText={(t) => handleFormChange('recurrence_interval', t)}
                                                 />
                                             </View>
                                         </View>
-                                        <View style={styles.inputGroupBlock}>
-                                            <Text style={styles.formLabel}>Alert Buffer (Days Before Due)</Text>
+                                        <View>
+                                            <Text className="text-[11.5px] font-semibold text-slate-600 mb-1.5">
+                                                Alert Buffer (Days Before Due)
+                                            </Text>
                                             <TextInput
-                                                style={styles.formInput}
+                                                className="h-11 rounded-xl border border-slate-200 bg-white px-3 text-[13px] text-zinc-950"
                                                 placeholder="e.g. 5"
+                                                placeholderTextColor="#A1A1AA"
                                                 keyboardType="numeric"
                                                 value={formData.alert_before_days}
                                                 onChangeText={(t) => handleFormChange('alert_before_days', t)}
@@ -989,11 +1336,15 @@ const Subscription = () => {
                                     </View>
                                 )}
 
-                                <View style={[styles.inputGroupBlock, { marginTop: 12 }]}>
-                                    <Text style={styles.formLabel}>Special Notes / Contract Terms</Text>
+                                <View className="mt-1">
+                                    <Text className="text-[11.5px] font-semibold text-slate-600 mb-1.5">
+                                        Special Notes / Contract Terms
+                                    </Text>
                                     <TextInput
-                                        style={[styles.formInput, { height: 60, textAlignVertical: 'top' }]}
+                                        className="h-20 rounded-xl border border-slate-200 bg-slate-50/90 p-3 text-[13px] text-zinc-950"
+                                        style={{ textAlignVertical: 'top' }}
                                         placeholder="Add notes..."
+                                        placeholderTextColor="#A1A1AA"
                                         multiline
                                         value={formData.notes}
                                         onChangeText={(t) => handleFormChange('notes', t)}
@@ -1001,40 +1352,56 @@ const Subscription = () => {
                                 </View>
                             </ScrollView>
 
-                            <View style={styles.ovlFooter}>
+                            <View className="p-4 border-t border-slate-100 bg-white">
                                 <TouchableOpacity
-                                    style={[styles.sheetBtn, styles.sheetBtnApply, actionLoading && { opacity: 0.6 }]}
+                                    className={`h-12 rounded-2xl bg-[#434AFA] items-center justify-center ${
+                                        actionLoading ? 'opacity-60' : ''
+                                    }`}
                                     onPress={handleAddSubmit}
                                     disabled={actionLoading}
                                 >
                                     {actionLoading ? (
-                                        <ActivityIndicator size="small" color="#FFF" />
+                                        <ActivityIndicator size="small" color="#FFFFFF" />
                                     ) : (
-                                        <Text style={styles.sheetBtnApplyTxt}>Commit Subscription</Text>
+                                        <Text className="text-[14px] font-bold text-white">Commit Subscription</Text>
                                     )}
                                 </TouchableOpacity>
                             </View>
                         </View>
                     </View>
                 </KeyboardAvoidingView>
-            </Modal>
+            </Modal> */}
 
             {/* ========================================================== */}
             {/* MODAL: HISTORY TIMELINE */}
             {/* ========================================================== */}
-            <Modal visible={historyModalVisible} transparent animationType="slide" onRequestClose={() => setHistoryModalVisible(false)}>
-                <View style={styles.ovlWrapper}>
-                    <View style={[styles.ovlSheet, { height: '80%', maxHeight: '80%' }]}>
-                        <View style={styles.popupHeader}>
-                            <Text style={styles.popupTitle}>Billing Schedule History</Text>
-                            <TouchableOpacity onPress={() => setHistoryModalVisible(false)}>
-                                <Ionicons name="close-circle" size={24} color="#64748B" />
+            <Modal
+                visible={historyModalVisible}
+                transparent
+                animationType="slide"
+                onRequestClose={() => setHistoryModalVisible(false)}
+            >
+                <View className="flex-1 bg-slate-900/50 justify-end">
+                    <View className="bg-white rounded-t-3xl h-[80%] max-h-[80%] overflow-hidden">
+                        <View className="w-11 h-1 rounded-full bg-slate-200 self-center mt-3" />
+                        <View className="flex-row justify-between items-center px-5 py-3.5 border-b border-slate-100">
+                            <View>
+                                <Text className="text-[16px] font-bold text-zinc-950">Billing Schedule History</Text>
+                                <Text className="text-[11.5px] text-zinc-500">
+                                    Cycle payments &amp; due dates
+                                </Text>
+                            </View>
+                            <TouchableOpacity
+                                className="w-8 h-8 rounded-full bg-slate-100 items-center justify-center"
+                                onPress={() => setHistoryModalVisible(false)}
+                            >
+                                <Ionicons name="close" size={18} color="#3F3F46" />
                             </TouchableOpacity>
                         </View>
 
                         {historyLoading && history.length === 0 ? (
-                            <View style={styles.centerBox}>
-                                <ActivityIndicator size="small" color="#6366F1" />
+                            <View className="flex-1 justify-center items-center">
+                                <ActivityIndicator size="small" color="#434AFA" />
                             </View>
                         ) : (
                             <FlatList
@@ -1042,327 +1409,59 @@ const Subscription = () => {
                                 keyExtractor={(item, index) => index.toString()}
                                 contentContainerStyle={{ padding: 16 }}
                                 renderItem={({ item }) => {
-                                    const subPaid = item.status?.toLowerCase() === 'payment received' || item.status?.toLowerCase() === 'paid';
+                                    const subPaid =
+                                        item.status?.toLowerCase() === 'payment received' ||
+                                        item.status?.toLowerCase() === 'paid';
                                     return (
-                                        <View style={styles.historyRow}>
-                                            <View style={styles.historyDotWrap}>
-                                                <View style={[styles.historyDot, { backgroundColor: subPaid ? '#10B981' : '#F59E0B' }]} />
-                                                <View style={styles.historyLine} />
+                                        <View className="flex-row mb-4">
+                                            <View className="items-center mr-3">
+                                                <View
+                                                    className={`w-3 h-3 rounded-full mt-1.5 ${subPaid ? 'bg-emerald-500' : 'bg-amber-500'
+                                                        }`}
+                                                />
+                                                <View className="flex-1 w-0.5 bg-slate-200 my-1" />
                                             </View>
-                                            <View style={styles.historyInfo}>
-                                                <View style={styles.rowBetween}>
-                                                    <Text style={styles.historyPeriod}>Period: {item.period_start} - {item.period_end || 'N/A'}</Text>
-                                                    <Text style={[styles.historyStatus, { color: subPaid ? '#10B981' : '#F59E0B' }]}>
-                                                        {item.status || 'pending'}
+                                            <View className="flex-1 bg-slate-50/90 p-3.5 rounded-2xl border border-slate-200/80">
+                                                <View className="flex-row justify-between items-center">
+                                                    <Text className="text-[12.5px] font-bold text-zinc-900 flex-1 mr-2">
+                                                        Period: {item.period_start} - {item.period_end || 'N/A'}
                                                     </Text>
+                                                    <View
+                                                        className={`px-2 py-0.5 rounded-full ${subPaid ? 'bg-emerald-50' : 'bg-amber-50'
+                                                            }`}
+                                                    >
+                                                        <Text
+                                                            className={`text-[10px] font-bold uppercase ${subPaid ? 'text-emerald-700' : 'text-amber-700'
+                                                                }`}
+                                                        >
+                                                            {item.status || 'pending'}
+                                                        </Text>
+                                                    </View>
                                                 </View>
-                                                <View style={[styles.rowBetween, { marginTop: 4 }]}>
-                                                    <Text style={styles.historyLabel}>Due: {item.due_date || 'N/A'}</Text>
-                                                    <Text style={styles.historyAmount}>₹{item.amount || 0}</Text>
+                                                <View className="flex-row justify-between items-center mt-2">
+                                                    <Text className="text-[11.5px] text-zinc-500">
+                                                        Due: {item.due_date || 'N/A'}
+                                                    </Text>
+                                                    <Text className="text-[13.5px] font-bold text-zinc-950">
+                                                        ₹{item.amount || 0}
+                                                    </Text>
                                                 </View>
                                             </View>
                                         </View>
                                     );
                                 }}
                                 ListEmptyComponent={
-                                    <Text style={{ textAlign: 'center', color: '#94A3B8', marginTop: 40 }}>No schedules generated.</Text>
+                                    <Text className="text-center text-zinc-400 mt-10 text-[13px]">
+                                        No schedules generated.
+                                    </Text>
                                 }
                             />
                         )}
                     </View>
                 </View>
             </Modal>
-
-            {/* ========================================================== */}
-            {/* MODAL: RENEWAL COLLECT */}
-            {/* ========================================================== */}
-            <Modal visible={renewModalVisible} transparent animationType="fade" onRequestClose={() => setRenewModalVisible(false)}>
-                <View style={[styles.ovlWrapper, { justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.6)' }]}>
-                    <View style={styles.smallPopup}>
-                        <Text style={styles.popupTitle}>Confirm Payment & Renew</Text>
-                        <Text style={styles.popupSubtitle}>Updating status advances the billing cycles automatically.</Text>
-
-                        <View style={{ marginTop: 16, marginBottom: 16 }}>
-                            <Text style={styles.formLabel}>Resolution Status</Text>
-                            <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
-                                {['Payment Received', 'Paid'].map(s => (
-                                    <TouchableOpacity
-                                        key={s}
-                                        style={[styles.statusPill, renewalStatus === s && styles.statusPillActive]}
-                                        onPress={() => setRenewalStatus(s)}
-                                    >
-                                        <Text style={[styles.statusPillText, renewalStatus === s && styles.statusPillTextActive]}>{s}</Text>
-                                    </TouchableOpacity>
-                                ))}
-                            </View>
-                        </View>
-
-                        <View style={styles.rowGrid}>
-                            <TouchableOpacity style={[styles.sheetBtn, { backgroundColor: '#F1F5F9' }]} onPress={() => setRenewModalVisible(false)}>
-                                <Text style={{ color: '#475569', fontWeight: '700' }}>Cancel</Text>
-                            </TouchableOpacity>
-                            <TouchableOpacity
-                                style={[styles.sheetBtn, { backgroundColor: '#10B981' }, actionLoading && { opacity: 0.6 }]}
-                                onPress={handleStatusRenewal}
-                                disabled={actionLoading}
-                            >
-                                {actionLoading ? (
-                                    <ActivityIndicator size="small" color="#FFF" />
-                                ) : (
-                                    <Text style={{ color: '#FFF', fontWeight: '700' }}>Confirm</Text>
-                                )}
-                            </TouchableOpacity>
-                        </View>
-                    </View>
-                </View>
-            </Modal>
-
-        </View>
+        </GlassBackground >
     );
 };
 
 export default Subscription;
-
-const styles = StyleSheet.create({
-    wrapper: { flex: 1, backgroundColor: '#FFFFFF' },
-    scrollContainer: { padding: 16, paddingBottom: 100 },
-    
-    // Top Statistics
-    statsRibbon: { flexDirection: 'row', paddingVertical: 12, paddingHorizontal: 16, backgroundColor: '#FFF', gap: 10 },
-    statCard: {
-        minWidth: 115, backgroundColor: '#FFF', borderRadius: 8, borderWidth: 1, borderColor: '#E2E8F0',
-        borderLeftWidth: 4, padding: 10, flexDirection: 'row', alignItems: 'center', gap: 8,
-        shadowColor: '#000', shadowOpacity: 0.03, elevation: 1,
-    },
-    statIconBox: { width: 30, height: 30, borderRadius: 6, justifyContent: 'center', alignItems: 'center' },
-    statCount: { fontSize: 14, fontWeight: 'bold', color: '#1E293B' },
-    statName: { fontSize: 8, color: '#64748B', fontWeight: '700', textTransform: 'uppercase' },
-
-    // ===========================================================
-    // COMPONENT 1: SEARCH & TOGGLE TOOLBAR (MATCHES SALES UI)
-    // ===========================================================
-    actionBarContainer: { 
-        flexDirection: 'row', 
-        alignItems: 'center', 
-        paddingHorizontal: 16, 
-        paddingVertical: 12, 
-        backgroundColor: '#FFF',
-        borderBottomWidth: 1,
-        borderBottomColor: '#E2E8F0'
-    },
-    searchContainer: {
-        flex: 1,
-        flexDirection: 'row',
-        alignItems: 'center',
-        backgroundColor: '#F8FAFC',
-        borderRadius: 8,
-        height: 40,
-        paddingHorizontal: 10,
-        borderWidth: 1,
-        borderColor: '#E2E8F0',
-    },
-    searchInput: { flex: 1, color: '#1E293B', fontSize: 13, padding: 0 },
-    
-    toggleContainer: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        backgroundColor: '#F8FAFC',
-        borderRadius: 8,
-        padding: 4,
-        marginLeft: 10,
-        borderWidth: 1,
-        borderColor: '#E2E8F0',
-    },
-    toggleButton: {
-        width: 32, height: 32,
-        justifyContent: 'center',
-        alignItems: 'center',
-        borderRadius: 6,
-    },
-    activeToggle: { backgroundColor: '#4F46E5' },
-    filterBadgeDot: {
-        position: 'absolute', top: -6, right: -6,
-        backgroundColor: '#EF4444', borderRadius: 8,
-        width: 16, height: 16, justifyContent: 'center', alignItems: 'center',
-    },
-    filterBadgeDotText: { color: '#FFF', fontSize: 9, fontWeight: 'bold' },
-
-    // Sticky Subtabs
-    tabSectionSticky: { backgroundColor: '#F8FAFC', borderBottomWidth: 1, borderBottomColor: '#E2E8F0' },
-    tabRow: { flexDirection: 'row', paddingHorizontal: 16, gap: 8, paddingVertical: 10 },
-    tabItem: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16, backgroundColor: '#E2E8F0' },
-    tabItemActive: { backgroundColor: '#4F46E5' },
-    tabText: { fontSize: 11, color: '#475569', fontWeight: '600' },
-    tabTextActive: { color: '#FFF', fontWeight: '700' },
-
-    // ===========================================================
-    // COMPONENT 2: DYNAMIC TABLE DESIGN (PORTED FROM SALES SCREEN)
-    // ===========================================================
-    tableHeader: {
-        flexDirection: 'row',
-        paddingVertical: 12,
-        paddingHorizontal: 16,
-        backgroundColor: '#E5E7EB',
-        borderBottomWidth: 1,
-        borderBottomColor: '#CBD5E1',
-    },
-    tableHeaderText: {
-        fontSize: 11,
-        fontWeight: 'bold',
-        color: '#475569',
-    },
-    tableRow: {
-        flexDirection: 'row',
-        paddingVertical: 12,
-        paddingHorizontal: 16,
-        borderBottomWidth: 1,
-        borderBottomColor: '#F1F5F9',
-        alignItems: 'center',
-        backgroundColor: '#FFF',
-    },
-    tableCell: {
-        fontSize: 12,
-        color: '#334155',
-        paddingRight: 10,
-    },
-
-    // Advanced Filter Modal Elements
-    filterFieldLabel: { fontSize: 12, fontWeight: 'bold', color: '#475569', marginBottom: 6 },
-    filterFieldInput: {
-        flexDirection: 'row', height: 40, borderWidth: 1, borderColor: '#CBD5E1',
-        borderRadius: 8, alignItems: 'center', justifyContent: 'space-between',
-        paddingHorizontal: 12, backgroundColor: '#FFF',
-    },
-    filterFieldInputActive: { borderColor: '#4F46E5', borderWidth: 1.5 },
-    filterFieldText: { fontSize: 13, color: '#1E293B' },
-    
-    filterDropdownFloat: {
-        position: 'absolute', top: 62, left: 0, right: 0,
-        backgroundColor: '#FFF', borderRadius: 8,
-        borderWidth: 1, borderColor: '#E2E8F0', elevation: 6,
-        zIndex: 9999,
-    },
-    filterSwitchBlock: { 
-        flexDirection: 'row', alignItems: 'center', marginVertical: 16, 
-        padding: 14, backgroundColor: '#EEF2FF', borderRadius: 10 
-    },
-    filterSwitchTitle: { fontWeight: 'bold', color: '#312E81', fontSize: 13 },
-    filterSwitchSubtitle: { fontSize: 10, color: '#4F46E5', marginTop: 2, lineHeight: 14 },
-
-    filterActionRow: { flexDirection: 'row', padding: 16, borderTopWidth: 1, borderTopColor: '#E2E8F0', gap: 12, backgroundColor: '#FFF' },
-    filterClearBtn: { flex: 1, height: 42, justifyContent: 'center', alignItems: 'center', borderRadius: 8, borderWidth: 1, borderColor: '#CBD5E1' },
-    filterClearBtnTxt: { color: '#475569', fontWeight: 'bold', fontSize: 13 },
-    filterApplyBtn: { flex: 1.5, height: 42, justifyContent: 'center', alignItems: 'center', borderRadius: 8, backgroundColor: '#4F46E5' },
-    filterApplyBtnTxt: { color: '#FFF', fontWeight: 'bold', fontSize: 13 },
-
-    // Card Designs
-    card: {
-        backgroundColor: '#FFF', borderRadius: 12,
-        padding: 16, marginBottom: 12, borderWidth: 1, borderColor: '#E2E8F0',
-        elevation: 1.5, shadowColor: '#000', shadowOpacity: 0.05,
-    },
-    cardHeader: { flexDirection: 'row', justifyContent: 'space-between', borderBottomWidth: 1, borderBottomColor: '#F1F5F9', paddingBottom: 12, marginBottom: 12 },
-    cardTitle: { fontSize: 14, fontWeight: 'bold', color: '#1E293B' },
-    cardSubtitle: { fontSize: 11, color: '#64748B', marginTop: 2 },
-    badge: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 12 },
-    badgeText: { fontSize: 9, fontWeight: 'bold' },
-    cardBody: { gap: 12 },
-    metaGrid: { flexDirection: 'row', justifyContent: 'space-between' },
-    metaCol: { flex: 1 },
-    metaLabel: { fontSize: 9, color: '#94A3B8', fontWeight: 'bold', letterSpacing: 0.5 },
-    metaVal: { fontSize: 12, color: '#475569', marginTop: 2, fontWeight: '600' },
-    notesBox: { backgroundColor: '#F8FAFC', padding: 8, borderRadius: 6, marginTop: 4 },
-    notesText: { fontSize: 11, color: '#64748B', fontStyle: 'italic' },
-
-    cardActions: { flexDirection: 'row', marginTop: 14, borderTopWidth: 1, borderTopColor: '#F1F5F9', paddingTop: 12, gap: 10 },
-    actBtn: { flex: 1, height: 36, borderRadius: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
-    btnSecondary: { backgroundColor: '#F1F5F9', borderWidth: 1, borderColor: '#E2E8F0' },
-    btnPrimary: { backgroundColor: '#4F46E5' },
-    actBtnTextSecondary: { fontSize: 12, color: '#475569', fontWeight: '700' },
-    actBtnTextPrimary: { fontSize: 12, color: '#FFF', fontWeight: '700' },
-
-    groupedCard: {
-        backgroundColor: '#FFF', borderRadius: 12,
-        padding: 16, marginBottom: 12, borderWidth: 1, borderColor: '#E2E8F0',
-    },
-    groupTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-    avatarCircle: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#EEF2FF', justifyContent: 'center', alignItems: 'center' },
-    avatarChar: { fontSize: 14, fontWeight: 'bold', color: '#4F46E5' },
-    groupedCardTitle: { fontSize: 14, fontWeight: 'bold', color: '#1E293B' },
-    groupedCardSubtitle: { fontSize: 11, color: '#64748B', marginTop: 1 },
-    countBadge: { backgroundColor: '#F1F5F9', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 12 },
-    countBadgeText: { fontSize: 10, color: '#475569', fontWeight: 'bold' },
-    groupedCardBody: { marginTop: 12, paddingVertical: 8, borderTopWidth: 1, borderTopColor: '#F1F5F9', gap: 4 },
-    groupDetailRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-    groupDetailText: { fontSize: 12, color: '#475569' },
-    groupedBtn: {
-        marginTop: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
-        backgroundColor: '#FFF', borderWidth: 1, borderColor: '#C7D2FE',
-        paddingVertical: 8, borderRadius: 8, gap: 6
-    },
-    groupedBtnTxt: { color: '#4F46E5', fontSize: 12, fontWeight: 'bold' },
-
-    // Utilities
-    centerBox: { flex: 1, minHeight: 200, justifyContent: 'center', alignItems: 'center' },
-    loadingText: { marginTop: 10, color: '#64748B', fontSize: 12 },
-    emptyContainer: { flex: 1, alignItems: 'center', justifyContent: 'center', marginTop: 80, paddingHorizontal: 40 },
-    emptyTitle: { fontSize: 15, fontWeight: 'bold', color: '#1E293B', marginTop: 12 },
-    emptySubtitle: { fontSize: 12, color: '#64748B', textAlign: 'center', marginTop: 6 },
-
-    fab: {
-        position: 'absolute', bottom: 24, right: 24,
-        width: 56, height: 56, borderRadius: 28,
-        backgroundColor: '#4F46E5', justifyContent: 'center', alignItems: 'center',
-        elevation: 5, shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 4,
-    },
-
-    // Base Popups / Sheets
-    ovlWrapper: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end' },
-    ovlSheet: { backgroundColor: '#FFF', borderTopLeftRadius: 16, borderTopRightRadius: 16 },
-    popupHeader: { flexDirection: 'row', justifyContent: 'space-between', padding: 16, alignItems: 'center', borderTopLeftRadius: 16, borderTopRightRadius: 16 },
-    popupTitle: { fontSize: 16, fontWeight: '800', color: '#1E293B' },
-    popupSubtitle: { fontSize: 12, color: '#64748B', marginTop: 4 },
-
-    inputGroupBlock: { marginBottom: 12 },
-    rowGrid: { flexDirection: 'row', gap: 10 },
-    formLabel: { fontSize: 11, fontWeight: '700', color: '#475569', marginBottom: 5 },
-    formInput: { height: 38, borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 6, paddingHorizontal: 10, color: '#1E293B', backgroundColor: '#FAFAFA', fontSize: 13 },
-
-    searchDropdown: {
-        position: 'absolute', top: 60, left: 0, right: 0,
-        backgroundColor: '#FFF', borderRadius: 6, borderWidth: 1, borderColor: '#CBD5E1', maxHeight: 180, zIndex: 5000,
-    },
-    dropdownList: {
-        marginTop: 4, borderWidth: 1, borderColor: '#E2E8F0', borderRadius: 6,
-        backgroundColor: '#FFF', maxHeight: 150, zIndex: 4000
-    },
-    dropdownItem: { padding: 12, borderBottomWidth: 1, borderBottomColor: '#F1F5F9' },
-    dropdownItemText: { fontSize: 12.5, color: '#1E293B' },
-
-    switchBlock: { flexDirection: 'row', alignItems: 'center', marginVertical: 12, padding: 12, backgroundColor: '#EEF2FF', borderRadius: 8 },
-    switchLabel: { fontWeight: 'bold', color: '#312E81', fontSize: 13 },
-    switchDesc: { fontSize: 10, color: '#4F46E5', marginTop: 2 },
-    recurringDetailBox: { padding: 12, borderLeftWidth: 3, borderLeftColor: '#4F46E5', backgroundColor: '#F8FAFC', gap: 2 },
-
-    ovlFooter: { padding: 16, borderTopWidth: 1, borderTopColor: '#F1F5F9', backgroundColor: '#FFF' },
-    sheetBtn: { flex: 1, height: 42, borderRadius: 8, justifyContent: 'center', alignItems: 'center' },
-    sheetBtnApply: { backgroundColor: '#4F46E5' },
-    sheetBtnApplyTxt: { color: '#FFF', fontWeight: '700', fontSize: 13 },
-
-    historyRow: { flexDirection: 'row', marginBottom: 16 },
-    historyDotWrap: { alignItems: 'center', marginRight: 12 },
-    historyDot: { width: 10, height: 10, borderRadius: 5, marginTop: 6 },
-    historyLine: { flex: 1, width: 2, backgroundColor: '#E2E8F0', marginVertical: 4 },
-    historyInfo: { flex: 1, backgroundColor: '#FFFFFF', padding: 12, borderRadius: 8, borderWidth: 1, borderColor: '#E2E8F0' },
-    rowBetween: { flexDirection: 'row', justifyContent: 'space-between' },
-    historyPeriod: { fontSize: 12, fontWeight: 'bold', color: '#1E293B' },
-    historyStatus: { fontSize: 10, fontWeight: 'bold' },
-    historyLabel: { fontSize: 11, color: '#64748B' },
-    historyAmount: { fontSize: 12, fontWeight: 'bold', color: '#334155' },
-
-    smallPopup: { backgroundColor: '#FFF', width: '90%', alignSelf: 'center', borderRadius: 12, padding: 20, elevation: 10 },
-    statusPill: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, backgroundColor: '#F1F5F9', borderWidth: 1, borderColor: '#E2E8F0' },
-    statusPillActive: { backgroundColor: '#D1FAE5', borderColor: '#10B981' },
-    statusPillText: { color: '#64748B', fontSize: 12, fontWeight: 'bold' },
-    statusPillTextActive: { color: '#065F46' },
-});

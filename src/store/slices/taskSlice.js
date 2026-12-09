@@ -1,6 +1,28 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import api from '../../api/client';
 
+const extractTasksArray = (payload) => {
+    if (Array.isArray(payload)) return payload;
+    if (Array.isArray(payload?.tasks)) return payload.tasks;
+    if (Array.isArray(payload?.tasks?.data)) return payload.tasks.data;
+    if (Array.isArray(payload?.data?.tasks)) return payload.data.tasks;
+    if (Array.isArray(payload?.data)) return payload.data;
+    return [];
+};
+
+const extractFormDataPayload = (payload) => {
+    const source =
+        payload?.data && !payload?.customers && !payload?.users && !payload?.statuses && !payload?.priorities
+            ? payload.data
+            : payload || {};
+    return {
+        customers: Array.isArray(source.customers) ? source.customers : [],
+        users: Array.isArray(source.users) ? source.users : [],
+        statuses: Array.isArray(source.statuses) ? source.statuses : [],
+        priorities: Array.isArray(source.priorities) ? source.priorities : [],
+    };
+};
+
 const initialState = {
     createdTasks: [],
     assignedTasks: [],
@@ -12,6 +34,9 @@ const initialState = {
     },
     currentTask: null,
     loading: false,
+    loadingAssigned: false,
+    loadingCreated: false,
+    loadingFormData: false,
     loadingDetails: false, // For viewing/updating details
     actionLoading: false, // For create/update/delete actions
     error: null,
@@ -23,8 +48,8 @@ export const fetchFormData = createAsyncThunk(
     'task/fetchFormData',
     async (_, { rejectWithValue }) => {
         try {
-            const response = await api.get('/tasks/form-data');
-            return response.data;
+            const response = await api.get('/tasks/form-data', { timeout: 20000 });
+            return extractFormDataPayload(response.data);
         } catch (error) {
             return rejectWithValue(error.response?.data?.message || 'Failed to fetch form data');
         }
@@ -36,8 +61,8 @@ export const fetchCreatedTasks = createAsyncThunk(
     'task/fetchCreatedTasks',
     async (_, { rejectWithValue }) => {
         try {
-            const response = await api.get('/tasks/created');
-            return response.data.tasks;
+            const response = await api.get('/tasks/created', { timeout: 20000 });
+            return extractTasksArray(response.data);
         } catch (error) {
             return rejectWithValue(error.response?.data?.message || 'Failed to fetch created tasks');
         }
@@ -49,8 +74,8 @@ export const fetchAssignedTasks = createAsyncThunk(
     'task/fetchAssignedTasks',
     async (_, { rejectWithValue }) => {
         try {
-            const response = await api.get('/tasks/assigned');
-            return response.data.tasks;
+            const response = await api.get('/tasks/assigned', { timeout: 20000 });
+            return extractTasksArray(response.data);
         } catch (error) {
             return rejectWithValue(error.response?.data?.message || 'Failed to fetch assigned tasks');
         }
@@ -66,11 +91,12 @@ export const createTask = createAsyncThunk(
             const response = await api.post('/tasks', taskData, {
                 headers: { 'Content-Type': 'multipart/form-data' },
             });
-            if (response.data?.success) {
-                dispatch(fetchCreatedTasks()); // Refresh list
-                return response.data.message || 'Task created successfully';
+            if (response.data?.success !== false) {
+                dispatch(fetchCreatedTasks());
+                dispatch(fetchAssignedTasks());
+                return response.data?.message || 'Task created successfully';
             }
-            return rejectWithValue('Failed to create task');
+            return rejectWithValue(response.data?.message || 'Failed to create task');
         } catch (error) {
             return rejectWithValue(error.response?.data?.message || 'Failed to create task');
         }
@@ -83,7 +109,7 @@ export const fetchTaskDetails = createAsyncThunk(
     async (id, { rejectWithValue }) => {
         try {
             const response = await api.get(`/tasks/${id}`);
-            return response.data.task || response.data;
+            return response.data?.task || response.data?.data || response.data;
         } catch (error) {
             return rejectWithValue(error.response?.data?.message || 'Failed to fetch task details');
         }
@@ -98,13 +124,13 @@ export const updateTask = createAsyncThunk(
             const response = await api.post(`/tasks/${id}`, data, {
                 headers: { 'Content-Type': 'multipart/form-data' },
             });
-            if (response.data?.success) {
-                dispatch(fetchTaskDetails(id)); // Refresh details
+            if (response.data?.success !== false) {
+                dispatch(fetchTaskDetails(id));
                 dispatch(fetchCreatedTasks());
                 dispatch(fetchAssignedTasks());
-                return response.data.message || 'Task updated successfully';
+                return response.data?.message || 'Task updated successfully';
             }
-            return rejectWithValue('Failed to update task');
+            return rejectWithValue(response.data?.message || 'Failed to update task');
         } catch (error) {
             return rejectWithValue(error.response?.data?.message || 'Failed to update task');
         }
@@ -118,13 +144,13 @@ export const updateTaskStatus = createAsyncThunk(
         try {
             const payload = statusId ? { task_status_id: statusId } : { status: statusName };
             const response = await api.post(`/tasks/${id}/status`, payload);
-            if (response.data?.success) {
-                dispatch(fetchTaskDetails(id)); // Refresh details if open
+            if (response.data?.success !== false) {
+                dispatch(fetchTaskDetails(id));
                 dispatch(fetchCreatedTasks());
                 dispatch(fetchAssignedTasks());
-                return response.data.message || 'Status updated successfully';
+                return response.data?.message || 'Status updated successfully';
             }
-            return rejectWithValue('Failed to update status');
+            return rejectWithValue(response.data?.message || 'Failed to update status');
         } catch (error) {
             return rejectWithValue(error.response?.data?.message || 'Failed to update status');
         }
@@ -137,13 +163,13 @@ export const toggleTaskDone = createAsyncThunk(
     async (id, { rejectWithValue, dispatch }) => {
         try {
             const response = await api.post(`/tasks/${id}/toggle-done`);
-            if (response.data?.success) {
+            if (response.data?.success !== false) {
                 dispatch(fetchTaskDetails(id));
                 dispatch(fetchCreatedTasks());
                 dispatch(fetchAssignedTasks());
-                return response.data.message || 'Task toggled successfully';
+                return response.data?.message || 'Task toggled successfully';
             }
-            return rejectWithValue('Failed to toggle task');
+            return rejectWithValue(response.data?.message || 'Failed to toggle task');
         } catch (error) {
             return rejectWithValue(error.response?.data?.message || 'Failed to toggle task');
         }
@@ -156,11 +182,11 @@ export const addTaskRemark = createAsyncThunk(
     async ({ id, remark }, { rejectWithValue, dispatch }) => {
         try {
             const response = await api.post(`/tasks/${id}/remarks`, { remark });
-            if (response.data) {
+            if (response.data?.success !== false) {
                 dispatch(fetchTaskDetails(id));
-                return "Remark added successfully";
+                return response.data?.message || 'Remark added successfully';
             }
-            return rejectWithValue('Failed to add remark');
+            return rejectWithValue(response.data?.message || 'Failed to add remark');
         } catch (error) {
             return rejectWithValue(error.response?.data?.message || 'Failed to add remark');
         }
@@ -173,11 +199,11 @@ export const deleteTaskImage = createAsyncThunk(
     async ({ taskId, imageId }, { rejectWithValue, dispatch }) => {
         try {
             const response = await api.delete(`/tasks/${taskId}/images/${imageId}`);
-            if (response.data?.success) {
+            if (response.data?.success !== false) {
                 dispatch(fetchTaskDetails(taskId));
-                return response.data.message || 'Image deleted successfully';
+                return response.data?.message || 'Image deleted successfully';
             }
-            return rejectWithValue('Failed to delete image');
+            return rejectWithValue(response.data?.message || 'Failed to delete image');
         } catch (error) {
             return rejectWithValue(error.response?.data?.message || 'Failed to delete image');
         }
@@ -190,11 +216,12 @@ export const deleteTask = createAsyncThunk(
     async (id, { rejectWithValue, dispatch }) => {
         try {
             const response = await api.delete(`/tasks/${id}`);
-            if (response.data?.success) {
+            if (response.data?.success !== false) {
                 dispatch(fetchCreatedTasks());
-                return response.data.message || 'Task deleted successfully';
+                dispatch(fetchAssignedTasks());
+                return response.data?.message || 'Task deleted successfully';
             }
-            return rejectWithValue('Failed to delete task');
+            return rejectWithValue(response.data?.message || 'Failed to delete task');
         } catch (error) {
             return rejectWithValue(error.response?.data?.message || 'Failed to delete task');
         }
@@ -217,36 +244,45 @@ const taskSlice = createSlice({
     extraReducers: (builder) => {
         builder
             // Form Data
+            .addCase(fetchFormData.pending, (state) => {
+                state.loadingFormData = true;
+            })
             .addCase(fetchFormData.fulfilled, (state, action) => {
-                state.formData = {
-                    customers: action.payload.customers || [],
-                    users: action.payload.users || [],
-                    statuses: action.payload.statuses || [],
-                    priorities: action.payload.priorities || []
-                };
+                state.loadingFormData = false;
+                state.formData = action.payload;
+            })
+            .addCase(fetchFormData.rejected, (state, action) => {
+                state.loadingFormData = false;
+                state.error = action.payload;
             })
             // Created Tasks
             .addCase(fetchCreatedTasks.pending, (state) => {
+                state.loadingCreated = true;
                 state.loading = true;
             })
             .addCase(fetchCreatedTasks.fulfilled, (state, action) => {
-                state.loading = false;
+                state.loadingCreated = false;
+                state.loading = state.loadingAssigned;
                 state.createdTasks = action.payload || [];
             })
             .addCase(fetchCreatedTasks.rejected, (state, action) => {
-                state.loading = false;
+                state.loadingCreated = false;
+                state.loading = state.loadingAssigned;
                 state.error = action.payload;
             })
             // Assigned Tasks
             .addCase(fetchAssignedTasks.pending, (state) => {
+                state.loadingAssigned = true;
                 state.loading = true;
             })
             .addCase(fetchAssignedTasks.fulfilled, (state, action) => {
-                state.loading = false;
+                state.loadingAssigned = false;
+                state.loading = state.loadingCreated;
                 state.assignedTasks = action.payload || [];
             })
             .addCase(fetchAssignedTasks.rejected, (state, action) => {
-                state.loading = false;
+                state.loadingAssigned = false;
+                state.loading = state.loadingCreated;
                 state.error = action.payload;
             })
             // Task Details
@@ -261,11 +297,12 @@ const taskSlice = createSlice({
                 state.loadingDetails = false;
                 state.error = action.payload;
             })
-            // General Actions (Create, Update, Delete)
+            // General Actions (Create, Update, Status, Delete)
             .addMatcher(
                 (action) => action.type.endsWith('/pending') &&
                     (action.type.includes('createTask') ||
                         action.type.includes('updateTask') ||
+                        action.type.includes('updateTaskStatus') ||
                         action.type.includes('deleteTask') ||
                         action.type.includes('toggleTaskDone') ||
                         action.type.includes('addTaskRemark')),
@@ -279,6 +316,7 @@ const taskSlice = createSlice({
                 (action) => action.type.endsWith('/fulfilled') &&
                     (action.type.includes('createTask') ||
                         action.type.includes('updateTask') ||
+                        action.type.includes('updateTaskStatus') ||
                         action.type.includes('deleteTask') ||
                         action.type.includes('toggleTaskDone') ||
                         action.type.includes('addTaskRemark')),
@@ -291,6 +329,7 @@ const taskSlice = createSlice({
                 (action) => action.type.endsWith('/rejected') &&
                     (action.type.includes('createTask') ||
                         action.type.includes('updateTask') ||
+                        action.type.includes('updateTaskStatus') ||
                         action.type.includes('deleteTask') ||
                         action.type.includes('toggleTaskDone') ||
                         action.type.includes('addTaskRemark')),

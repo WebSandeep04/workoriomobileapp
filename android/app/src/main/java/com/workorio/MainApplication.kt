@@ -18,6 +18,7 @@ class MainApplication : Application(), ReactApplication {
             PackageList(this).packages.apply {
               // Packages that cannot be autolinked yet can be added manually here, for example:
               add(com.workorio.location.LocationPackage())
+              add(com.workorio.calling.CallTrackingPackage())
             }
 
         override fun getJSMainModuleName(): String = "index"
