@@ -371,7 +371,7 @@ const MyCallingScreen = () => {
             <View style={{ width: 120 }}><Text style={styles.thTxt}>Current Status</Text></View>
             <View style={{ width: 110 }}><Text style={styles.thTxt}>Contact</Text></View>
             <View style={{ width: 140 }}><Text style={styles.thTxt}>Latest Remark</Text></View>
-            <View style={{ width: 110 }}><Text style={styles.thTxt}>Follow-up</Text></View>
+            <View style={{ width: 110 }}><Text style={styles.thTxt}>Next Follow-up</Text></View>
             <View style={{ width: 80, alignItems: 'center' }}><Text style={styles.thTxt}>Action</Text></View>
         </View>
     );

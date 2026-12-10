@@ -18,6 +18,7 @@ import {
 import { useDispatch, useSelector } from 'react-redux';
 import { useIsFocused } from '@react-navigation/native';
 import Header from '../components/Header';
+import CalendarDateField from '../components/CalendarDateField';
 import { GlassBackground } from '../components/ui';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import {
@@ -1234,32 +1235,25 @@ const Subscription = () => {
                                     </View>
                                 </View>
 
-                                <View className="flex-row gap-2.5">
-                                    <View className="flex-1" style={{ zIndex: 1500 }}>
-                                        {renderInlineFormDropdown(
-                                            'Billing Mode',
-                                            'billing_type',
-                                            [
-                                                { id: 'Prepaid', label: 'Prepaid (Advance)' },
-                                                { id: 'Postpaid', label: 'Postpaid (Arrears)' },
-                                            ],
-                                            'label',
-                                            'Select'
-                                        )}
-                                    </View>
-                                    <View className="flex-1 mb-3">
-                                        <Text className="text-[11.5px] font-semibold text-slate-600 mb-1.5">
-                                            Start Date <Text className="text-rose-500">*</Text>
-                                        </Text>
-                                        <TextInput
-                                            className="h-11 rounded-xl border border-slate-200 bg-slate-50/90 px-3 text-[13px] text-zinc-950"
-                                            placeholder="YYYY-MM-DD"
-                                            placeholderTextColor="#A1A1AA"
-                                            value={formData.start_date}
-                                            onChangeText={(t) => handleFormChange('start_date', t)}
-                                        />
-                                    </View>
+                                <View style={{ zIndex: 1500 }}>
+                                    {renderInlineFormDropdown(
+                                        'Billing Mode',
+                                        'billing_type',
+                                        [
+                                            { id: 'Prepaid', label: 'Prepaid (Advance)' },
+                                            { id: 'Postpaid', label: 'Postpaid (Arrears)' },
+                                        ],
+                                        'label',
+                                        'Select'
+                                    )}
                                 </View>
+
+                                <CalendarDateField
+                                    label="Start Date"
+                                    required
+                                    value={formData.start_date}
+                                    onChange={(t) => handleFormChange('start_date', t)}
+                                />
 
                                 <View style={{ zIndex: 1400 }}>
                                     {renderInlineFormDropdown(

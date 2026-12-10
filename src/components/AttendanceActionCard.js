@@ -9,7 +9,7 @@ import { punchIn, punchOut, toggleBreak, clearMessages } from '../store/slices/a
 
 const { WorkorioLocation } = NativeModules;
 
-const AttendanceActionCard = () => {
+const AttendanceActionCard = ({ showQuickControls = true }) => {
     const navigation = useNavigation();
     const dispatch = useDispatch();
     const isFocused = useIsFocused();
@@ -356,45 +356,47 @@ const AttendanceActionCard = () => {
             </View>
 
             {/* Quick Controls Row: Break + Emergency */}
-            <View className="mt-3 gap-2.5">
-                <TouchableOpacity
-                    className={`h-12 rounded-2xl flex-row items-center justify-center gap-2 border ${
-                        isOnBreak
-                            ? 'bg-amber-500 border-amber-500'
-                            : 'bg-white border-amber-200/90'
-                    } ${isLocked ? 'opacity-50' : ''}`}
-                    disabled={isLocked || actionLoading}
-                    onPress={() => performAction('break', 'break')}
-                    activeOpacity={0.8}
-                >
-                    {loadingAction === 'break' && actionLoading ? (
-                        <ActivityIndicator color={isOnBreak ? "#FFF" : "#D97706"} size="small" />
-                    ) : (
-                        <>
-                            <Ionicons
-                                name={isOnBreak ? 'play-circle-outline' : 'cafe-outline'}
-                                size={18}
-                                color={isOnBreak ? '#FFFFFF' : '#D97706'}
-                            />
-                            <Text className={`text-[13.5px] font-bold ${isOnBreak ? 'text-white' : 'text-amber-700'}`}>
-                                {isOnBreak ? 'End Current Break' : 'Take a Break'}
-                            </Text>
-                        </>
-                    )}
-                </TouchableOpacity>
-
-                {(!isLocked && officeStatus.can_start && fieldStatus.can_start && !isOnBreak && !officeStatus.last_action_time && !fieldStatus.last_action_time) && (
+            {showQuickControls && (
+                <View className="mt-3 gap-2.5">
                     <TouchableOpacity
-                        className="h-11 rounded-2xl bg-white border border-slate-200/80 flex-row items-center justify-center gap-2"
-                        onPress={() => performAction('emergency', 'punch-in')}
-                        disabled={actionLoading}
+                        className={`h-12 rounded-2xl flex-row items-center justify-center gap-2 border ${
+                            isOnBreak
+                                ? 'bg-amber-500 border-amber-500'
+                                : 'bg-white border-amber-200/90'
+                        } ${isLocked ? 'opacity-50' : ''}`}
+                        disabled={isLocked || actionLoading}
+                        onPress={() => performAction('break', 'break')}
                         activeOpacity={0.8}
                     >
-                        <Ionicons name="medkit-outline" size={16} color="#EF4444" />
-                        <Text className="text-xs font-semibold text-slate-700">Emergency</Text>
+                        {loadingAction === 'break' && actionLoading ? (
+                            <ActivityIndicator color={isOnBreak ? "#FFF" : "#D97706"} size="small" />
+                        ) : (
+                            <>
+                                <Ionicons
+                                    name={isOnBreak ? 'play-circle-outline' : 'cafe-outline'}
+                                    size={18}
+                                    color={isOnBreak ? '#FFFFFF' : '#D97706'}
+                                />
+                                <Text className={`text-[13.5px] font-bold ${isOnBreak ? 'text-white' : 'text-amber-700'}`}>
+                                    {isOnBreak ? 'End Current Break' : 'Take a Break'}
+                                </Text>
+                            </>
+                        )}
                     </TouchableOpacity>
-                )}
-            </View>
+
+                    {(!isLocked && officeStatus.can_start && fieldStatus.can_start && !isOnBreak && !officeStatus.last_action_time && !fieldStatus.last_action_time) && (
+                        <TouchableOpacity
+                            className="h-11 rounded-2xl bg-white border border-slate-200/80 flex-row items-center justify-center gap-2"
+                            onPress={() => performAction('emergency', 'punch-in')}
+                            disabled={actionLoading}
+                            activeOpacity={0.8}
+                        >
+                            <Ionicons name="medkit-outline" size={16} color="#EF4444" />
+                            <Text className="text-xs font-semibold text-slate-700">Emergency</Text>
+                        </TouchableOpacity>
+                    )}
+                </View>
+            )}
 
             {/* Modernized Late Reason Modal */}
             <Modal visible={lateModalVisible} transparent animationType="slide" statusBarTranslucent onRequestClose={cleanupLocals}>

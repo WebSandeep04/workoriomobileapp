@@ -278,7 +278,7 @@ const LeadScreen = ({ route }) => {
                         <Ionicons name="chevron-forward" size={13} color="#94A3B8" />
                     </View>
 
-                    {!isAllData && !isAssignedLeads && (
+                    {!isAllData && !isAssignedLeads && !isTeamLeads && !isFollowup && (
                         <TouchableOpacity
                             className="flex-row items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-indigo-50 border border-indigo-100"
                             activeOpacity={0.8}
@@ -371,28 +371,10 @@ const LeadScreen = ({ route }) => {
                 {item.ticket_value || '0'}
             </Text>
 
-            {/* 15. Owner */}
+            {/* 15. Assigned To */}
             <Text style={[styles.tableCell, { width: 120 }]} numberOfLines={1}>
-                {item.user?.name || '-'}
+                {item.user?.name || item.assigned_to?.name || '-'}
             </Text>
-
-            {/* 16. Assigned By */}
-            <Text style={[styles.tableCell, { width: 120 }]} numberOfLines={1}>
-                {item.creator_log?.assigned_by?.name || '-'}
-            </Text>
-
-            {/* 17. Action */}
-            {!isAllData && !isAssignedLeads && (
-                <TouchableOpacity
-                    style={[styles.tableCell, { width: 80, alignItems: 'center' }]}
-                    onPress={() => {
-                        setSelectedLead(item);
-                        setAssignModalVisible(true);
-                    }}
-                >
-                    <Ionicons name="person-add-outline" size={18} color="#434AFA" />
-                </TouchableOpacity>
-            )}
         </TouchableOpacity>
     );
 
@@ -517,9 +499,7 @@ const LeadScreen = ({ route }) => {
             <View style={{ width: 120 }}><Text style={styles.tableHeaderText}>Source</Text></View>
             <View style={{ width: 120 }}><Text style={styles.tableHeaderText}>Products</Text></View>
             <View style={{ width: 100 }}><Text style={styles.tableHeaderText}>Ticket</Text></View>
-            <View style={{ width: 120 }}><Text style={styles.tableHeaderText}>Owner</Text></View>
-            <View style={{ width: 120 }}><Text style={styles.tableHeaderText}>Assigned By</Text></View>
-            {!isAllData && !isAssignedLeads && <View style={{ width: 80, alignItems: 'center' }}><Text style={styles.tableHeaderText}>Action</Text></View>}
+            <View style={{ width: 120 }}><Text style={styles.tableHeaderText}>Assigned To</Text></View>
         </View>
     );
 
@@ -693,13 +673,15 @@ const LeadScreen = ({ route }) => {
             />
 
             {/* Modern Floating Action Button */}
-            <TouchableOpacity
-                className="absolute right-5 bottom-6 w-14 h-14 rounded-2xl bg-[#434AFA] items-center justify-center shadow-lg"
-                activeOpacity={0.85}
-                onPress={() => setModalVisible(true)}
-            >
-                <Ionicons name="add" size={28} color="#FFFFFF" />
-            </TouchableOpacity>
+            {!isAssignedLeads && !isTeamLeads && !isFollowup && (
+                <TouchableOpacity
+                    className="absolute right-5 bottom-6 w-14 h-14 rounded-2xl bg-[#434AFA] items-center justify-center shadow-lg"
+                    activeOpacity={0.85}
+                    onPress={() => setModalVisible(true)}
+                >
+                    <Ionicons name="add" size={28} color="#FFFFFF" />
+                </TouchableOpacity>
+            )}
         </View>
     );
 };

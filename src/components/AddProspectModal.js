@@ -27,6 +27,7 @@ const AddProspectModal = ({ visible, onClose }) => {
         contact_person: '',
         contact_number: '',
         email: '',
+        website_link: '',
         address: '',
         state_id: null,
         city_id: null,
@@ -49,6 +50,7 @@ const AddProspectModal = ({ visible, onClose }) => {
             contact_person: '',
             contact_number: '',
             email: '',
+            website_link: '',
             address: '',
             state_id: null,
             city_id: null,
@@ -183,8 +185,20 @@ const AddProspectModal = ({ visible, onClose }) => {
                                         style={styles.formInput}
                                         placeholder="client@company.com"
                                         keyboardType="email-address"
+                                        autoCapitalize="none"
                                         value={formData.email}
                                         onChangeText={(text) => handleChange('email', text)}
+                                    />
+                                </View>
+                                <View style={[styles.inputGroupBlock, { flex: 1 }]}>
+                                    <Text style={styles.formLabel}>Website</Text>
+                                    <TextInput
+                                        style={styles.formInput}
+                                        placeholder="https://company.com"
+                                        keyboardType="url"
+                                        autoCapitalize="none"
+                                        value={formData.website_link}
+                                        onChangeText={(text) => handleChange('website_link', text)}
                                     />
                                 </View>
                             </View>
@@ -209,7 +223,7 @@ const AddProspectModal = ({ visible, onClose }) => {
                             </View>
 
                             <View style={{ zIndex: 8, marginBottom: 32 }}>
-                                {renderInlineDropdown('B2B Business Scale', 'business_type_id', filterOptions.business_types || [], 'business_name')}
+                                {renderInlineDropdown('Business Type', 'business_type_id', filterOptions.business_types || [], 'business_name')}
                             </View>
 
                         </ScrollView>

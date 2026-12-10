@@ -18,6 +18,7 @@ import {
     Switch
 } from 'react-native';
 import Header from '../components/Header';
+import CalendarDateField from '../components/CalendarDateField';
 import Toast from 'react-native-toast-message';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import api from '../api/client';
@@ -728,7 +729,11 @@ const EmployeeScreen = () => {
 
                             {/* SECTION 3: PERSONAL */}
                             <View style={styles.formSectionHeader}><Text style={styles.formSectionTitle}>Personal Details</Text></View>
-                            <FormInput label="Date of Birth" value={formState.date_of_birth} onChangeText={txt => setFormState({...formState, date_of_birth: txt})} placeholder="YYYY-MM-DD" />
+                            <CalendarDateField
+                                label="Date of Birth"
+                                value={formState.date_of_birth}
+                                onChange={txt => setFormState({...formState, date_of_birth: txt})}
+                            />
                             <FormInput label="Blood Group" value={formState.blood_group} onChangeText={txt => setFormState({...formState, blood_group: txt})} placeholder="O+" />
                             <FormInput label="Personal Email" value={formState.personal_email} onChangeText={txt => setFormState({...formState, personal_email: txt})} placeholder="Personal email" keyboardType="email-address" />
                             <FormInput label="Emergency Name" value={formState.emergency_contact_name} onChangeText={txt => setFormState({...formState, emergency_contact_name: txt})} placeholder="Emergency Contact Person" />

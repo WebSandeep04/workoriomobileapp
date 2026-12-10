@@ -218,7 +218,7 @@ const CallingAllScreen = () => {
             <View style={{ width: 100 }}><Text style={styles.tableHeaderText}>State</Text></View>
             <View style={{ width: 100 }}><Text style={styles.tableHeaderText}>City</Text></View>
             <View style={{ width: 160 }}><Text style={styles.tableHeaderText}>Latest Remark</Text></View>
-            <View style={{ width: 120 }}><Text style={styles.tableHeaderText}>Follow-up</Text></View>
+            <View style={{ width: 120 }}><Text style={styles.tableHeaderText}>Next Follow-up</Text></View>
             <View style={{ width: 70, alignItems: 'center' }}><Text style={styles.tableHeaderText}>Actions</Text></View>
         </View>
     );

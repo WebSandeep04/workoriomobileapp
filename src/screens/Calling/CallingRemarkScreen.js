@@ -17,6 +17,7 @@ import { useNavigation, useRoute } from '@react-navigation/native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import api from '../../api/client';
 import Header from '../../components/Header';
+import CalendarDateField from '../../components/CalendarDateField';
 import CallTrackingService from '../../services/CallTrackingService';
 
 const CallingRemarkScreen = () => {
@@ -589,19 +590,12 @@ const CallingRemarkScreen = () => {
                             )}
 
                             <View style={styles.datePickerBox}>
-                                <Text style={styles.fieldLabel}>Next Scheduled Action</Text>
-                                <View style={styles.dateInlineRow}>
-                                    <TextInput
-                                        style={styles.datePlainInput}
-                                        placeholder="YYYY-MM-DD"
-                                        placeholderTextColor="#94A3B8"
-                                        value={nextDate}
-                                        onChangeText={setNextDate}
-                                    />
-                                    <TouchableOpacity style={styles.calCleanBtn} onPress={() => setNextDate('')}>
-                                        <Ionicons name="close-circle" size={18} color="#94A3B8" />
-                                    </TouchableOpacity>
-                                </View>
+                                <CalendarDateField
+                                    label="Next Follow-up Date"
+                                    value={nextDate}
+                                    onChange={setNextDate}
+                                    containerStyle={{ marginBottom: 8 }}
+                                />
 
                                 <View style={styles.chipsRow}>
                                     <TouchableOpacity style={styles.quickChip} onPress={() => applyQuickDate(1)}>

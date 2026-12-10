@@ -11,6 +11,7 @@ import Toast from 'react-native-toast-message';
 import { launchImageLibrary } from 'react-native-image-picker';
 
 import Header from '../components/Header';
+import CalendarDateField from '../components/CalendarDateField';
 import {
     fetchPettyCashEntries,
     fetchPettyCashStats,
@@ -674,28 +675,16 @@ const PettyCashScreen = () => {
                                 'All Statuses'
                             )}
 
-                            <View style={styles.dateRowContainer}>
-                                <View style={[styles.inputGroup, { flex: 1, marginRight: 10 }]}>
-                                    <Text style={styles.inputLabel}>From Date</Text>
-                                    <TextInput
-                                        style={styles.textInputBox}
-                                        placeholder="YYYY-MM-DD"
-                                        placeholderTextColor="#94A3B8"
-                                        value={filterFromDate}
-                                        onChangeText={setFilterFromDate}
-                                    />
-                                </View>
-                                <View style={[styles.inputGroup, { flex: 1 }]}>
-                                    <Text style={styles.inputLabel}>To Date</Text>
-                                    <TextInput
-                                        style={styles.textInputBox}
-                                        placeholder="YYYY-MM-DD"
-                                        placeholderTextColor="#94A3B8"
-                                        value={filterToDate}
-                                        onChangeText={setFilterToDate}
-                                    />
-                                </View>
-                            </View>
+                            <CalendarDateField
+                                label="From Date"
+                                value={filterFromDate}
+                                onChange={setFilterFromDate}
+                            />
+                            <CalendarDateField
+                                label="To Date"
+                                value={filterToDate}
+                                onChange={setFilterToDate}
+                            />
 
                             {renderOptionTrigger(
                                 'Transaction Month', 

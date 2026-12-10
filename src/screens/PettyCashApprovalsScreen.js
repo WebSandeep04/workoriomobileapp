@@ -11,6 +11,7 @@ import Toast from 'react-native-toast-message';
 import { launchImageLibrary } from 'react-native-image-picker';
 
 import Header from '../components/Header';
+import CalendarDateField from '../components/CalendarDateField';
 import { GlassBackground } from '../components/ui';
 import {
     fetchPettyCashEntries,
@@ -711,28 +712,16 @@ const PettyCashApprovalsScreen = () => {
                                 'View all categories'
                             )}
 
-                            <View style={styles.sideBySideFlex}>
-                                <View style={[styles.inputBoxGroup, { flex: 1, marginRight: 10 }]}>
-                                    <Text style={styles.inputHeadText}>Voucher From Date</Text>
-                                    <TextInput
-                                        style={styles.standardTextInputField}
-                                        placeholder="YYYY-MM-DD"
-                                        placeholderTextColor="#94A3B8"
-                                        value={filterFromDate}
-                                        onChangeText={setFilterFromDate}
-                                    />
-                                </View>
-                                <View style={[styles.inputBoxGroup, { flex: 1 }]}>
-                                    <Text style={styles.inputHeadText}>Voucher To Date</Text>
-                                    <TextInput
-                                        style={styles.standardTextInputField}
-                                        placeholder="YYYY-MM-DD"
-                                        placeholderTextColor="#94A3B8"
-                                        value={filterToDate}
-                                        onChangeText={setFilterToDate}
-                                    />
-                                </View>
-                            </View>
+                            <CalendarDateField
+                                label="Voucher From Date"
+                                value={filterFromDate}
+                                onChange={setFilterFromDate}
+                            />
+                            <CalendarDateField
+                                label="Voucher To Date"
+                                value={filterToDate}
+                                onChange={setFilterToDate}
+                            />
 
                             {renderSelectField(
                                 'Accounting Month',

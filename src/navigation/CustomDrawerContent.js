@@ -9,10 +9,12 @@ import WorkorioMark from '../../workorio-design/img/w.png';
 
 const BOOTSTRAP_ICON_MAP = {
   // Standalone Items
+  'bi bi-shop': 'storefront-outline',
   'bi bi-kanban': 'apps-outline',
   'bi bi-arrow-repeat': 'repeat-outline',
   'bi bi-geo-alt': 'location-outline',
   'bi bi-cash-stack': 'cash-outline',
+  'bi bi-cash': 'cash-outline',
   'bi bi-person-lines-fill': 'people-outline',
   'bi bi-box-seam': 'cube-outline',
   'bi bi-envelope': 'mail-outline',
@@ -21,11 +23,21 @@ const BOOTSTRAP_ICON_MAP = {
   'bi bi-megaphone': 'megaphone-outline',
   'bi bi-lock': 'lock-closed-outline',
   'bi bi-calendar-date': 'calendar-clear-outline',
+  'bi bi-calendar-minus': 'calendar-outline',
   'bi bi-trash': 'trash-outline',
   'bi bi-people': 'people-outline',
   'bi bi-stars': 'star-outline',
   'bi bi-person-workspace': 'briefcase-outline',
   'bi bi-house': 'home-outline',
+  'bi bi-bell': 'notifications-outline',
+  'bi bi-file-text': 'document-text-outline',
+  'bi bi-journal-text': 'document-text-outline',
+  'bi bi-clipboard-check': 'clipboard-outline',
+  'bi bi-clock-history': 'time-outline',
+  'bi bi-card-list': 'list-outline',
+  'bi bi-journals': 'book-outline',
+  'bi bi-file-earmark-text': 'document-text-outline',
+  'bi bi-whatsapp': 'logo-whatsapp',
 
   // Group Headings
   'bi bi-cart': 'cart-outline',
@@ -44,24 +56,30 @@ const BOOTSTRAP_ICON_MAP = {
   'bi bi-calendar-check': 'calendar-check-outline',
 };
 
-const getIconName = (rawIcon) => {
+const getIconName = rawIcon => {
   if (!rawIcon) return 'folder-outline';
   return BOOTSTRAP_ICON_MAP[rawIcon] || 'folder-outline';
+};
+
+const nodeHasActiveRoute = (node, activeRoute) => {
+  if (!node) return false;
+  if ((node.route || node.name) === activeRoute) return true;
+  return Array.isArray(node.items) && node.items.some(child => nodeHasActiveRoute(child, activeRoute));
 };
 
 export function CustomDrawerContent(props) {
   const insets = useSafeAreaInsets();
   const { user, permissions = [], featureFlags = {}, logout } = useContext(AuthContext);
-  const isAdmin = (user?.role_name?.toLowerCase() === 'admin') || (Number(user?.role_id) === 1);
+  const isAdmin =
+    user?.role_name?.toLowerCase() === 'admin' || Number(user?.role_id) === 1;
 
-  // Get the currently active route from props.state
   const activeRoute = props.state.routes[props.state.index]?.name;
 
-  // Accordion & Search State
+  // Expandable state for top-level (SalesHub, Workforce) and sub-groups (LMS, Attendance, etc.)
   const [expandedSections, setExpandedSections] = useState({});
   const [menuSearch, setMenuSearch] = useState('');
 
-  const toggleSection = (key) => {
+  const toggleSection = key => {
     setExpandedSections(prev => ({
       ...prev,
       [key]: !prev[key],
@@ -78,9 +96,136 @@ export function CustomDrawerContent(props) {
     });
   };
 
+  const query = menuSearch.trim().toLowerCase();
+
+  const filterMenuNode = (node, parentMatched = false) => {
+    if (!node) return null;
+    if (node.feature_flag && !featureFlags[node.feature_flag]) {
+      return null;
+    }
+
+    const selfMatches = !query || parentMatched || Boolean(node.title?.toLowerCase().includes(query));
+
+    if (Array.isArray(node.items)) {
+      const visibleChildren = node.items
+        .map(child => filterMenuNode(child, selfMatches))
+        .filter(Boolean);
+      if (visibleChildren.length === 0) return null;
+      return { ...node, items: visibleChildren };
+    }
+
+    // Leaf route node
+    if (!isAdmin) {
+      if (node.condition && !user?.[node.condition]) return null;
+      if (node.roles && (!user?.role_name || !node.roles.includes(user.role_name))) {
+        return null;
+      }
+      if (node.permission && !permissions.includes(node.permission)) return null;
+    }
+
+    if (!selfMatches) {
+      return null;
+    }
+
+    return node;
+  };
+
+  const renderChildNode = (node, depth = 1) => {
+    const nodeKey = node.key || node.route || node.name || node.title;
+    const targetRoute = node.route || node.name;
+
+    if (Array.isArray(node.items)) {
+      const hasActiveChild = nodeHasActiveRoute(node, activeRoute);
+      const isExpanded = !!expandedSections[nodeKey] || query.length > 0;
+
+      return (
+        <View key={nodeKey} className="mb-0.5">
+          <TouchableOpacity
+            className={`w-full flex-row items-center justify-between px-2.5 py-2.5 rounded-xl ${
+              hasActiveChild ? 'bg-[#EEF2FF]/70' : 'bg-transparent'
+            }`}
+            onPress={() => toggleSection(nodeKey)}
+            activeOpacity={0.75}
+          >
+            <View className="flex-row items-center gap-2.5 flex-1">
+              <Ionicons
+                name={getIconName(node.icon)}
+                size={16}
+                color={hasActiveChild ? '#434AFA' : '#52525B'}
+              />
+              <Text
+                className={`text-[13px] font-semibold flex-1 ${
+                  hasActiveChild ? 'text-[#434AFA]' : 'text-zinc-800'
+                }`}
+                numberOfLines={1}
+              >
+                {node.title}
+              </Text>
+            </View>
+            <Ionicons
+              name={isExpanded ? 'chevron-up' : 'chevron-down'}
+              size={14}
+              color={hasActiveChild ? '#434AFA' : '#71717A'}
+            />
+          </TouchableOpacity>
+
+          {isExpanded && (
+            <View className="ml-4 pl-3 border-l border-slate-200 mt-0.5 mb-1 gap-0.5">
+              {node.items.map(child => renderChildNode(child, depth + 1))}
+            </View>
+          )}
+        </View>
+      );
+    }
+
+    const isSubActive = activeRoute === targetRoute;
+    const showDot = depth >= 2;
+
+    return (
+      <TouchableOpacity
+        key={nodeKey}
+        className={`flex-row items-center gap-2.5 px-2.5 py-2 rounded-xl ${
+          isSubActive ? 'bg-[#EEF2FF]' : 'bg-transparent'
+        }`}
+        activeOpacity={0.75}
+        onPress={() => props.navigation.navigate(targetRoute)}
+      >
+        {showDot ? (
+          <View
+            className={`w-1.5 h-1.5 rounded-full ${
+              isSubActive ? 'bg-[#434AFA]' : 'bg-slate-300'
+            }`}
+          />
+        ) : (
+          <Ionicons
+            name={getIconName(node.icon)}
+            size={16}
+            color={isSubActive ? '#434AFA' : '#52525B'}
+          />
+        )}
+        <Text
+          className={`text-[12.5px] flex-1 ${
+            isSubActive
+              ? 'text-[#434AFA] font-semibold'
+              : showDot
+              ? 'text-zinc-500 font-medium'
+              : 'text-zinc-800 font-semibold'
+          }`}
+          numberOfLines={1}
+        >
+          {node.title}
+        </Text>
+      </TouchableOpacity>
+    );
+  };
+
+  const visibleTopSections = mobileMenuConfig
+    .map(section => filterMenuNode(section, false))
+    .filter(Boolean);
+
   return (
-    <View className="flex-1 bg-white/95">
-      {/* Drawer Header (.app-drawer-head) */}
+    <View className="flex-1 bg-white">
+      {/* Drawer Header */}
       <View
         className="flex-row items-center justify-between px-4 pb-3.5 border-b border-slate-100"
         style={{ paddingTop: Math.max(insets.top, 12) + 8 }}
@@ -108,7 +253,7 @@ export function CustomDrawerContent(props) {
         </TouchableOpacity>
       </View>
 
-      {/* Drawer Search (.app-drawer-search) */}
+      {/* Drawer Search */}
       <View className="px-3.5 pt-2.5 pb-1.5">
         <View className="h-[38px] rounded-[10px] border border-slate-200 bg-zinc-50/90 px-3 flex-row items-center gap-2">
           <Ionicons name="search-outline" size={15} color="#A1A1AA" />
@@ -127,7 +272,7 @@ export function CustomDrawerContent(props) {
         </View>
       </View>
 
-      {/* Main Drawer Body (.app-drawer-body) */}
+      {/* Main Drawer Body */}
       <DrawerContentScrollView
         {...props}
         className="flex-1"
@@ -135,110 +280,69 @@ export function CustomDrawerContent(props) {
       >
         <View className="px-3 pb-4">
           <Text className="text-[11px] font-bold uppercase tracking-wider text-zinc-400 px-2 py-2">
-            General
+            Main Menu
           </Text>
 
-          {mobileMenuConfig.map((section) => {
-            // 1. Check feature flag for the whole section
-            if (section.feature_flag && !featureFlags[section.feature_flag]) {
-              return null;
-            }
-            const query = menuSearch.trim().toLowerCase();
-            if (query) {
-              const titleMatch = section.title?.toLowerCase().includes(query);
-              const subMatch = section.items?.some(s => s.title?.toLowerCase().includes(query));
-              if (!titleMatch && !subMatch) return null;
-            }
+          {visibleTopSections.map(section => {
+            const targetRoute = section.route || section.name;
 
-            // 2. Direct single screen (no items array)
-            if ((section.route || section.name) && !section.items) {
-              const hasDirectPermission = isAdmin || !section.permission || permissions.includes(section.permission);
-              const matchesDirectRole = isAdmin || !section.roles || (user?.role_name && section.roles.includes(user.role_name));
-
-              if (!hasDirectPermission || !matchesDirectRole) {
-                return null;
-              }
-
-              const targetRoute = section.route || section.name;
+            // Standalone Root Item (Dashboard)
+            if (targetRoute && !section.items) {
               const isActive = activeRoute === targetRoute;
-
               return (
-                <View key={section.key} className="mb-1">
+                <View key={section.key} className="mb-2">
                   <TouchableOpacity
-                    className={`w-full flex-row items-center justify-between px-2.5 py-2.5 rounded-[10px] ${
-                      isActive ? 'bg-[#EEF2FF]' : 'bg-transparent'
+                    className={`w-full flex-row items-center gap-3 px-3.5 py-3 rounded-xl ${
+                      isActive ? 'bg-[#434AFA]' : 'bg-slate-50 border border-slate-200/80'
                     }`}
                     onPress={() => props.navigation.navigate(targetRoute)}
-                    activeOpacity={0.75}
+                    activeOpacity={0.8}
                   >
-                    <View className="flex-row items-center gap-2.5 flex-1">
-                      <Ionicons
-                        name={getIconName(section.icon)}
-                        size={16}
-                        color={isActive ? '#434AFA' : '#71717A'}
-                      />
-                      <Text
-                        className={`text-[13px] font-semibold flex-1 ${
-                          isActive ? 'text-[#434AFA]' : 'text-zinc-700'
-                        }`}
-                        numberOfLines={1}
-                      >
-                        {section.title}
-                      </Text>
-                    </View>
+                    <Ionicons
+                      name={getIconName(section.icon)}
+                      size={18}
+                      color={isActive ? '#FFFFFF' : '#52525B'}
+                    />
+                    <Text
+                      className={`text-[13.5px] font-bold flex-1 ${
+                        isActive ? 'text-white' : 'text-zinc-800'
+                      }`}
+                      numberOfLines={1}
+                    >
+                      {section.title}
+                    </Text>
                   </TouchableOpacity>
                 </View>
               );
             }
 
-            // 3. Section with child items
-            if (section.items) {
-              const visibleSubItems = section.items.filter((subItem) => {
-                if (subItem.feature_flag && !featureFlags[subItem.feature_flag]) {
-                  return false;
-                }
-                if (isAdmin) {
-                  return true;
-                }
-                if (subItem.condition && !user?.[subItem.condition]) {
-                  return false;
-                }
-                if (subItem.roles && (!user?.role_name || !subItem.roles.includes(user.role_name))) {
-                  return false;
-                }
-                if (subItem.permission && !permissions.includes(subItem.permission)) {
-                  return false;
-                }
-                return true;
-              });
-
-              if (visibleSubItems.length === 0) {
-                return null;
-              }
-
-              const hasActiveChild = visibleSubItems.some(
-                sub => activeRoute === (sub.route || sub.name)
-              );
-              const isExpanded = !!expandedSections[section.key] || (query.length > 0);
+            // Expandable Root Group (SalesHub, Workforce)
+            if (Array.isArray(section.items)) {
+              const hasActiveChild = nodeHasActiveRoute(section, activeRoute);
+              const isExpanded = !!expandedSections[section.key] || query.length > 0;
 
               return (
-                <View key={section.key} className="mb-1">
+                <View key={section.key} className="mb-2">
                   <TouchableOpacity
-                    className={`w-full flex-row items-center justify-between px-2.5 py-2.5 rounded-[10px] ${
-                      hasActiveChild ? 'bg-[#EEF2FF]/60' : 'bg-transparent'
+                    className={`w-full flex-row items-center justify-between px-3.5 py-3 rounded-xl border ${
+                      isExpanded
+                        ? 'bg-white border-zinc-800'
+                        : hasActiveChild
+                        ? 'bg-[#EEF2FF]/70 border-[#434AFA]/40'
+                        : 'bg-white border-transparent'
                     }`}
                     onPress={() => toggleSection(section.key)}
-                    activeOpacity={0.75}
+                    activeOpacity={0.8}
                   >
-                    <View className="flex-row items-center gap-2.5 flex-1">
+                    <View className="flex-row items-center gap-3 flex-1">
                       <Ionicons
                         name={getIconName(section.icon)}
-                        size={16}
-                        color={hasActiveChild ? '#434AFA' : '#71717A'}
+                        size={18}
+                        color={isExpanded || hasActiveChild ? '#18181B' : '#52525B'}
                       />
                       <Text
-                        className={`text-[13px] font-semibold flex-1 ${
-                          hasActiveChild ? 'text-[#434AFA]' : 'text-zinc-700'
+                        className={`text-[13.5px] font-semibold flex-1 ${
+                          isExpanded || hasActiveChild ? 'text-zinc-950' : 'text-zinc-700'
                         }`}
                         numberOfLines={1}
                       >
@@ -246,45 +350,15 @@ export function CustomDrawerContent(props) {
                       </Text>
                     </View>
                     <Ionicons
-                      name={isExpanded ? 'chevron-down' : 'chevron-forward'}
-                      size={14}
-                      color={hasActiveChild ? '#434AFA' : '#A1A1AA'}
+                      name={isExpanded ? 'chevron-up' : 'chevron-down'}
+                      size={16}
+                      color={isExpanded ? '#18181B' : '#71717A'}
                     />
                   </TouchableOpacity>
 
                   {isExpanded && (
-                    <View className="ml-4 pl-3 border-l border-slate-200 mt-0.5 mb-1 gap-0.5">
-                      {visibleSubItems.map((subItem) => {
-                        const subRoute = subItem.route || subItem.name;
-                        const isSubActive = activeRoute === subRoute;
-
-                        return (
-                          <TouchableOpacity
-                            key={subRoute || subItem.title}
-                            className={`flex-row items-center gap-2 px-2.5 py-2 rounded-lg ${
-                              isSubActive ? 'bg-[#EEF2FF]' : 'bg-transparent'
-                            }`}
-                            activeOpacity={0.75}
-                            onPress={() => props.navigation.navigate(subRoute)}
-                          >
-                            <View
-                              className={`w-1.5 h-1.5 rounded-full ${
-                                isSubActive ? 'bg-[#434AFA]' : 'bg-slate-300'
-                              }`}
-                            />
-                            <Text
-                              className={`text-[12.5px] flex-1 ${
-                                isSubActive
-                                  ? 'text-[#434AFA] font-semibold'
-                                  : 'text-zinc-500 font-medium'
-                              }`}
-                              numberOfLines={1}
-                            >
-                              {subItem.title}
-                            </Text>
-                          </TouchableOpacity>
-                        );
-                      })}
+                    <View className="ml-3.5 pl-3 border-l border-slate-200 mt-1.5 mb-1 gap-0.5">
+                      {section.items.map(child => renderChildNode(child, 1))}
                     </View>
                   )}
                 </View>
@@ -296,7 +370,7 @@ export function CustomDrawerContent(props) {
         </View>
       </DrawerContentScrollView>
 
-      {/* Drawer Footer (.app-drawer-footer & .app-profile-card) */}
+      {/* Drawer Footer */}
       <View
         className="p-3 border-t border-slate-100"
         style={{ paddingBottom: Math.max(insets.bottom, 12) + 8 }}

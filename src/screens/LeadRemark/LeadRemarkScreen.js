@@ -14,6 +14,7 @@ import { useRoute, useNavigation } from '@react-navigation/native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import api from '../../api/client';
 import Header from '../../components/Header';
+import CalendarDateField from '../../components/CalendarDateField';
 import { fetchFilterOptions } from '../../store/slices/leadSlice';
 
 const LeadRemarkScreen = () => {
@@ -199,12 +200,11 @@ const LeadRemarkScreen = () => {
                             onChangeText={setTicketValue}
                         />
 
-                        <Text style={styles.label}>Next Follow Up (YYYY-MM-DD)</Text>
-                        <TextInput
-                            style={styles.input}
-                            placeholder="YYYY-MM-DD"
+                        <CalendarDateField
+                            label="Next Follow-up Date"
                             value={nextFollowUpDate}
-                            onChangeText={setNextFollowUpDate}
+                            onChange={setNextFollowUpDate}
+                            containerStyle={{ marginTop: 12, marginBottom: 4 }}
                         />
 
                         <Text style={styles.label}>Remark</Text>

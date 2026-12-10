@@ -1,10 +1,8 @@
 import React, { useContext, useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Modal, Pressable, ScrollView, Image } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { useSelector } from 'react-redux';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from 'react-native-vector-icons/Ionicons';
-import dayjs from 'dayjs';
 import { AuthContext } from '../navigation/AuthContext';
 import WorkorioMark from '../../workorio-design/img/w.png';
 import {
@@ -19,8 +17,6 @@ import {
 const Header = ({ title = "Workorio", subtitle, showBack = false }) => {
     const navigation = useNavigation();
     const { user } = useContext(AuthContext);
-    const officeStatus = useSelector(state => state.attendance?.status?.office);
-    const isPunchedIn = !!officeStatus?.can_end;
 
     // Local Notifications Tray Visibility
     const [trayVisible, setTrayVisible] = useState(false);
@@ -41,18 +37,6 @@ const Header = ({ title = "Workorio", subtitle, showBack = false }) => {
         }
         return name.substring(0, 2);
     };
-
-    const formatPunchTime = (raw) => {
-        if (!raw) return '';
-        const str = String(raw).trim();
-        if (str.includes('T') || /^\d{4}-\d{2}-\d{2}/.test(str)) {
-            const parsed = dayjs(str);
-            if (parsed.isValid()) return parsed.format('hh:mm A');
-        }
-        return str;
-    };
-
-    const formattedPunchTime = formatPunchTime(officeStatus?.last_action_time);
 
     // Context-Aware Premium System Notifications 
     const mockNotifications = [
@@ -202,30 +186,8 @@ const Header = ({ title = "Workorio", subtitle, showBack = false }) => {
                     </View>
                 </View>
 
-                {/* Right Section: Attendance Pill + Prominent Circular Blue Settings Button */}
-                <View className="flex-row items-center gap-2.5">
-                    <TouchableOpacity
-                        className={`flex-row items-center gap-1.5 px-3 py-1.5 rounded-full border ${
-                            isPunchedIn
-                                ? 'bg-emerald-50/90 border-emerald-200'
-                                : 'bg-orange-50/90 border-orange-200'
-                        }`}
-                        activeOpacity={0.8}
-                        onPress={() => navigation.navigate('attendance')}
-                    >
-                        <View className={`w-2 h-2 rounded-full ${isPunchedIn ? 'bg-emerald-500' : 'bg-orange-500'}`} />
-                        <Text
-                            className={`text-[11px] font-semibold ${
-                                isPunchedIn ? 'text-emerald-700' : 'text-orange-700'
-                            }`}
-                            numberOfLines={1}
-                        >
-                            {isPunchedIn
-                                ? (formattedPunchTime ? `In ${formattedPunchTime}` : 'In Office')
-                                : 'Punch In'}
-                        </Text>
-                    </TouchableOpacity>
-
+                {/* Right Section: Prominent Circular Blue Settings Button */}
+                <View className="flex-row items-center">
                     <TouchableOpacity
                         className="w-10 h-10 rounded-full bg-[#1D74F9] items-center justify-center border-2 border-blue-300/60"
                         activeOpacity={0.85}
