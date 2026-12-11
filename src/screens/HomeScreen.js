@@ -1036,7 +1036,7 @@ export default function HomeScreen({ navigation }) {
         </View>
 
         {/* 1.5 Punch In / Punch Out Card */}
-        {canViewAttendance && <AttendanceActionCard />}
+        {canViewAttendance && <AttendanceActionCard showQuickControls={false} />}
 
         {/* 2. Dashboard Tabs */}
         {canViewTeamDash && (canViewSales || canViewCalling) && (

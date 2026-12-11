@@ -276,16 +276,16 @@ const LeaveApprovalsScreen = () => {
         return (
             <View style={styles.tableWrapper}>
                 <ScrollView horizontal showsHorizontalScrollIndicator={true} bounces={false}>
-                    <View style={{ minWidth: 780 }}>
+                    <View style={{ minWidth: 808 }}>
                         {/* Header Row */}
                         <View style={styles.tableHeaderRow}>
-                            <Text style={[styles.tableColHead, { width: 90 }]}>APPLIED</Text>
-                            <Text style={[styles.tableColHead, { width: 140 }]}>EMPLOYEE</Text>
-                            <Text style={[styles.tableColHead, { width: 180 }]}>DATES (FROM - TO)</Text>
-                            <Text style={[styles.tableColHead, { width: 70, textAlign: 'center' }]}>DAYS</Text>
-                            <Text style={[styles.tableColHead, { width: 110 }]}>LEAVE TYPE</Text>
-                            <Text style={[styles.tableColHead, { width: 90 }]}>STATUS</Text>
-                            <Text style={[styles.tableColHead, { width: 100, textAlign: 'center' }]}>ACTIONS</Text>
+                            <Text style={[styles.tableColHead, { width: 95 }]}>APPLIED</Text>
+                            <Text style={[styles.tableColHead, { width: 145 }]}>EMPLOYEE</Text>
+                            <Text style={[styles.tableColHead, { width: 150 }]}>DATES (FROM - TO)</Text>
+                            <Text style={[styles.tableColHead, { width: 68, textAlign: 'center' }]}>DAYS</Text>
+                            <Text style={[styles.tableColHead, { width: 120 }]}>LEAVE TYPE</Text>
+                            <Text style={[styles.tableColHead, { width: 105 }]}>STATUS</Text>
+                            <Text style={[styles.tableColHead, { width: 125, textAlign: 'center' }]}>ACTIONS</Text>
                         </View>
 
                         {/* Body Data Rows */}
@@ -306,12 +306,12 @@ const LeaveApprovalsScreen = () => {
                                         ]}
                                     >
                                         {/* Applied Date */}
-                                        <Text style={[styles.tableColCell, { width: 90, fontSize: 11 }]} numberOfLines={1}>
+                                        <Text style={[styles.tableColCell, { width: 95, fontSize: 11 }]} numberOfLines={1}>
                                             {formatDate(item.created_at)}
                                         </Text>
 
                                         {/* Employee Avatar + Name */}
-                                        <View style={[styles.tableColCell, { width: 140, flexDirection: 'row', alignItems: 'center', gap: 6 }]}>
+                                        <View style={[styles.tableColCell, { width: 145, flexDirection: 'row', alignItems: 'center', gap: 6 }]}>
                                             <View style={styles.tableMiniAvatar}>
                                                 <Text style={styles.tableMiniAvatarTxt}>{item.user?.name?.charAt(0) || 'U'}</Text>
                                             </View>
@@ -321,7 +321,7 @@ const LeaveApprovalsScreen = () => {
                                         </View>
 
                                         {/* Dates Span */}
-                                        <View style={[styles.tableColCell, { width: 180, paddingVertical: 4 }]}>
+                                        <View style={[styles.tableColCell, { width: 150, paddingVertical: 4 }]}>
                                             <Text style={{ fontSize: 11, fontWeight: '800', color: '#334155' }} numberOfLines={1}>
                                                 {formatDate(item.start_date)}
                                             </Text>
@@ -331,29 +331,29 @@ const LeaveApprovalsScreen = () => {
                                         </View>
 
                                         {/* Total Days */}
-                                        <View style={{ width: 70, justifyContent: 'center', alignItems: 'center' }}>
+                                        <View style={{ width: 68, justifyContent: 'center', alignItems: 'center' }}>
                                             <Text style={styles.tableDaysTextCell}>{parseFloat(item.total_days || 0).toFixed(1)}</Text>
                                         </View>
 
                                         {/* Leave Type */}
-                                        <Text style={[styles.tableColCell, { width: 110, fontWeight: '600', color: '#4B5563' }]} numberOfLines={1}>
+                                        <Text style={[styles.tableColCell, { width: 120, fontWeight: '600', color: '#4B5563' }]} numberOfLines={1}>
                                             {item.leave_type?.name || 'N/A'}
                                         </Text>
 
                                         {/* Status Badge */}
-                                        <View style={[styles.tableColCell, { width: 90, justifyContent: 'center' }]}>
+                                        <View style={[styles.tableColCell, { width: 105, justifyContent: 'center' }]}>
                                             <View style={[
                                                 styles.tableStatusBadge,
                                                 { backgroundColor: getStatusColor(item.status) + '15' }
                                             ]}>
-                                                <Text style={[styles.tableStatusBadgeTxt, { color: getStatusColor(item.status) }]}>
+                                                <Text style={[styles.tableStatusBadgeTxt, { color: getStatusColor(item.status) }]} numberOfLines={1}>
                                                     {item.status?.toUpperCase()}
                                                 </Text>
                                             </View>
                                         </View>
 
                                         {/* Action Row */}
-                                        <View style={[styles.tableColCell, { width: 100, flexDirection: 'row', gap: 10, justifyContent: 'center', alignItems: 'center' }]}>
+                                        <View style={[styles.tableColCell, { width: 125, flexDirection: 'row', gap: 8, justifyContent: 'center', alignItems: 'center' }]}>
                                             {/* Audit Eye */}
                                             <TouchableOpacity 
                                                 onPress={() => handleViewTrail(item.user?.id || item.user_id, item.user?.name)}
@@ -505,14 +505,14 @@ const LeaveApprovalsScreen = () => {
             {/* ==================================================== */}
             {/* MODAL OVERLAY: EMPLOYEE DETAILED ANNUAL TRAIL LOGS */}
             {/* ==================================================== */}
-            <Modal visible={trailModalVisible} transparent animationType="slide">
+            <Modal visible={trailModalVisible} transparent animationType="slide" onRequestClose={() => setTrailModalVisible(false)}>
                 <View style={styles.dialogOverlay}>
-                    <View style={[styles.dialogSheet, { width: '94%', height: '78%', maxHeight: '80%' }]}>
+                    <View style={[styles.dialogSheet, { width: '94%', maxWidth: 500, height: '80%', maxHeight: '84%' }]}>
                         {/* Top header of trail popover */}
                         <View style={[styles.dialogHead, { backgroundColor: '#434AFA' }]}>
-                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1, marginRight: 8 }}>
                                 <Ionicons name="time-outline" size={18} color="#FFF" />
-                                <Text style={styles.dialogTitle} numberOfLines={1}>Leave History: {trailTargetName}</Text>
+                                <Text style={[styles.dialogTitle, { flex: 1, maxWidth: '100%' }]} numberOfLines={1}>Leave History: {trailTargetName}</Text>
                             </View>
                             <TouchableOpacity onPress={() => setTrailModalVisible(false)}>
                                 <Ionicons name="close-circle" size={24} color="#FFF" />
@@ -569,29 +569,33 @@ const LeaveApprovalsScreen = () => {
                                 <Text style={styles.sectionTitleLabel}>DETAILED LOG TRAIL (CHRONOLOGICAL)</Text>
                                 <View style={styles.tableSurface}>
                                     {/* Table Header */}
-                                    <View style={styles.tableHeadRow}>
-                                        <Text style={[styles.tableHeadCell, { flex: 1 }]}>DATES</Text>
-                                        <Text style={[styles.tableHeadCell, { flex: 0.5, textAlign: 'center' }]}>DAYS</Text>
-                                        <Text style={[styles.tableHeadCell, { flex: 1.2 }]}>LEAVE TYPE</Text>
-                                        <Text style={[styles.tableHeadCell, { flex: 0.8, textAlign: 'right' }]}>STATUS</Text>
+                                    <View style={styles.trailTableHeadRow}>
+                                        <Text style={[styles.trailTableHeadCell, { flex: 1.15 }]}>DATES</Text>
+                                        <Text style={[styles.trailTableHeadCell, { width: 44, textAlign: 'center' }]}>DAYS</Text>
+                                        <Text style={[styles.trailTableHeadCell, { flex: 1.35 }]}>LEAVE TYPE</Text>
+                                        <Text style={[styles.trailTableHeadCell, { width: 78, textAlign: 'right' }]}>STATUS</Text>
                                     </View>
 
                                     {/* Table Body Rows */}
                                     {employeeTrail.leaves && employeeTrail.leaves.length > 0 ? (
                                         employeeTrail.leaves.map((history, index) => (
                                             <View key={index} style={[
-                                                styles.tableBodyRow,
-                                                index % 2 === 1 && { backgroundColor: '#FAFAFA' },
+                                                styles.trailTableBodyRow,
+                                                index % 2 === 1 && { backgroundColor: '#F8FAFC' },
                                                 index === employeeTrail.leaves.length - 1 && { borderBottomWidth: 0 }
                                             ]}>
-                                                <View style={{ flex: 1 }}>
-                                                    <Text style={styles.tableSpanTxt}>{new Date(history.start_date).toLocaleDateString('en-IN', {day: '2-digit', month: '2-digit'})}</Text>
-                                                    <Text style={styles.tableSpanArrow}>➜ {new Date(history.end_date).toLocaleDateString('en-IN', {day: '2-digit', month: '2-digit'})}</Text>
+                                                <View style={{ flex: 1.15 }}>
+                                                    <Text style={styles.tableSpanTxt} numberOfLines={1}>
+                                                        {new Date(history.start_date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })}
+                                                    </Text>
+                                                    <Text style={styles.tableSpanArrow} numberOfLines={1}>
+                                                        ➜ {new Date(history.end_date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })}
+                                                    </Text>
                                                 </View>
-                                                <View style={{ flex: 0.5, alignItems: 'center', justifyContent: 'center' }}>
-                                                    <Text style={styles.tableDaysText}>{parseFloat(history.total_days).toFixed(1)}</Text>
+                                                <View style={{ width: 44, alignItems: 'center', justifyContent: 'center' }}>
+                                                    <Text style={styles.tableDaysText}>{parseFloat(history.total_days || 0).toFixed(1)}</Text>
                                                 </View>
-                                                <View style={{ flex: 1.2, paddingHorizontal: 4, justifyContent: 'center' }}>
+                                                <View style={{ flex: 1.35, justifyContent: 'center' }}>
                                                     <Text style={styles.tableTypeName} numberOfLines={2}>{history.leave_type?.name || 'N/A'}</Text>
                                                     {!!(history.is_sl || history.is_half_day) && (
                                                         <Text style={styles.tableSubLabel}>
@@ -599,13 +603,18 @@ const LeaveApprovalsScreen = () => {
                                                         </Text>
                                                     )}
                                                 </View>
-                                                <View style={{ flex: 0.8, alignItems: 'flex-end', justifyContent: 'center' }}>
-                                                    <Text style={[
-                                                        styles.tableStatusVal,
-                                                        { color: getStatusColor(history.status) }
+                                                <View style={{ width: 78, alignItems: 'flex-end', justifyContent: 'center' }}>
+                                                    <View style={[
+                                                        styles.trailStatusBadge,
+                                                        { backgroundColor: getStatusColor(history.status) + '15' }
                                                     ]}>
-                                                        {history.status?.toUpperCase()}
-                                                    </Text>
+                                                        <Text style={[
+                                                            styles.tableStatusVal,
+                                                            { color: getStatusColor(history.status) }
+                                                        ]} numberOfLines={1}>
+                                                            {history.status?.toUpperCase()}
+                                                        </Text>
+                                                    </View>
                                                 </View>
                                             </View>
                                         ))
@@ -929,17 +938,18 @@ const styles = StyleSheet.create({
     noBalanceBlock: { padding: 16, backgroundColor: '#F8FAFC', borderRadius: 8, marginHorizontal: 16 },
     noBalanceTxt: { fontSize: 11, color: '#64748B', fontStyle: 'italic' },
 
-    tableSurface: { marginHorizontal: 16, borderWidth: 1, borderColor: '#E2E8F0', borderRadius: 10, overflow: 'hidden' },
-    tableHeadRow: { flexDirection: 'row', backgroundColor: '#F1F5F9', paddingVertical: 10, paddingHorizontal: 12, borderBottomWidth: 1, borderBottomColor: '#E2E8F0' },
-    tableHeadCell: { fontSize: 9, fontWeight: '900', color: '#64748B', letterSpacing: 0.5 },
-    tableBodyRow: { flexDirection: 'row', paddingVertical: 12, paddingHorizontal: 12, borderBottomWidth: 1, borderBottomColor: '#F1F5F9', backgroundColor: '#FFF' },
+    tableSurface: { marginHorizontal: 14, borderWidth: 1, borderColor: '#E2E8F0', borderRadius: 12, overflow: 'hidden', backgroundColor: '#FFF' },
+    trailTableHeadRow: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#EEF2FF', paddingVertical: 11, paddingHorizontal: 12, borderBottomWidth: 1, borderBottomColor: '#C7D2FE' },
+    trailTableHeadCell: { fontSize: 10, fontWeight: '800', color: '#312E81', letterSpacing: 0.4 },
+    trailTableBodyRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 12, paddingHorizontal: 12, borderBottomWidth: 1, borderBottomColor: '#F1F5F9', backgroundColor: '#FFF' },
     
     tableSpanTxt: { fontSize: 11, fontWeight: '800', color: '#1E293B' },
-    tableSpanArrow: { fontSize: 10, color: '#94A3B8', marginTop: 1 },
-    tableDaysText: { fontSize: 12, fontWeight: '800', color: '#334155', backgroundColor: '#F1F5F9', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4, overflow: 'hidden' },
-    tableTypeName: { fontSize: 11, fontWeight: '700', color: '#334155' },
-    tableSubLabel: { fontSize: 8, fontWeight: '800', color: '#D97706', textTransform: 'uppercase', marginTop: 2 },
-    tableStatusVal: { fontSize: 10, fontWeight: '900' },
+    tableSpanArrow: { fontSize: 10, color: '#64748B', marginTop: 2 },
+    tableDaysText: { fontSize: 11.5, fontWeight: '800', color: '#334155', backgroundColor: '#F1F5F9', paddingHorizontal: 7, paddingVertical: 3, borderRadius: 6, overflow: 'hidden' },
+    tableTypeName: { fontSize: 11.5, fontWeight: '700', color: '#334155', lineHeight: 15 },
+    tableSubLabel: { fontSize: 9, fontWeight: '800', color: '#D97706', textTransform: 'uppercase', marginTop: 2 },
+    trailStatusBadge: { paddingHorizontal: 6, paddingVertical: 3, borderRadius: 6 },
+    tableStatusVal: { fontSize: 9, fontWeight: '900' },
     
     emptyTrailContainer: { padding: 40, alignItems: 'center', gap: 8, justifyContent: 'center' },
     emptyTrailTxt: { fontSize: 11, color: '#94A3B8', fontWeight: '600', textAlign: 'center' },

@@ -37,7 +37,6 @@ const BOOTSTRAP_ICON_MAP = {
   'bi bi-card-list': 'list-outline',
   'bi bi-journals': 'book-outline',
   'bi bi-file-earmark-text': 'document-text-outline',
-  'bi bi-whatsapp': 'logo-whatsapp',
 
   // Group Headings
   'bi bi-cart': 'cart-outline',

@@ -751,61 +751,59 @@ const AttendanceReportScreen = () => {
                                     </View>
                                 </View>
 
-                                <View style={styles.dateWiseDivider} />
-
                                 <View style={styles.dateWiseRight}>
-                                    <View style={{ flexDirection: 'row', gap: 16 }}>
+                                    <View style={styles.metricRow}>
                                         <View style={styles.gridMetric}>
-                                            <Ionicons name="log-in" size={12} color="#10B981" />
+                                            <Ionicons name="log-in" size={13} color="#10B981" />
                                             <Text style={styles.gridMetricLabel}>IN:</Text>
                                             <Text style={styles.gridMetricVal}>{item.first_in || '-'}</Text>
                                         </View>
                                         <View style={styles.gridMetric}>
-                                            <Ionicons name="log-out" size={12} color="#EF4444" />
+                                            <Ionicons name="log-out" size={13} color="#EF4444" />
                                             <Text style={styles.gridMetricLabel}>OUT:</Text>
                                             <Text style={styles.gridMetricVal}>{item.last_out || '-'}</Text>
                                         </View>
                                         <View style={styles.gridMetric}>
-                                            <Ionicons name="hourglass" size={12} color="#434AFA" />
+                                            <Ionicons name="hourglass" size={13} color="#434AFA" />
                                             <Text style={styles.gridMetricLabel}>HRS:</Text>
                                             <Text style={[styles.gridMetricVal, { fontWeight: 'bold', color: '#1E293B' }]}>{formatDuration(item.hours)}</Text>
                                         </View>
                                     </View>
-                                    
-                                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 14, rowGap: 8, marginTop: 8 }}>
+
+                                    <View style={styles.metricRow}>
                                         <View style={styles.gridMetric}>
-                                            <Ionicons name="business" size={12} color="#64748B" />
+                                            <Ionicons name="business" size={13} color="#64748B" />
                                             <Text style={styles.gridMetricLabel}>OFFICE:</Text>
                                             <Text style={styles.gridMetricVal}>{formatDuration(item.office_hours)}</Text>
                                         </View>
                                         <View style={styles.gridMetric}>
-                                            <Ionicons name="map" size={12} color="#64748B" />
+                                            <Ionicons name="map" size={13} color="#64748B" />
                                             <Text style={styles.gridMetricLabel}>FIELD:</Text>
                                             <Text style={styles.gridMetricVal}>{formatDuration(item.field_hours)}</Text>
                                         </View>
                                         <View style={styles.gridMetric}>
-                                            <Ionicons name="cafe" size={12} color="#8B5CF6" />
+                                            <Ionicons name="cafe" size={13} color="#8B5CF6" />
                                             <Text style={styles.gridMetricLabel}>BREAK:</Text>
                                             <Text style={styles.gridMetricVal}>{formatDuration(item.break_time)}</Text>
                                         </View>
                                     </View>
 
-                                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 14, rowGap: 8, marginTop: 8 }}>
+                                    <View style={styles.metricRow}>
                                         <View style={styles.gridMetric}>
-                                            <Ionicons name="time" size={12} color="#F59E0B" />
+                                            <Ionicons name="time" size={13} color="#F59E0B" />
                                             <Text style={styles.gridMetricLabel}>LATE BY:</Text>
-                                            <Text style={styles.gridMetricVal}>{item.late_by !== '-' ? item.late_by : '-'}</Text>
+                                            <Text style={styles.gridMetricVal}>{item.late_by && item.late_by !== '-' ? item.late_by : '-'}</Text>
                                         </View>
                                         <View style={styles.gridMetric}>
-                                            <Ionicons name="shield-checkmark" size={12} color="#10B981" />
+                                            <Ionicons name="shield-checkmark" size={13} color="#10B981" />
                                             <Text style={styles.gridMetricLabel}>GRACE BAL:</Text>
-                                            <Text style={styles.gridMetricVal}>{item.grace_balance !== '-' ? item.grace_balance : '-'}</Text>
+                                            <Text style={styles.gridMetricVal}>{item.grace_balance && item.grace_balance !== '-' ? item.grace_balance : '-'}</Text>
                                         </View>
                                     </View>
 
                                     {(item.late_reason && item.late_reason !== '-') && (
-                                        <View style={{ marginTop: 8 }}>
-                                            <Text style={{ fontSize: 10, color: '#EF4444', fontStyle: 'italic' }}>Late Reason: {item.late_reason}</Text>
+                                        <View>
+                                            <Text style={{ fontSize: 10.5, color: '#EF4444', fontStyle: 'italic' }}>Late Reason: {item.late_reason}</Text>
                                         </View>
                                     )}
                                 </View>
@@ -1064,9 +1062,10 @@ const styles = StyleSheet.create({
         backgroundColor: '#FFF', 
         borderWidth: 1, 
         borderColor: '#E2E8F0', 
-        borderRadius: 10, 
-        marginBottom: 8, 
-        padding: 10 
+        borderRadius: 12, 
+        marginBottom: 10, 
+        padding: 12,
+        overflow: 'hidden'
     },
     dateWiseLeft: { flexDirection: 'row', alignItems: 'center', gap: 10 },
     empAvatar: { width: 38, height: 38, borderRadius: 19, backgroundColor: '#EEF2FF', justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: '#C7D2FE' },
@@ -1075,8 +1074,17 @@ const styles = StyleSheet.create({
     statusPillMini: { alignSelf: 'flex-start', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 },
     statusPillMiniTxt: { fontSize: 9, fontWeight: '800' },
     wfhSmallTag: { color: '#64748B', fontWeight: '800', fontSize: 10 },
-    dateWiseDivider: { height: 1, backgroundColor: '#F1F5F9', marginVertical: 12 },
-    dateWiseRight: { flexDirection: 'row', justifyContent: 'space-between' },
+    dateWiseRight: { 
+        flexDirection: 'column', 
+        gap: 8, 
+        marginTop: 10, 
+        padding: 10, 
+        backgroundColor: '#F8FAFC', 
+        borderRadius: 8, 
+        borderWidth: 1, 
+        borderColor: '#F1F5F9' 
+    },
+    metricRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 14, rowGap: 6 },
     gridMetric: { flexDirection: 'row', alignItems: 'center', gap: 4 },
     gridMetricLabel: { fontSize: 10, color: '#94A3B8', fontWeight: '800' },
     gridMetricVal: { fontSize: 11, color: '#475569', fontWeight: '600' },

@@ -14,7 +14,6 @@ import TimeSheet from '../src/screens/TimeSheet';
 import Task from '../src/screens/Task';
 import Scanner from '../src/screens/Scanner';
 import PayrollReportScreen from '../src/screens/PayrollReportScreen';
-import WhatsappCampaignReportScreen from '../src/screens/WhatsappCampaignReportScreen';
 import TrackingReportScreen from '../src/screens/TrackingReportScreen';
 import WorklogReportScreen from '../src/screens/WorklogReportScreen';
 import AttendanceReportScreen from '../src/screens/AttendanceReportScreen';
@@ -222,9 +221,8 @@ describe('Full App Screen & Interaction QA Suite', () => {
     expect(findText(renderer, 'Basic Identity').length).toBeGreaterThan(0);
   });
 
-  test('All 5 Report screens render without error', async () => {
+  test('All 4 Report screens render without error', async () => {
     await renderWithProviders(<PayrollReportScreen />);
-    await renderWithProviders(<WhatsappCampaignReportScreen />);
     await renderWithProviders(<TrackingReportScreen />);
     await renderWithProviders(<WorklogReportScreen />);
     await renderWithProviders(<AttendanceReportScreen />);

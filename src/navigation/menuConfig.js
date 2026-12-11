@@ -290,12 +290,6 @@ export const mobileMenuConfig = [
             permission: 'tracking.view',
             feature_flag: 'is_tracking_enabled',
           },
-          {
-            route: 'whatsapp.report',
-            title: 'WhatsApp Campaigns',
-            icon: 'bi bi-whatsapp',
-            permission: 'sales.alldata',
-          },
         ],
       },
     ],
