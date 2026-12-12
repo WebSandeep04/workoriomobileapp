@@ -278,12 +278,18 @@ export default function HomeScreen({ navigation }) {
   const canViewPettyCash =
     isFlagEnabled('is_petty_cash_enable') &&
     (isAdmin || activePermissions.some(p => p.includes('petty')));
+  const canApproveTimesheet =
+    isAdmin ||
+    (isFlagEnabled('is_worklog_enabled') &&
+      activePermissions.includes('approvals.worklog'));
+  const canApproveTask = canViewTasks && isAdmin;
+  const canApproveLeave = isAdmin || activePermissions.includes('approvals.leave');
+  const canApprovePettyCash =
+    isFlagEnabled('is_petty_cash_enable') &&
+    (isAdmin || activePermissions.includes('approvals.petty'));
   const canViewApprovals =
     isFlagEnabled('is_approval_enabled') &&
-    (isAdmin ||
-      Boolean(activeUser?.is_manager) ||
-      Boolean(activeUser?.has_subordinates) ||
-      activePermissions.some(p => p.startsWith('approvals.')));
+    (canApproveTimesheet || canApproveTask || canApproveLeave || canApprovePettyCash);
   const canViewAttendance =
     isFlagEnabled('is_attendance_enabled') &&
     (isAdmin ||
@@ -309,6 +315,7 @@ export default function HomeScreen({ navigation }) {
   const [teamAttendanceSummary, setTeamAttendanceSummary] = useState(null);
   const [pendingWorklogCount, setPendingWorklogCount] = useState(0);
   const [celebrationEmployees, setCelebrationEmployees] = useState([]);
+  const [inactiveEmployees, setInactiveEmployees] = useState([]);
   const [apiCelebrations, setApiCelebrations] = useState([]);
   const [callingPlotWidth, setCallingPlotWidth] = useState(260);
   const [attSlideIndex, setAttSlideIndex] = useState(0);
@@ -325,6 +332,7 @@ export default function HomeScreen({ navigation }) {
     setTeamAttendanceSummary(null);
     setPendingWorklogCount(0);
     setCelebrationEmployees([]);
+    setInactiveEmployees([]);
     setApiCelebrations([]);
     if (!canViewTeamDash && dashTab === 'teams') {
       setDashTab('my');
@@ -599,6 +607,13 @@ export default function HomeScreen({ navigation }) {
         setCelebrationEmployees(Array.isArray(rows) ? rows : []);
       })
       .catch(() => {});
+    api
+      .get('/employees', { params: { is_active: 0 } })
+      .then(res => {
+        const rows = res?.data?.data || (Array.isArray(res?.data) ? res.data : []);
+        setInactiveEmployees(Array.isArray(rows) ? rows : []);
+      })
+      .catch(() => {});
     if (canViewTasks) {
       dispatch(fetchCreatedTasks());
       dispatch(fetchAssignedTasks());
@@ -611,19 +626,23 @@ export default function HomeScreen({ navigation }) {
       dispatch(fetchSubscriptionStats());
     }
     if (canViewApprovals) {
-      dispatch(fetchLeaveApprovals());
-      api
-        .get('/worklog/pending-approvals', { params: { page: 1, per_page: 1 } })
-        .then(res => {
-          const total =
-            res?.data?.total ??
-            res?.data?.data?.total ??
-            (Array.isArray(res?.data?.data) ? res.data.data.length : undefined);
-          if (total !== undefined) {
-            setPendingWorklogCount(Number(total) || 0);
-          }
-        })
-        .catch(() => {});
+      if (canApproveLeave) {
+        dispatch(fetchLeaveApprovals());
+      }
+      if (canApproveTimesheet) {
+        api
+          .get('/worklog/pending-approvals', { params: { page: 1, per_page: 1 } })
+          .then(res => {
+            const total =
+              res?.data?.total ??
+              res?.data?.data?.total ??
+              (Array.isArray(res?.data?.data) ? res.data.data.length : undefined);
+            if (total !== undefined) {
+              setPendingWorklogCount(Number(total) || 0);
+            }
+          })
+          .catch(() => {});
+      }
     }
     if (canViewSales || canViewCalling) {
       fetchLeadDashboardData(dashTab);
@@ -638,6 +657,8 @@ export default function HomeScreen({ navigation }) {
     canViewPettyCash,
     canViewSubscriptions,
     canViewApprovals,
+    canApproveLeave,
+    canApproveTimesheet,
     canViewSales,
     canViewCalling,
     canViewLeave,
@@ -664,9 +685,12 @@ export default function HomeScreen({ navigation }) {
     const currentMonth = today.month();
     const todayDay = today.date();
     const currentYear = today.year();
+    const nextMonthStart = today.startOf('month').add(1, 'month');
+    const nextMonth = nextMonthStart.month();
+    const nextMonthYear = nextMonthStart.year();
     const itemsMap = new Map();
 
-    const getThisMonthUpcoming = (rawDate, requireMinOneYear = false) => {
+    const getUpcomingInTwoMonths = (rawDate, requireMinOneYear = false) => {
       if (!rawDate) return null;
       let parsed = dayjs(rawDate);
       let hasYear = parsed.isValid();
@@ -679,19 +703,118 @@ export default function HomeScreen({ navigation }) {
           return null;
         }
       }
-      if (parsed.month() !== currentMonth) return null;
-      if (parsed.date() < todayDay) return null;
-      const occ = today.date(parsed.date());
-      const years = hasYear ? currentYear - parsed.year() : 0;
+      const parsedMonth = parsed.month();
+      let targetYear = null;
+      if (parsedMonth === currentMonth) {
+        if (parsed.date() < todayDay) return null;
+        targetYear = currentYear;
+      } else if (parsedMonth === nextMonth) {
+        targetYear = nextMonthYear;
+      } else {
+        return null;
+      }
+      const maxDayInMonth = new Date(targetYear, parsedMonth + 1, 0).getDate();
+      const occ = dayjs(
+        new Date(targetYear, parsedMonth, Math.min(parsed.date(), maxDayInMonth)),
+      );
+      const years = hasYear ? targetYear - parsed.year() : 0;
       if (requireMinOneYear && years < 1) return null;
       const daysUntil = occ.diff(today, 'day');
       return { occ, daysUntil, years };
     };
 
+    const normalizeName = name => String(name || '').trim().toLowerCase();
+
+    const isRecordActive = record => {
+      if (!record) return false;
+      if (record.deleted_at) return false;
+      if (
+        record.status !== undefined &&
+        record.status !== null &&
+        String(record.status).trim() !== ''
+      ) {
+        const st = String(record.status).trim().toLowerCase();
+        if (st === 'inactive' || st === 'disabled' || st === '0' || st === 'false') {
+          return false;
+        }
+      }
+      if (
+        record.is_active !== undefined &&
+        record.is_active !== null &&
+        record.is_active !== ''
+      ) {
+        const act = String(record.is_active).trim().toLowerCase();
+        if (act === '0' || act === 'false' || act === 'inactive' || act === 'no') {
+          return false;
+        }
+      }
+      if (record.active !== undefined && record.active !== null) {
+        const act = String(record.active).trim().toLowerCase();
+        if (act === '0' || act === 'false') return false;
+      }
+      if (record.user && !isRecordActive(record.user)) return false;
+      if (record.employee && !isRecordActive(record.employee)) return false;
+      return true;
+    };
+
+    const activeNames = new Set();
+    const inactiveIds = new Set();
+    const inactiveNames = new Set();
+
+    const registerInactive = rec => {
+      const id = rec?.employee_id ?? rec?.user_id ?? rec?.id;
+      if (id !== undefined && id !== null && id !== '') {
+        inactiveIds.add(String(id));
+      }
+      const nk = normalizeName(rec?.name);
+      if (nk) inactiveNames.add(nk);
+    };
+
+    (celebrationEmployees || []).forEach(emp => {
+      if (isRecordActive(emp)) {
+        const nk = normalizeName(emp?.name);
+        if (nk) activeNames.add(nk);
+      } else {
+        registerInactive(emp);
+      }
+    });
+
+    (inactiveEmployees || []).forEach(emp => {
+      const explicitActive =
+        String(emp?.status || '')
+          .trim()
+          .toLowerCase() === 'active' ||
+        emp?.is_active === 1 ||
+        emp?.is_active === true ||
+        String(emp?.is_active) === '1';
+      if (!explicitActive || !isRecordActive(emp)) {
+        registerInactive(emp);
+      }
+    });
+
+    (birthdays || []).forEach(b => {
+      if (!isRecordActive(b)) registerInactive(b);
+    });
+
+    (apiCelebrations || []).forEach(c => {
+      if (!isRecordActive(c)) registerInactive(c);
+    });
+
+    const isEligibleRecord = rec => {
+      if (!isRecordActive(rec)) return false;
+      const id = rec?.employee_id ?? rec?.user_id ?? rec?.id;
+      if (id !== undefined && id !== null && id !== '' && inactiveIds.has(String(id))) {
+        return false;
+      }
+      const nk = normalizeName(rec?.name);
+      if (nk && inactiveNames.has(nk) && !activeNames.has(nk)) {
+        return false;
+      }
+      return true;
+    };
+
     const addEntry = entry => {
-      const nameKey = String(entry.name || '')
-        .trim()
-        .toLowerCase();
+      const nameKey = normalizeName(entry.name);
       if (!nameKey) return;
       const key = `${entry.type}_${nameKey}`;
       if (!itemsMap.has(key)) {
@@ -699,11 +822,12 @@ export default function HomeScreen({ navigation }) {
       }
     };
 
-    // 1. /celebrations/summary (strictly only this month's upcoming birthdays & work anniversaries)
+    // 1. /celebrations/summary (next 2 months' upcoming birthdays & work anniversaries for active users)
     (apiCelebrations || []).forEach((c, idx) => {
+      if (!isEligibleRecord(c)) return;
       const rawType = String(c?.type || '').toLowerCase();
       if (rawType !== 'birthday' && rawType !== 'work_anniversary') return;
-      const evt = getThisMonthUpcoming(c?.date, false);
+      const evt = getUpcomingInTwoMonths(c?.date, false);
       if (!evt) return;
       addEntry({
         id: `api_${rawType}_${c.id || idx}`,
@@ -716,9 +840,10 @@ export default function HomeScreen({ navigation }) {
       });
     });
 
-    // 2. /employees/birthdays (strictly this month & upcoming only)
+    // 2. /employees/birthdays (next 2 months & upcoming active users only)
     (birthdays || []).forEach((b, idx) => {
-      const evt = getThisMonthUpcoming(b?.dob || b?.date_of_birth, false);
+      if (!isEligibleRecord(b)) return;
+      const evt = getUpcomingInTwoMonths(b?.dob || b?.date_of_birth, false);
       if (!evt) return;
       addEntry({
         id: `bday_${b.id || idx}`,
@@ -731,10 +856,11 @@ export default function HomeScreen({ navigation }) {
       });
     });
 
-    // 3. /employees?is_active=1 (Birthdays & Work Anniversaries in this month only)
+    // 3. /employees?is_active=1 (Birthdays & Work Anniversaries in next 2 months for active users)
     (celebrationEmployees || []).forEach((emp, idx) => {
+      if (!isEligibleRecord(emp)) return;
       const dob = emp?.date_of_birth || emp?.dob;
-      const bdayEvt = getThisMonthUpcoming(dob, false);
+      const bdayEvt = getUpcomingInTwoMonths(dob, false);
       if (bdayEvt) {
         addEntry({
           id: `emp_bday_${emp.id || idx}`,
@@ -748,7 +874,7 @@ export default function HomeScreen({ navigation }) {
       }
 
       const doj = emp?.date_of_joining || emp?.joining_date;
-      const annivEvt = getThisMonthUpcoming(doj, true);
+      const annivEvt = getUpcomingInTwoMonths(doj, true);
       if (annivEvt) {
         const yrLabel =
           annivEvt.years === 1
@@ -767,7 +893,7 @@ export default function HomeScreen({ navigation }) {
     });
 
     return Array.from(itemsMap.values()).sort((a, b) => a.daysUntil - b.daysUntil);
-  }, [apiCelebrations, birthdays, celebrationEmployees]);
+  }, [apiCelebrations, birthdays, celebrationEmployees, inactiveEmployees]);
 
   const firstName = activeUser?.name ? activeUser.name.trim().split(/\s+/)[0] : '';
 
@@ -1969,9 +2095,7 @@ export default function HomeScreen({ navigation }) {
 
               <View className="gap-2">
                 {[
-                  ...(isAdmin ||
-                  (isFlagEnabled('is_worklog_enabled') &&
-                    activePermissions.includes('approvals.worklog'))
+                  ...(canApproveTimesheet
                     ? [
                         {
                           label: 'Timesheet',
@@ -1983,7 +2107,7 @@ export default function HomeScreen({ navigation }) {
                         },
                       ]
                     : []),
-                  ...(canViewTasks && isAdmin
+                  ...(canApproveTask
                     ? [
                         {
                           label: 'Task',
@@ -1995,7 +2119,7 @@ export default function HomeScreen({ navigation }) {
                         },
                       ]
                     : []),
-                  ...(isAdmin || activePermissions.includes('approvals.leave')
+                  ...(canApproveLeave
                     ? [
                         {
                           label: 'Leave',
@@ -2009,8 +2133,7 @@ export default function HomeScreen({ navigation }) {
                         },
                       ]
                     : []),
-                  ...(isFlagEnabled('is_petty_cash_enable') &&
-                  (isAdmin || activePermissions.includes('approvals.petty'))
+                  ...(canApprovePettyCash
                     ? [
                         {
                           label: 'Petty Cash',
@@ -2116,13 +2239,13 @@ export default function HomeScreen({ navigation }) {
             <View className="bg-white rounded-[20px] border border-slate-200/80 p-4">
               <View className="flex-row items-center justify-between mb-3.5">
                 <Text className="text-[15.5px] font-bold text-zinc-950">
-                  Upcoming Leaves
+                  Approved Leaves 
                 </Text>
-                <TouchableOpacity onPress={() => navigation.navigate('leave.index')}>
-                  <Text className="text-xs font-semibold text-brand-indigo">
-                    View All →
-                  </Text>
-                </TouchableOpacity>
+                {/* // <TouchableOpacity onPress={() => navigation.navigate('leave.index')}>
+                //   <Text className="text-xs font-semibold text-brand-indigo">
+                //     View All →
+                //   </Text>
+                // </TouchableOpacity> */}
               </View>
 
               {Array.isArray(leaveHistory) && leaveHistory.length > 0 ? (
@@ -2204,7 +2327,7 @@ export default function HomeScreen({ navigation }) {
           </View>
         </View>
 
-        {/* 15. Upcoming Celebrations (This Month's Upcoming Birthdays & Work Anniversaries) */}
+        {/* 15. Upcoming Celebrations (Next 2 Months' Birthdays & Work Anniversaries - Active Users Only) */}
         <View className="px-4 mt-4">
           <View className="bg-white rounded-[20px] border border-slate-200/80 p-4">
             <View className="flex-row items-center justify-between mb-3.5">
@@ -2212,7 +2335,7 @@ export default function HomeScreen({ navigation }) {
                 Upcoming Celebrations
               </Text>
               <Text className="text-[11px] font-semibold text-zinc-400">
-                {dayjs().format('MMMM')}
+                {`${dayjs().format('MMM')} - ${dayjs().startOf('month').add(1, 'month').format('MMM')}`}
               </Text>
             </View>
             {upcomingCelebrations.length > 0 ? (
@@ -2223,7 +2346,7 @@ export default function HomeScreen({ navigation }) {
                   <Ionicons name="sparkles-outline" size={20} color={COLORS.textMuted} />
                 </View>
                 <Text className="text-xs text-zinc-500">
-                  No upcoming celebrations this month
+                  No upcoming celebrations in the next 2 months
                 </Text>
               </View>
             )}

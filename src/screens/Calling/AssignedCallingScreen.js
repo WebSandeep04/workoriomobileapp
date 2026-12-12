@@ -17,6 +17,7 @@ import { useNavigation, useIsFocused } from '@react-navigation/native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import api from '../../api/client';
 import Header from '../../components/Header';
+import CallingFilterModal from '../../components/CallingFilterModal';
 
 const AssignedCallingScreen = () => {
     const navigation = useNavigation();
@@ -334,36 +335,6 @@ const AssignedCallingScreen = () => {
         a.name && a.name.toLowerCase().includes(reassignQuery.toLowerCase())
     );
 
-    const renderFilterSelectorScroll = (label, propertyKey, dataset, displayKey = null) => {
-        return (
-            <View style={styles.criteriaGroup}>
-                <Text style={styles.criteriaTitle}>{label}</Text>
-                <View style={styles.chipsRowWrap}>
-                    <TouchableOpacity 
-                        style={[styles.criteriaChip, !filters[propertyKey] && styles.criteriaChipActive]}
-                        onPress={() => setFilters({ ...filters, [propertyKey]: '' })}
-                    >
-                        <Text style={[styles.criteriaChipText, !filters[propertyKey] && styles.criteriaChipTextActive]}>All</Text>
-                    </TouchableOpacity>
-                    {(dataset || []).map((entry, idx) => {
-                        const value = typeof entry === 'object' ? entry.id : entry;
-                        const name = typeof entry === 'object' ? entry[displayKey || 'name'] : entry;
-                        const isAct = filters[propertyKey] === value;
-                        return (
-                            <TouchableOpacity 
-                                key={idx}
-                                style={[styles.criteriaChip, isAct && styles.criteriaChipActive]}
-                                onPress={() => setFilters({ ...filters, [propertyKey]: value })}
-                            >
-                                <Text style={[styles.criteriaChipText, isAct && styles.criteriaChipTextActive]}>{name}</Text>
-                            </TouchableOpacity>
-                        );
-                    })}
-                </View>
-            </View>
-        );
-    };
-
     return (
         <View style={styles.baseView}>
             <Header title="Assigned Scope" />
@@ -453,34 +424,21 @@ const AssignedCallingScreen = () => {
             )}
 
             {/* FILTER DRAWER */}
-            <Modal visible={filterModalVisible} transparent animationType="slide" onRequestClose={() => setFilterModalVisible(false)}>
-                <View style={styles.dialogWrapper}>
-                    <View style={styles.sheetPanel}>
-                        <View style={styles.sheetTopBar}>
-                            <Text style={styles.sheetTitle}>Segment Outsourced Assets</Text>
-                            <TouchableOpacity onPress={() => setFilterModalVisible(false)}>
-                                <Ionicons name="close" size={20} color="#1E293B" />
-                            </TouchableOpacity>
-                        </View>
-
-                        <ScrollView style={{ padding: 16 }}>
-                            {renderFilterSelectorScroll("Destination Holder", "current_owner_id", filterOptions.owners)}
-                            {renderFilterSelectorScroll("Origin Campaign", "campaign_id", filterOptions.campaigns)}
-                            {renderFilterSelectorScroll("Territory States", "state_name", filterOptions.states)}
-                            {renderFilterSelectorScroll("Designated Cities", "city_name", filterOptions.cities)}
-                        </ScrollView>
-
-                        <View style={styles.sheetFooter}>
-                            <TouchableOpacity style={[styles.footBtnAction, styles.footBtnClear]} onPress={handleClearFilters}>
-                                <Text style={styles.footBtnTxtClear}>Wipe Matrix</Text>
-                            </TouchableOpacity>
-                            <TouchableOpacity style={[styles.footBtnAction, styles.footBtnApply]} onPress={() => handleApplyFilters(filters)}>
-                                <Text style={styles.footBtnTxtApply}>Commit Schema</Text>
-                            </TouchableOpacity>
-                        </View>
-                    </View>
-                </View>
-            </Modal>
+            <CallingFilterModal
+                visible={filterModalVisible}
+                title="Filter Assigned Calls"
+                fields={[
+                    { key: 'current_owner_id', label: 'Owner', options: filterOptions.owners },
+                    { key: 'campaign_id', label: 'Campaign', options: filterOptions.campaigns },
+                    { key: 'state_name', label: 'State', options: filterOptions.states },
+                    { key: 'city_name', label: 'City', options: filterOptions.cities },
+                ]}
+                currentFilters={filters}
+                onApply={handleApplyFilters}
+                onReset={handleClearFilters}
+                onClose={() => setFilterModalVisible(false)}
+                accentColor="#7C3AED"
+            />
 
             {/* ASSIGNMENT HANDOVER DRAWER */}
             <Modal visible={reassignModalVisible} transparent animationType="slide" onRequestClose={() => setReassignModalVisible(false)}>

@@ -17,6 +17,7 @@ import { useNavigation, useIsFocused } from '@react-navigation/native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import api from '../../api/client';
 import Header from '../../components/Header';
+import CallingFilterModal from '../../components/CallingFilterModal';
 
 const TodaysCallingScreen = () => {
     const navigation = useNavigation();
@@ -276,36 +277,6 @@ const TodaysCallingScreen = () => {
         </View>
     );
 
-    const renderFilterSelectorScroll = (label, propertyKey, dataset, displayKey = null) => {
-        return (
-            <View style={styles.criteriaGroup}>
-                <Text style={styles.criteriaTitle}>{label}</Text>
-                <View style={styles.chipsRowWrap}>
-                    <TouchableOpacity 
-                        style={[styles.criteriaChip, !filters[propertyKey] && styles.criteriaChipActive]}
-                        onPress={() => setFilters({ ...filters, [propertyKey]: '' })}
-                    >
-                        <Text style={[styles.criteriaChipText, !filters[propertyKey] && styles.criteriaChipTextActive]}>All</Text>
-                    </TouchableOpacity>
-                    {(dataset || []).map((entry, idx) => {
-                        const value = typeof entry === 'object' ? entry.id : entry;
-                        const name = typeof entry === 'object' ? entry[displayKey || 'name'] : entry;
-                        const isAct = filters[propertyKey] === value;
-                        return (
-                            <TouchableOpacity 
-                                key={idx}
-                                style={[styles.criteriaChip, isAct && styles.criteriaChipActive]}
-                                onPress={() => setFilters({ ...filters, [propertyKey]: value })}
-                            >
-                                <Text style={[styles.criteriaChipText, isAct && styles.criteriaChipTextActive]}>{name}</Text>
-                            </TouchableOpacity>
-                        );
-                    })}
-                </View>
-            </View>
-        );
-    };
-
     return (
         <View style={styles.baseView}>
             <Header title="Today's Worklist" />
@@ -397,33 +368,19 @@ const TodaysCallingScreen = () => {
             )}
 
             {/* TOUCH DIALOG SHEET */}
-            <Modal visible={filterModalVisible} transparent animationType="slide" onRequestClose={() => setFilterModalVisible(false)}>
-                <View style={styles.dialogWrapper}>
-                    <View style={styles.sheetPanel}>
-                        <View style={styles.sheetTopBar}>
-                            <Text style={styles.sheetTitle}>Refine Worklist Scope</Text>
-                            <TouchableOpacity onPress={() => setFilterModalVisible(false)}>
-                                <Ionicons name="close" size={20} color="#1E293B" />
-                            </TouchableOpacity>
-                        </View>
-
-                        <ScrollView style={{ padding: 16 }}>
-                            {renderFilterSelectorScroll("Associated Campaign", "campaign_id", filterOptions.campaigns)}
-                            {renderFilterSelectorScroll("State Region", "state_name", filterOptions.states)}
-                            {renderFilterSelectorScroll("Metro / City Region", "city_name", filterOptions.cities)}
-                        </ScrollView>
-
-                        <View style={styles.sheetFooter}>
-                            <TouchableOpacity style={[styles.footBtnAction, styles.footBtnClear]} onPress={handleClearFilters}>
-                                <Text style={styles.footBtnTxtClear}>Clear Scope</Text>
-                            </TouchableOpacity>
-                            <TouchableOpacity style={[styles.footBtnAction, styles.footBtnApply]} onPress={() => handleApplyFilters(filters)}>
-                                <Text style={styles.footBtnTxtApply}>Apply Selection</Text>
-                            </TouchableOpacity>
-                        </View>
-                    </View>
-                </View>
-            </Modal>
+            <CallingFilterModal
+                visible={filterModalVisible}
+                title="Filter Today's Calls"
+                fields={[
+                    { key: 'campaign_id', label: 'Campaign', options: filterOptions.campaigns },
+                    { key: 'state_name', label: 'State', options: filterOptions.states },
+                    { key: 'city_name', label: 'City', options: filterOptions.cities },
+                ]}
+                currentFilters={filters}
+                onApply={handleApplyFilters}
+                onReset={handleClearFilters}
+                onClose={() => setFilterModalVisible(false)}
+            />
         </View>
     );
 };

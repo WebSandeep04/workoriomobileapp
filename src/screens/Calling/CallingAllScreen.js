@@ -17,6 +17,7 @@ import { useNavigation } from '@react-navigation/native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import api from '../../api/client';
 import Header from '../../components/Header';
+import CallingFilterModal from '../../components/CallingFilterModal';
 
 const CallingAllScreen = () => {
     const navigation = useNavigation();
@@ -348,86 +349,19 @@ const CallingAllScreen = () => {
             )}
 
             {/* DYNAMIC FILTER MODAL */}
-            <Modal visible={filterModalVisible} transparent animationType="slide" onRequestClose={() => setFilterModalVisible(false)}>
-                <View style={styles.modalOverlay}>
-                    <View style={styles.modalBox}>
-                        <View style={styles.modalHeader}>
-                            <Text style={styles.modalTitle}>Filter Queue</Text>
-                            <TouchableOpacity onPress={() => setFilterModalVisible(false)}>
-                                <Ionicons name="close" size={24} color="#333" />
-                            </TouchableOpacity>
-                        </View>
-                        <ScrollView style={styles.modalScroll}>
-                            
-                            <Text style={styles.sectionLabel}>Filter by State</Text>
-                            <View style={styles.chipsGrid}>
-                                <TouchableOpacity
-                                    style={[styles.chip, !filters.state_name && styles.chipSel]}
-                                    onPress={() => setFilters({ ...filters, state_name: '' })}
-                                >
-                                    <Text style={[styles.chipText, !filters.state_name && styles.chipTextSel]}>All</Text>
-                                </TouchableOpacity>
-                                {(filterOptions.states || []).slice(0, 20).map((s) => (
-                                    <TouchableOpacity
-                                        key={s}
-                                        style={[styles.chip, filters.state_name === s && styles.chipSel]}
-                                        onPress={() => setFilters({ ...filters, state_name: s })}
-                                    >
-                                        <Text style={[styles.chipText, filters.state_name === s && styles.chipTextSel]}>{s}</Text>
-                                    </TouchableOpacity>
-                                ))}
-                            </View>
-
-                            <Text style={[styles.sectionLabel, { marginTop: 20 }]}>Filter by City</Text>
-                            <View style={styles.chipsGrid}>
-                                <TouchableOpacity
-                                    style={[styles.chip, !filters.city_name && styles.chipSel]}
-                                    onPress={() => setFilters({ ...filters, city_name: '' })}
-                                >
-                                    <Text style={[styles.chipText, !filters.city_name && styles.chipTextSel]}>All</Text>
-                                </TouchableOpacity>
-                                {(filterOptions.cities || []).slice(0, 20).map((c) => (
-                                    <TouchableOpacity
-                                        key={c}
-                                        style={[styles.chip, filters.city_name === c && styles.chipSel]}
-                                        onPress={() => setFilters({ ...filters, city_name: c })}
-                                    >
-                                        <Text style={[styles.chipText, filters.city_name === c && styles.chipTextSel]}>{c}</Text>
-                                    </TouchableOpacity>
-                                ))}
-                            </View>
-
-                            <Text style={[styles.sectionLabel, { marginTop: 20 }]}>Calling Status Type</Text>
-                            <View style={styles.chipsGrid}>
-                                <TouchableOpacity
-                                    style={[styles.chip, !filters.calling_type_id && styles.chipSel]}
-                                    onPress={() => setFilters({ ...filters, calling_type_id: '' })}
-                                >
-                                    <Text style={[styles.chipText, !filters.calling_type_id && styles.chipTextSel]}>All</Text>
-                                </TouchableOpacity>
-                                {(filterOptions.calling_types || []).map((t) => (
-                                    <TouchableOpacity
-                                        key={t.id}
-                                        style={[styles.chip, filters.calling_type_id === t.id && styles.chipSel]}
-                                        onPress={() => setFilters({ ...filters, calling_type_id: t.id })}
-                                    >
-                                        <Text style={[styles.chipText, filters.calling_type_id === t.id && styles.chipTextSel]}>{t.name}</Text>
-                                    </TouchableOpacity>
-                                ))}
-                            </View>
-
-                        </ScrollView>
-                        <View style={styles.modalFooter}>
-                            <TouchableOpacity style={[styles.footerBtn, styles.footerBtnReset]} onPress={handleResetFilters}>
-                                <Text style={styles.footerBtnTextReset}>Clear All</Text>
-                            </TouchableOpacity>
-                            <TouchableOpacity style={[styles.footerBtn, styles.footerBtnApply]} onPress={() => handleApplyFilters(filters)}>
-                                <Text style={styles.footerBtnTextApply}>Apply Filters</Text>
-                            </TouchableOpacity>
-                        </View>
-                    </View>
-                </View>
-            </Modal>
+            <CallingFilterModal
+                visible={filterModalVisible}
+                title="Filter Queue"
+                fields={[
+                    { key: 'state_name', label: 'State', options: filterOptions.states },
+                    { key: 'city_name', label: 'City', options: filterOptions.cities },
+                    { key: 'calling_type_id', label: 'Calling Status Type', options: filterOptions.calling_types },
+                ]}
+                currentFilters={filters}
+                onApply={handleApplyFilters}
+                onReset={handleResetFilters}
+                onClose={() => setFilterModalVisible(false)}
+            />
         </View>
     );
 };

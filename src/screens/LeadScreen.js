@@ -62,28 +62,157 @@ const LeadScreen = ({ route }) => {
         dispatch(fetchFilterOptions());
     }, [dispatch, route?.params?.filterType, route?.params?.ts, route?.params?.viewMode, route.name]);
 
+    const STAT_CARD_KEYS = [
+        'today_followups',
+        'under_process',
+        'today_completed',
+        'today_pending',
+        'today_new',
+    ];
+
+    const extractStatsObject = (payload) => {
+        if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+            return null;
+        }
+        const candidates = [
+            payload,
+            payload.data,
+            payload.stats,
+            payload.team_stats,
+            payload.summary,
+            payload.counts,
+            payload.data?.stats,
+            payload.data?.team_stats,
+            payload.data?.summary,
+            payload.data?.counts,
+            payload.data?.data,
+        ].filter((item) => item && typeof item === 'object' && !Array.isArray(item));
+
+        const matched = candidates.find((obj) =>
+            STAT_CARD_KEYS.some((key) => {
+                const compact = key.replace(/_/g, '');
+                return obj[key] !== undefined || obj[compact] !== undefined;
+            }) ||
+            obj.today_followup !== undefined ||
+            obj.todayFollowups !== undefined
+        );
+
+        if (!matched) {
+            return null;
+        }
+
+        const pickCount = (...keys) => {
+            for (const key of keys) {
+                const val = matched[key];
+                if (val !== undefined && val !== null && val !== '') {
+                    const num = Number(val);
+                    if (Number.isFinite(num)) return num;
+                }
+            }
+            return 0;
+        };
+
+        return {
+            today_followups: pickCount('today_followups', 'todayfollowups', 'today_followup', 'todayFollowups'),
+            under_process: pickCount('under_process', 'underprocess', 'underProcess'),
+            today_completed: pickCount('today_completed', 'todaycompleted', 'todayCompleted'),
+            today_pending: pickCount('today_pending', 'todaypending', 'todayPending'),
+            today_new: pickCount('today_new', 'todaynew', 'todayNew'),
+        };
+    };
+
+    const extractListTotal = (payload) => {
+        if (!payload || typeof payload !== 'object') return null;
+        const candidates = [
+            payload.pagination?.total,
+            payload.meta?.total,
+            payload.total,
+            payload.data?.total,
+            payload.data?.pagination?.total,
+            payload.data?.meta?.total,
+        ];
+        for (const candidate of candidates) {
+            if (candidate !== undefined && candidate !== null && candidate !== '') {
+                const num = Number(candidate);
+                if (Number.isFinite(num)) return num;
+            }
+        }
+        if (Array.isArray(payload.data)) return payload.data.length;
+        if (Array.isArray(payload.leads)) return payload.leads.length;
+        return null;
+    };
+
+    const getStatsSum = (stats) =>
+        STAT_CARD_KEYS.reduce((sum, key) => sum + Number(stats?.[key] || 0), 0);
+
+    const fetchScopedListTotals = async (listUrl) => {
+        const responses = await Promise.all(
+            STAT_CARD_KEYS.map((filterKey) =>
+                api
+                    .get(listUrl, { params: { page: 1, per_page: 1, filter_type: filterKey } })
+                    .catch(() => null)
+            )
+        );
+        const derived = {};
+        let hasAnyTotal = false;
+        STAT_CARD_KEYS.forEach((key, idx) => {
+            const total = extractListTotal(responses[idx]?.data);
+            if (total !== null) {
+                hasAnyTotal = true;
+            }
+            derived[key] = total ?? 0;
+        });
+        return hasAnyTotal ? derived : null;
+    };
+
     const fetchDashboardStats = async () => {
         try {
             let statsUrl = '/leads/stats';
             let statusCountsUrl = '/leads/status-counts';
+            let listUrl = '/leads/my-leads';
             if (isAllData) {
                 statsUrl = '/leads/all-stats';
                 statusCountsUrl = '/leads/all-status-counts';
+                listUrl = '/leads/all-leads';
             } else if (isAssignedLeads) {
                 statsUrl = '/leads/assigned-stats';
                 statusCountsUrl = '/leads/assigned-status-counts';
+                listUrl = '/leads/assigned-leads';
             } else if (isTeamLeads) {
                 statsUrl = '/leads/team-stats';
                 statusCountsUrl = '/leads/team-status-counts';
+                listUrl = '/leads/team-leads';
+            } else if (isFollowup) {
+                listUrl = '/leads/followup-leads';
             }
+
             const [statsRes, statusRes] = await Promise.all([
-                api.get(statsUrl),
-                api.get(statusCountsUrl)
+                isFollowup ? Promise.resolve(null) : api.get(statsUrl).catch(() => null),
+                api.get(statusCountsUrl).catch(() => null),
             ]);
-            setSummaryStats(statsRes.data.data);
-            setStatusCounts(statusRes.data.data);
+
+            let resolvedStats = extractStatsObject(statsRes?.data);
+            if (!resolvedStats || getStatsSum(resolvedStats) === 0) {
+                const listStats = await fetchScopedListTotals(listUrl);
+                if (listStats && (!resolvedStats || getStatsSum(listStats) > 0)) {
+                    resolvedStats = listStats;
+                } else if (isFollowup) {
+                    const fallbackRes = await api.get(statsUrl).catch(() => null);
+                    resolvedStats = extractStatsObject(fallbackRes?.data) || resolvedStats;
+                }
+            }
+            setSummaryStats(resolvedStats || {});
+
+            const rawStatuses =
+                (Array.isArray(statusRes?.data?.data) && statusRes.data.data) ||
+                (Array.isArray(statusRes?.data?.status_counts) && statusRes.data.status_counts) ||
+                (Array.isArray(statusRes?.data?.data?.status_counts) && statusRes.data.data.status_counts) ||
+                (Array.isArray(statusRes?.data) && statusRes.data) ||
+                [];
+            setStatusCounts(rawStatuses);
         } catch (error) {
             console.log("Error fetching dashboard stats", error);
+            setSummaryStats({});
         }
     };
 
@@ -379,14 +508,14 @@ const LeadScreen = ({ route }) => {
     );
 
     const renderSummaryCards = () => {
-        if (!summaryStats) return null;
+        const stats = summaryStats || {};
 
         const cards = [
-            { label: "Today's Follow Ups", key: 'today_followups', count: summaryStats.today_followups, color: '#434AFA', bg: '#EEF2FF', icon: 'calendar' },
-            { label: 'Under Process', key: 'under_process', count: summaryStats.under_process, color: '#F59E0B', bg: '#FFFBEB', icon: 'pulse' },
-            { label: 'Completed', key: 'today_completed', count: summaryStats.today_completed, color: '#10B981', bg: '#ECFDF5', icon: 'checkmark-done-circle' },
-            { label: 'Pending', key: 'today_pending', count: summaryStats.today_pending, color: '#EF4444', bg: '#FEF2F2', icon: 'hourglass' },
-            { label: 'New Leads', key: 'today_new', count: summaryStats.today_new, color: '#8B5CF6', bg: '#F5F3FF', icon: 'sparkles' },
+            { label: "Today's Follow Ups", key: 'today_followups', count: stats.today_followups ?? stats.todayfollowups ?? stats.today_followup ?? 0, color: '#434AFA', bg: '#EEF2FF', icon: 'calendar' },
+            { label: 'Under Process', key: 'under_process', count: stats.under_process ?? stats.underprocess ?? 0, color: '#F59E0B', bg: '#FFFBEB', icon: 'pulse' },
+            { label: 'Completed', key: 'today_completed', count: stats.today_completed ?? stats.todaycompleted ?? 0, color: '#10B981', bg: '#ECFDF5', icon: 'checkmark-done-circle' },
+            { label: 'Pending', key: 'today_pending', count: stats.today_pending ?? stats.todaypending ?? 0, color: '#EF4444', bg: '#FEF2F2', icon: 'hourglass' },
+            { label: 'New Leads', key: 'today_new', count: stats.today_new ?? stats.todaynew ?? 0, color: '#8B5CF6', bg: '#F5F3FF', icon: 'sparkles' },
         ];
 
         return (
@@ -400,11 +529,10 @@ const LeadScreen = ({ route }) => {
                                 styles.statsCardModern,
                                 isSelected && { borderColor: card.color, borderWidth: 1.5 }
                             ]}
-                            className="w-[144px] bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-sm justify-between"
                             activeOpacity={0.85}
                             onPress={() => handleDashboardFilter(card.key)}
                         >
-                            <View className="flex-row items-center justify-between mb-2">
+                            <View style={styles.statsCardTopRow}>
                                 <View style={[styles.statsIcon, { backgroundColor: card.bg }]}>
                                     <Ionicons name={card.icon} size={18} color={card.color} />
                                 </View>
@@ -412,10 +540,10 @@ const LeadScreen = ({ route }) => {
                                     <View style={[styles.selectedDot, { backgroundColor: card.color }]} />
                                 )}
                             </View>
-                            <Text className="text-[22px] font-bold text-slate-900 tracking-tight">
+                            <Text style={styles.statsCardCount}>
                                 {card.count || 0}
                             </Text>
-                            <Text className="text-[11.5px] font-semibold text-slate-500 mt-0.5" numberOfLines={1}>
+                            <Text style={styles.statsCardLabel} numberOfLines={1}>
                                 {card.label}
                             </Text>
                         </TouchableOpacity>
@@ -474,10 +602,10 @@ const LeadScreen = ({ route }) => {
 
     const renderHeaderContent = () => (
         <>
-            <View style={{ marginBottom: 10, marginTop: 10 }}>
+            <View style={{ marginBottom: 10, marginTop: 10, flexShrink: 0 }}>
                 {renderSummaryCards()}
             </View>
-            <View style={{ marginBottom: 10 }}>
+            <View style={{ marginBottom: 10, flexShrink: 0 }}>
                 {renderStatusFilters()}
             </View>
         </>
@@ -848,7 +976,36 @@ const styles = StyleSheet.create({
         alignItems: 'center',
     },
     statsCardModern: {
-        minHeight: 110,
+        width: 144,
+        minHeight: 106,
+        backgroundColor: '#FFFFFF',
+        borderRadius: 16,
+        padding: 14,
+        borderWidth: 1,
+        borderColor: '#E2E8F0',
+        justifyContent: 'space-between',
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 1 },
+        shadowOpacity: 0.04,
+        shadowRadius: 3,
+        elevation: 1,
+    },
+    statsCardTopRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        marginBottom: 8,
+    },
+    statsCardCount: {
+        fontSize: 22,
+        fontWeight: '700',
+        color: '#0F172A',
+    },
+    statsCardLabel: {
+        fontSize: 11.5,
+        fontWeight: '600',
+        color: '#64748B',
+        marginTop: 2,
     },
     selectedDot: {
         width: 8,
